@@ -45,54 +45,42 @@ class TodoViewModel @Inject constructor(
 
     init {
         viewModelScope.launch {
-            var initialisedToday = false
             combine(
                 repository.loadTodoData(),
                 repository.loadAllTodoInstance()
             ) { lists, instances ->
                 lists to instances
             }.collect { (lists, instances) ->
-                if (!initialisedToday) {
-                    initialisedToday = true
-                    val today = LocalDate.now()
-                    val todayEpoch = today.toEpochDay()
-                    val zone = ZoneId.systemDefault()
-                    val createdInstances = mutableListOf<TodoInstance>()
+                val today = LocalDate.now()
+                val todayEpoch = today.toEpochDay()
+                val zone = ZoneId.systemDefault()
+                val createdInstances = mutableListOf<TodoInstance>()
 
-                    lists.forEach { list ->
-                        if (
-                            list.recurrence != RecurrenceRule.NONE &&
-                            list.recurrence.isActiveOn(today, list.startDateAsLocalDate(zone)) &&
-                            instances.none {
-                                it.todoId == list.id && it.instanceDate == todayEpoch
-                            }
-                        ) {
-                            val instance = TodoInstance(
-                                todoId = list.id,
-                                workspaceId = list.workspaceId,
-                                instanceDate = todayEpoch,
-                                items = list.items.map { it.copy(isChecked = false) }
-                            )
-                            repository.upsertInstance(instance)
-                            createdInstances.add(instance)
+                lists.forEach { list ->
+                    if (
+                        list.recurrence != RecurrenceRule.NONE &&
+                        list.recurrence.isActiveOn(today, list.startDateAsLocalDate(zone)) &&
+                        instances.none {
+                            it.todoId == list.id && it.instanceDate == todayEpoch
                         }
+                    ) {
+                        val instance = TodoInstance(
+                            todoId = list.id,
+                            workspaceId = list.workspaceId,
+                            instanceDate = todayEpoch,
+                            items = list.items.map { it.copy(isChecked = false) }
+                        )
+                        repository.upsertInstance(instance)
+                        createdInstances.add(instance)
                     }
+                }
 
-                    updateState {
-                        it.copy(
-                            isLoading = false,
-                            allLists = lists,
-                            allInstances = instances + createdInstances
-                        )
-                    }
-                } else {
-                    updateState {
-                        it.copy(
-                            isLoading = false,
-                            allLists = lists,
-                            allInstances = instances
-                        )
-                    }
+                updateState {
+                    it.copy(
+                        isLoading = false,
+                        allLists = lists,
+                        allInstances = instances + createdInstances
+                    )
                 }
             }
         }
