@@ -1,6 +1,7 @@
 name: Android Build
 
 on:
+  workflow_dispatch:
   push:
     branches: ["**"]
   pull_request:
@@ -10,25 +11,21 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      # 1️⃣ Checkout code
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      # 2️⃣ Setup Java
       - name: Setup Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: 21
 
-      # 3️⃣ Setup Gradle
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: wrapper
           gradle-home-cache-cleanup: true
 
-      # 4️⃣ Cache Gradle dependencies (robust)
       - name: Cache Gradle dependencies
         uses: actions/cache@v4
         with:
@@ -37,19 +34,17 @@ jobs:
             ~/.gradle/wrapper
           key: gradle-deps-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}
           restore-keys: gradle-deps-
-        continue-on-error: true   # won't fail the build if cache service is down
+        continue-on-error: true
 
-      # 5️⃣ Check Gradle version
       - name: Check Gradle version
         run: ./gradlew --version
 
-      # 6️⃣ Build APK
-      - name: Build with Gradle
+      - name: Build debug APK
         run: ./gradlew assembleDebug
 
-      # 7️⃣ Upload APK artifact
-      - name: Upload APK Artifact
+      - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: app-debug.apk
+          name: life-assistant-hq-debug
           path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
