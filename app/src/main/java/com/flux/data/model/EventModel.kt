@@ -30,11 +30,6 @@ data class EventInstanceModel(
     val instanceDate: Long = LocalDate.now().toEpochDay()
 )
 
-fun EventModel.isLive(): Boolean {
-    if (endDateTime == -1L) return true
-    return endDateTime > System.currentTimeMillis()
-}
-
 fun EventModel.occursOn(date: LocalDate): Boolean {
     val eventStart = Instant.ofEpochMilli(startDateTime)
         .atZone(ZoneId.systemDefault())

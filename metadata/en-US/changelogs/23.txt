@@ -1,0 +1,18 @@
+feat:
+    - Upgraded events to iCalendar, with time zones, all-day events, repeat rules, exceptions, and multiple reminders.
+    - Edit or delete a single occurrence, the whole series, or this and future events.
+    - Improved calendar import and export, with a preview and options for matching events.
+    - Added a Calendar screen with month, agenda, week, and day views for events, habits, to-dos, and journals from unlocked workspaces.
+    - Restored month view in Journal and added the option to write an entry for a selected past or current date.
+    - Added a 10-minute snooze option to event, habit, and to-do reminders.
+
+fix:
+    - Fixed habit widgets not refreshing after habit updates or manual refresh.
+    - Fixed space switching briefly displaying intermediate spaces.
+    - Improved event occurrence times and reminder scheduling to match the calendar.
+
+src:
+    - Refreshed the event editor, details, preview cards, and month calendar.
+    - Updated workspace navigation and expanded action menus with Material components.
+    - Added localized calendar text and updated the loading indicator.
+    - Included the new calendar data in backups and the database migration.

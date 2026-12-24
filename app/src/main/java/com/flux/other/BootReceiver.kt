@@ -3,6 +3,7 @@ package com.flux.other
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import com.flux.other.ImportedEventReminders
 import com.flux.data.model.RecurrenceRule
 import com.flux.data.model.ScheduleRequest
 import com.flux.data.model.isLive
@@ -18,13 +19,19 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
+private val reconciliationActions = setOf(
+    Intent.ACTION_BOOT_COMPLETED,
+    Intent.ACTION_MY_PACKAGE_REPLACED,
+    Intent.ACTION_TIME_CHANGED,
+    Intent.ACTION_TIMEZONE_CHANGED,
+    android.app.AlarmManager.ACTION_SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED
+)
+
 class BootReceiver : BroadcastReceiver() {
 
     override fun onReceive(context: Context, intent: Intent) {
 
-        if (intent.action != Intent.ACTION_BOOT_COMPLETED &&
-            intent.action != Intent.ACTION_LOCKED_BOOT_COMPLETED
-        ) return
+        if (intent.action !in reconciliationActions) return
 
         val pendingResult = goAsync()
 
@@ -35,6 +42,7 @@ class BootReceiver : BroadcastReceiver() {
                 reminders.forEach { request ->
                     scheduleNextReminder(context, request)
                 }
+                ImportedEventReminders.reconcile(context)
 
             } catch (e: Exception) {
                 e.printStackTrace()
@@ -54,14 +62,12 @@ class BootReceiver : BroadcastReceiver() {
         )
 
         val habitRepo = entryPoint.habitRepository()
-        val eventRepo = entryPoint.eventRepository()
         val todoRepo = entryPoint.todoRepository()
 
         val habits = habitRepo.loadAllHabits().filter { it.isLive() }.map { it.toScheduleRequest() }
-        val events = eventRepo.loadAllEvents().filter { it.isLive() }.map { it.toScheduleRequest() }
         val todos =  todoRepo.loadAllLists().filter { it.recurrence is RecurrenceRule.Weekly }.map { it.toScheduleRequest() }
 
-        return habits + events + todos
+        return habits + todos
     }
 }
 

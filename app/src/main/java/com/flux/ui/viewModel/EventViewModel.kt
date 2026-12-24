@@ -5,18 +5,17 @@ import android.widget.Toast
 import androidx.documentfile.provider.DocumentFile
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.flux.data.model.EventInstanceModel
 import com.flux.data.model.EventModel
-import com.flux.data.model.occursOn
 import com.flux.data.model.toScheduleRequest
 import com.flux.data.repository.EventRepository
 import com.flux.data.repository.SettingsRepository
 import com.flux.other.Constants
-import com.flux.other.IcsExporter
+import com.flux.other.ICalendarCodec
+import com.flux.other.ImportedEventReminders
+import com.flux.data.model.ImportedCalendarSeries
+import com.flux.R
 import com.flux.other.cancelReminder
-import com.flux.other.computeMonthlyEventDates
 import com.flux.other.getOrCreateDirectory
-import com.flux.other.scheduleNextReminder
 import com.flux.ui.events.TaskEvents
 import com.flux.ui.state.EventState
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -26,8 +25,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -64,29 +61,27 @@ class EventViewModel @Inject constructor(
 
     init {
         viewModelScope.launch {
-            combine(
-                repository.loadEventData(),
-                repository.loadEventInstanceData(),
-                state.map { it.selectedDate }.distinctUntilChanged(),
-                state.map { it.selectedYearMonth }.distinctUntilChanged()
-            ) { allEvents, allInstances, selectedDate, selectedYearMonth ->
-                val datedEvents = filterByDate(allEvents, selectedDate)
-                val monthlyDates = computeMonthlyEventDates(allEvents, selectedYearMonth)
-
-                Quadruple(allEvents, datedEvents, allInstances, monthlyDates)
-            }.collect { (allEvents, datedEvents, allInstances, monthlyDates) ->
-
-                updateState {
-                    it.copy(
-                        isAllEventsLoading = false,
-                        isDatedEventLoading = false,
-                        allEvent = allEvents,
-                        datedEvents = datedEvents,
-                        allEventInstances = allInstances,
-                        monthlyEventDates = monthlyDates
-                    )
-                }
+            repository.observeCalendarSeries().collect { series ->
+                updateState { it.copy(calendarSeries = series) }
             }
+        }
+        viewModelScope.launch {
+            repository.observeCalendarCompletions().collect { completions ->
+                updateState { it.copy(calendarCompletions = completions.toSet()) }
+            }
+        }
+        viewModelScope.launch {
+            combine(repository.loadEventData(), repository.loadEventInstanceData(), ::Pair)
+                .collect { (events, instances) ->
+                    updateState {
+                        it.copy(
+                            isAllEventsLoading = false,
+                            isDatedEventLoading = false,
+                            allEvent = events,
+                            allEventInstances = instances
+                        )
+                    }
+                }
         }
     }
 
@@ -104,82 +99,118 @@ class EventViewModel @Inject constructor(
                     )
                 }
             }
-            is TaskEvents.UpsertTask -> upsertEvent(event.context, event.taskEvent)
-            is TaskEvents.DeleteTask -> deleteEvent(event.taskEvent, event.context)
-            is TaskEvents.ToggleStatus ->
-                toggleStatus(
-                    event.markDone,
-                    event.eventId,
-                    event.workspaceId,
-                    event.date
-                )
+            is TaskEvents.DeleteTask -> deleteEvent(event.eventId, event.context)
             is TaskEvents.DeleteAllWorkspaceEvents -> deleteWorkspaceEvents(event.workspaceId, event.context)
-            is TaskEvents.ImportIcsEvents -> importIcsEvents(event.context, event.events)
-            is TaskEvents.ExportIcsEvents -> exportICSEvents(event.context, event.event)
+            is TaskEvents.ImportIcsEvents -> importIcsEvents(event.context, event.series, event.replaceExisting)
+            is TaskEvents.ToggleCalendarCompletion -> viewModelScope.launch(Dispatchers.IO) {
+                repository.setCalendarCompletion(event.eventId, event.key, event.day, event.done)
+            }
+            is TaskEvents.SaveCalendarDocument -> viewModelScope.launch {
+                val result = withContext(Dispatchers.IO) {
+                    try {
+                        val id = repository.saveCalendarDocument(event.workspaceId, event.eventId, event.document)
+                        repository.loadCalendarSeries(id)?.let {
+                            ImportedEventReminders.schedule(event.context, it)
+                        }
+                        null
+                    } catch (e: Exception) {
+                        if (e is kotlinx.coroutines.CancellationException) throw e
+                        e.message ?: "Could not save calendar event"
+                    }
+                }
+                event.onResult(result)
+            }
+            is TaskEvents.ExportWorkspaceCalendar -> viewModelScope.launch {
+                val success = withContext(Dispatchers.IO) {
+                    try {
+                        val series = repository.loadCalendarSeriesForReminders().filter {
+                            it.event.workspaceId == event.workspaceId
+                        }
+                        exportIcsToStorage(event.context, event.title, ICalendarCodec.writeWorkspace(series))
+                    } catch (e: Exception) {
+                        if (e is kotlinx.coroutines.CancellationException) throw e
+                        false
+                    }
+                }
+                Toast.makeText(event.context, if (success) R.string.calendar_export_success else R.string.calendar_export_failure, Toast.LENGTH_SHORT).show()
+            }
+            is TaskEvents.TransferCalendarEvent -> viewModelScope.launch {
+                val ids = withContext(Dispatchers.IO) {
+                    try {
+                        repository.transferCalendarEvent(event.eventId, event.destinationIds, event.move)
+                    } catch (e: kotlinx.coroutines.CancellationException) {
+                        throw e
+                    } catch (_: Exception) {
+                        emptyList()
+                    }
+                }
+                if (ids.isNotEmpty()) {
+                    if (event.move) ImportedEventReminders.cancel(event.context, event.eventId)
+                    event.onResult(true)
+                    withContext(Dispatchers.IO) {
+                        ids.forEach { id ->
+                            repository.loadCalendarSeries(id)?.let { ImportedEventReminders.schedule(event.context, it) }
+                        }
+                    }
+                } else event.onResult(false)
+            }
+            is TaskEvents.ExportIcsEvents -> exportICSEvents(event.context, event.eventId)
         }
     }
 
-    private fun toggleStatus(
-        markDone: Boolean,
-        eventId: String,
-        workspaceId: String,
-        date: Long
-    ) {
-        val instance =
-            state.value.allEventInstances.find {
-                it.eventId == eventId && it.instanceDate == date
-            } ?: EventInstanceModel(eventId, workspaceId, date)
-
+    private fun deleteEvent(eventId: String, context: Context) {
         viewModelScope.launch(Dispatchers.IO) {
-            if (markDone) repository.upsertEventInstance(instance)
-            else repository.deleteEventInstance(instance)
+            repository.deleteEvent(eventId)
+            ImportedEventReminders.cancel(context, eventId)
         }
     }
 
-    private fun deleteEvent(data: EventModel, context: Context) {
+    private fun importIcsEvents(context: Context, series: List<ImportedCalendarSeries>, replaceExisting: Boolean) {
         viewModelScope.launch(Dispatchers.IO) {
-            cancelReminder(context, data.toScheduleRequest())
-            repository.deleteEvent(data)
-        }
-    }
-
-    private fun upsertEvent(context: Context, data: EventModel) {
-        viewModelScope.launch(Dispatchers.IO) {
-            cancelReminder(context, data.toScheduleRequest())
-            repository.upsertEvent(data)
-            scheduleNextReminder(context = context, data.toScheduleRequest())
-        }
-    }
-
-    private fun importIcsEvents(context: Context, data: List<EventModel>) {
-        viewModelScope.launch(Dispatchers.IO) {
-            repository.upsertEvents(data)
-            data.forEach { event -> scheduleNextReminder(context, event.toScheduleRequest()) }
+            val count = try {
+                repository.importCalendarSeries(series, replaceExisting).also {
+                    ImportedEventReminders.reconcile(context)
+                }
+            } catch (e: Exception) {
+                if (e is kotlinx.coroutines.CancellationException) throw e
+                null
+            }
+            withContext(Dispatchers.Main) {
+                val message = if (count == null) context.getString(R.string.calendar_import_error)
+                else context.getString(R.string.calendar_import_count, count, series.size - count)
+                Toast.makeText(context, message, Toast.LENGTH_LONG).show()
+            }
         }
     }
 
     private fun deleteWorkspaceEvents(workspaceId: String, context: Context) {
         viewModelScope.launch(Dispatchers.IO) {
-            state.value.allEvent.forEach { event -> cancelReminder(context, event.toScheduleRequest()) }
+            repository.loadAllEvents()
+                .filter { it.workspaceId == workspaceId }
+                .forEach { event -> cancelReminder(context, event.toScheduleRequest()) }
+            val series = repository.loadCalendarSeriesForReminders().filter { it.event.workspaceId == workspaceId }
             repository.deleteAllWorkspaceEvent(workspaceId)
+            series.forEach { ImportedEventReminders.cancel(context, it.event.id) }
         }
     }
 
-    private fun exportICSEvents(context: Context, event: EventModel) {
+    private fun exportICSEvents(context: Context, eventId: String) {
         viewModelScope.launch(Dispatchers.IO) {
-            val success = exportIcsToStorage(
-                context = context,
-                title = event.title,
-                content = IcsExporter.export(listOf(event))
-            )
+            val success = try {
+                val series = repository.loadCalendarSeries(eventId)
+                series != null && exportIcsToStorage(
+                    context = context,
+                    title = series.event.title,
+                    content = ICalendarCodec.writeSeries(series)
+                )
+            } catch (e: Exception) {
+                if (e is kotlinx.coroutines.CancellationException) throw e
+                false
+            }
             withContext(Dispatchers.Main) {
                 Toast.makeText(
                     context,
-                    if (success) {
-                        "Event exported successfully"
-                    } else {
-                        "Failed to export event"
-                    },
+                    if (success) R.string.event_export_success else R.string.event_export_failure,
                     Toast.LENGTH_SHORT
                 ).show()
             }
@@ -226,13 +257,5 @@ class EventViewModel @Inject constructor(
         } catch (_: Exception) {
             false
         }
-    }
-
-    private fun filterByDate(
-        entries: List<EventModel>,
-        epochDay: Long
-    ): List<EventModel> {
-        val date = LocalDate.ofEpochDay(epochDay)
-        return entries.filter { it.occursOn(date) }
     }
 }

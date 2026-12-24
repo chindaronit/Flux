@@ -1,38 +1,28 @@
 package com.flux.ui.screens.journal
 
+import java.time.ZonedDateTime
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.AutoStories
+import androidx.compose.material.icons.filled.CalendarViewMonth
+import androidx.compose.material.icons.automirrored.outlined.FormatListBulleted
 import androidx.compose.material.icons.filled.FilterList
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.outlined.Clear
 import androidx.compose.material.icons.outlined.Create
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExtendedFloatingActionButton
-import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.FloatingActionButtonMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -43,6 +33,8 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -52,6 +44,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
+import com.flux.ui.common.SpaceFabMenu
 import com.flux.R
 import com.flux.data.model.JournalModel
 import com.flux.data.model.LabelModel
@@ -66,9 +59,12 @@ import com.flux.ui.common.convertMillisToDate
 import com.flux.ui.common.convertMillisToTime
 import com.flux.ui.events.JournalEvents
 import com.flux.ui.screens.workspaces.SpacesToolBar
+import com.flux.ui.screens.events.MonthlyViewCalendar
 import com.flux.ui.state.JournalState
 import com.flux.ui.state.Settings
 import java.time.Instant
+import java.time.LocalDate
+import java.time.YearMonth
 import java.time.ZoneId
 import java.time.format.TextStyle
 import java.util.Locale
@@ -108,13 +104,18 @@ fun JournalScreen(
     var isActionButtonExpanded by remember { mutableStateOf(false) }
     val importSuccess = stringResource(R.string.import_success)
     val importFailed = stringResource(R.string.import_failed)
+    val futureDateNotAllowed = stringResource(R.string.future_journal_entries_not_allowed)
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     var filterState by remember { mutableStateOf(FilterState()) }
+    var showMonth by rememberSaveable(workspaceId) { mutableStateOf(false) }
+    var selectedDay by rememberSaveable(workspaceId) { mutableLongStateOf(LocalDate.now().toEpochDay()) }
+    val selectedDate = LocalDate.ofEpochDay(selectedDay)
+    val selectedMonth = YearMonth.from(selectedDate)
     val labelMap = remember(allLabels) { allLabels.associateBy { it.labelId } }
     val sortByLabel = stringResource(R.string.sort_by)
     val labelName = stringResource(R.string.labels)
 
-    val allEntries = state.data
+    val filteredEntries = state.data
         .filter { it.workspaceId==workspaceId }
         // 🔍 Search
         .filter { entry ->
@@ -148,7 +149,16 @@ fun JournalScreen(
             }
         }
 
-        // 🔄 Dated
+    val monthlyCounts = remember(filteredEntries) {
+        filteredEntries.groupingBy { entry ->
+            Instant.ofEpochMilli(entry.dateTime).atZone(ZoneId.systemDefault()).toLocalDate()
+        }.eachCount()
+    }
+    val allEntries = if (showMonth) {
+        filteredEntries.filter { entry ->
+            Instant.ofEpochMilli(entry.dateTime).atZone(ZoneId.systemDefault()).toLocalDate() == selectedDate
+        }
+    } else filteredEntries
         .let { list ->
             filterState.selectedDate?.let { selected ->
                 val zone = ZoneId.systemDefault()
@@ -214,54 +224,37 @@ fun JournalScreen(
             )
         },
         floatingActionButton = {
-            Box(contentAlignment = Alignment.BottomEnd) {
-                // Expanded actions
-                AnimatedVisibility(
-                    visible = isActionButtonExpanded,
-                    enter = fadeIn() + expandVertically(expandFrom = Alignment.Bottom),
-                    exit = fadeOut() + shrinkVertically(shrinkTowards = Alignment.Bottom)
-                ) {
-                    Column(
-                        verticalArrangement = Arrangement.spacedBy(4.dp),
-                        horizontalAlignment = Alignment.End
-                    ) {
-                        val buttonModifier = Modifier.width(140.dp)
-
-                        ExtendedFloatingActionButton(
-                            modifier = buttonModifier,
-                            onClick = { importLauncher.launch(arrayOf("text/markdown", "text/plain")) },
-                            icon = { Icon(Icons.Outlined.Download, contentDescription = null) },
-                            text = { Text(stringResource(R.string.Import)) }
-                        )
-
-                        ExtendedFloatingActionButton(
-                            modifier = buttonModifier,
-                            onClick = {
-                                val newId = UUID.randomUUID().toString()
-                                navController.navigate(NavRoutes.EditJournal.withArgs(workspaceId, newId, System.currentTimeMillis()))
-                            },
-                            icon = { Icon(Icons.Outlined.Create, contentDescription = null) },
-                            text = { Text(stringResource(R.string.create)) }
-                        )
-
-                        ExtendedFloatingActionButton(
-                            modifier = buttonModifier,
-                            onClick = { isActionButtonExpanded = false },
-                            icon = { Icon(Icons.Outlined.Clear, contentDescription = null) },
-                            text = { Text(stringResource(R.string.clear)) }
-                        )
-                    }
-                }
-
-                AnimatedVisibility(
-                    visible = !isActionButtonExpanded,
-                    enter = scaleIn() + fadeIn(),
-                    exit = scaleOut() + fadeOut()
-                ) {
-                    FloatingActionButton( { isActionButtonExpanded = true }) {
-                        Icon(Icons.Default.Add, null)
-                    }
-                }
+            SpaceFabMenu(
+                expanded = isActionButtonExpanded,
+                onExpandedChange = { isActionButtonExpanded = it }
+            ) {
+                FloatingActionButtonMenuItem(
+                    onClick = {
+                        isActionButtonExpanded = false
+                        importLauncher.launch(arrayOf("text/markdown", "text/plain"))
+                    },
+                    icon = { Icon(Icons.Outlined.Download, contentDescription = null) },
+                    text = { Text(stringResource(R.string.Import)) }
+                )
+                FloatingActionButtonMenuItem(
+                    onClick = {
+                        isActionButtonExpanded = false
+                        val now = ZonedDateTime.now()
+                        if (showMonth && selectedDate.isAfter(now.toLocalDate())) {
+                            Toast.makeText(context, futureDateNotAllowed, Toast.LENGTH_SHORT).show()
+                        } else {
+                            val dateTime = if (showMonth) {
+                                selectedDate.atTime(now.toLocalTime()).atZone(now.zone).toInstant().toEpochMilli()
+                            } else {
+                                now.toInstant().toEpochMilli()
+                            }
+                            val newId = UUID.randomUUID().toString()
+                            navController.navigate(NavRoutes.EditJournal.withArgs(workspaceId, newId, dateTime))
+                        }
+                    },
+                    icon = { Icon(Icons.Outlined.Create, contentDescription = null) },
+                    text = { Text(stringResource(R.string.create)) }
+                )
             }
         }
     ) { innerPadding ->
@@ -312,8 +305,32 @@ fun JournalScreen(
                                             tint = MaterialTheme.colorScheme.primary
                                         )
                                     }
+                                    IconButton(onClick = { showMonth = !showMonth }) {
+                                        Icon(
+                                            imageVector = if (showMonth) Icons.Default.CalendarViewMonth
+                                                else Icons.AutoMirrored.Outlined.FormatListBulleted,
+                                            contentDescription = stringResource(
+                                                if (showMonth) R.string.calendar_agenda else R.string.calendar_month
+                                            ),
+                                            tint = MaterialTheme.colorScheme.primary
+                                        )
+                                    }
                                 }
                             }
+                        }
+                    }
+                    if (showMonth) {
+                        item {
+                            MonthlyViewCalendar(
+                                currentMonth = selectedMonth,
+                                selectedDate = selectedDay,
+                                monthlyJournalCount = monthlyCounts,
+                                onMonthChange = { month ->
+                                    selectedDay = month.atDay(selectedDate.dayOfMonth.coerceAtMost(month.lengthOfMonth())).toEpochDay()
+                                },
+                                onDateChange = { selectedDay = it },
+                                sundayFirst = true
+                            )
                         }
                     }
                     if(allEntries.isEmpty()) item { EmptyData() }

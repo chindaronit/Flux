@@ -33,7 +33,7 @@ import androidx.core.net.toUri
 import androidx.navigation.NavController
 import com.flux.R
 import com.flux.navigation.NavRoutes
-import com.flux.ui.common.BottomBar
+import com.flux.ui.common.WorkspaceFloatingToolbar
 import com.flux.ui.state.Settings
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -58,7 +58,7 @@ fun Settings(
                 Modifier.fillMaxSize().padding(horizontal = 12.dp),
                 contentPadding = PaddingValues(
                     top = 16.dp,
-                    bottom = 64.dp
+                    bottom = 112.dp
                 ),
             ) {
                 item {
@@ -177,11 +177,10 @@ fun Settings(
                 }
             }
 
-            BottomBar(
+            WorkspaceFloatingToolbar(
                 navController = navController,
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
-                    .padding(bottom = 16.dp)
             )
         }
     }

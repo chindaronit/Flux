@@ -94,7 +94,12 @@ fun CircularSpacePager(
             var delta = target - currentIdx
             if (delta > size / 2) delta -= size
             else if (delta < -size / 2) delta += size // shortest circular path
-            pagerState.animateScrollToPage(current + delta)
+            // Jump over intermediate spaces when selecting a non-adjacent destination.
+            if (kotlin.math.abs(delta) > 1) {
+                pagerState.scrollToPage(current + delta)
+            } else {
+                pagerState.animateScrollToPage(current + delta)
+            }
         }
 
         HorizontalPager(

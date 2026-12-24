@@ -10,6 +10,9 @@ import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface EventDao {
+    @Query("SELECT * FROM EventModel WHERE id = :id")
+    suspend fun findById(id: String): EventModel?
+
     @Query("SELECT EXISTS(SELECT 1 FROM EventModel WHERE id = :id)")
     suspend fun exists(id: String): Boolean
 

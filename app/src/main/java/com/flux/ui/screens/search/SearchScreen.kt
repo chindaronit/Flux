@@ -1,5 +1,7 @@
 package com.flux.ui.screens.search
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 import android.content.Context
 import android.os.Build
 import android.widget.Toast
@@ -45,7 +47,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
@@ -53,7 +54,6 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -64,14 +64,19 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import com.flux.R
-import com.flux.data.model.EventModel
+import android.net.Uri
+import com.flux.data.model.CalendarOccurrence
+import com.flux.data.model.ImportedCalendarSeries
+import com.flux.data.model.EventCompletionEntity
+import com.flux.data.model.RecurrenceRule
+import com.flux.ui.screens.events.TimelineResult
+import com.flux.ui.screens.events.calendarOccurrences
 import com.flux.data.model.HabitInstanceModel
 import com.flux.data.model.HabitModel
 import com.flux.data.model.JournalModel
 import com.flux.data.model.LabelModel
 import com.flux.data.model.NotesModel
 import com.flux.data.model.ProgressBoardModel
-import com.flux.data.model.RecurrenceRule
 import com.flux.data.model.Space
 import com.flux.data.model.TodoModel
 import com.flux.data.model.WorkspaceModel
@@ -81,11 +86,10 @@ import com.flux.data.model.isLive
 import com.flux.navigation.Loader
 import com.flux.navigation.NavRoutes
 import com.flux.other.canScheduleReminder
-import com.flux.other.computeMonthlyEventDates
 import com.flux.other.isNotificationPermissionGranted
 import com.flux.other.openAppNotificationSettings
 import com.flux.other.requestExactAlarmPermission
-import com.flux.ui.common.BottomBar
+import com.flux.ui.common.WorkspaceFloatingToolbar
 import com.flux.ui.common.CategoryRow
 import com.flux.ui.common.EmptyData
 import com.flux.ui.common.GeneralSearchBar
@@ -124,7 +128,6 @@ import java.time.YearMonth
 import java.time.ZoneId
 import java.time.ZonedDateTime
 import java.util.UUID
-import kotlin.collections.minus
 import kotlin.collections.plus
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -211,28 +214,6 @@ fun SearchScreen(navController: NavController, states: States, viewModels: ViewM
     val pastHabits = habits.filter { !it.isLive() }
     val selectedDate = states.eventState.selectedDate
     val selectedMonth = states.eventState.selectedYearMonth
-    val datedEvents = states.eventState.datedEvents
-        .filter { selectedWorkspaceIds.contains(it.workspaceId) }
-        .filter { it.title.contains(query, ignoreCase = true)  }
-        .filterNot { lockedWorkspace.contains(it.workspaceId) }
-
-    val pendingTasks = datedEvents.filter { task ->
-        val instance = states.eventState.allEventInstances
-            .find { it.eventId == task.id && it.instanceDate == selectedDate }
-        instance == null
-    }
-    val completedTasks = datedEvents.filter { task ->
-        val instance = states.eventState.allEventInstances
-            .find { it.eventId == task.id && it.instanceDate == selectedDate }
-        instance != null
-    }
-    val monthlyEventCount =
-        computeMonthlyEventDates(
-            states.eventState.allEvent
-                .filter { selectedWorkspaceIds.contains(it.workspaceId) }
-                .filterNot { lockedWorkspace.contains(it.workspaceId) },
-            selectedMonth
-        )
     val boardItems = states.progressBoardState.allItems
         .filter { selectedWorkspaceIds.contains(it.workspaceId) }
         .filter {
@@ -246,6 +227,38 @@ fun SearchScreen(navController: NavController, states: States, viewModels: ViewM
     val completedItems = boardItems.filter { it.status == 2 }
     var selectedProgressBoardItem by remember { mutableStateOf<ProgressBoardModel?>(null) }
     val selectedSpace = rememberSaveable { mutableIntStateOf(1) }
+    val eventZone = ZoneId.systemDefault()
+    val eventDay = LocalDate.ofEpochDay(selectedDate)
+    val eventSeries = remember(states.eventState.calendarSeries, selectedWorkspaceIds, lockedWorkspace) {
+        states.eventState.calendarSeries.filter {
+            it.event.workspaceId in selectedWorkspaceIds && it.event.workspaceId !in lockedWorkspace
+        }
+    }
+    val seriesById = remember(eventSeries) { eventSeries.associateBy { it.event.id } }
+    val eventResults = if (selectedSpace.intValue == 3) {
+        val monthView = states.settings.data.isCalendarMonthlyView
+        val from = if (monthView) selectedMonth.atDay(1) else eventDay
+        val until = if (monthView) selectedMonth.plusMonths(1).atDay(1) else eventDay.plusDays(1)
+        calendarOccurrences(eventSeries, from, until, eventZone)
+    } else TimelineResult()
+    val matchingEvents = remember(eventResults, query) {
+        eventResults.occurrences.filter {
+            it.title.contains(query, ignoreCase = true) || it.description.contains(query, ignoreCase = true)
+        }
+    }
+    fun CalendarOccurrence.onDay(day: LocalDate): Boolean {
+        val from = day.atStartOfDay(eventZone).toInstant()
+        val until = day.plusDays(1).atStartOfDay(eventZone).toInstant()
+        return start < until && (end > from || start == end && start >= from)
+    }
+    val matchingDayEvents = matchingEvents.filter { it.onDay(eventDay) }
+    val monthlyEventCount = remember(matchingEvents, selectedMonth, eventZone) {
+        (1..selectedMonth.lengthOfMonth()).associate { number ->
+            val day = selectedMonth.atDay(number)
+            day to matchingEvents.count { it.onDay(day) }
+        }
+    }
+
     val workspacesLabel = stringResource(R.string.workspaces)
     val spacesLabel = stringResource(R.string.spaces)
     var showWorkspaceSelectorDialog by remember { mutableStateOf(false) }
@@ -290,7 +303,7 @@ fun SearchScreen(navController: NavController, states: States, viewModels: ViewM
         when(selectedSpace.intValue){
             1-> navController.navigate(NavRoutes.NoteDetails.withArgs(selectedWorkspaceId, newId))
             2-> navController.navigate(NavRoutes.NewTodoList.withArgs(selectedWorkspaceId, newId))
-            3-> navController.navigate(NavRoutes.NewEvent.withArgs(selectedWorkspaceId, newId, selectedDateMillis))
+            3-> navController.navigate(NavRoutes.NewEvent.withArgs(selectedWorkspaceId, "new", selectedDateMillis))
             4-> navController.navigate(NavRoutes.EditJournal.withArgs(selectedWorkspaceId, newId, System.currentTimeMillis()))
             5-> {
                 if (!canScheduleReminder(context)) {
@@ -349,7 +362,7 @@ fun SearchScreen(navController: NavController, states: States, viewModels: ViewM
                             .padding(horizontal = 12.dp),
                         contentPadding = PaddingValues(
                             top = 16.dp,
-                            bottom = 64.dp
+                            bottom = 112.dp
                         ),
                         verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
@@ -392,7 +405,7 @@ fun SearchScreen(navController: NavController, states: States, viewModels: ViewM
                                     }
                                     else{ navController.navigate(NavRoutes.TodoDetail.withArgs(workspaceId, id)) }
                                 }, viewModels.todoViewModel::onEvent)
-                                3 -> searchedEvent(navController, radius, is24HourFormat,pendingTasks, completedTasks, selectedDate, selectedMonth, isMonthlyView, monthlyEventCount, viewModels.eventViewModel::onEvent)
+                                3 -> searchedEvent(navController, radius, is24HourFormat,matchingDayEvents, seriesById, states.eventState.calendarCompletions, eventResults.isLoading, selectedDate, selectedMonth, isMonthlyView, monthlyEventCount, viewModels.eventViewModel::onEvent)
                                 4 -> searchedJournal(navController, radius, journals, labels)
                                 5 -> searchedHabits(navController, radius, is24HourFormat, currentHabits, pastHabits, states.habitState.allInstances, viewModels.habitViewModel::onEvent)
                                 7 -> searchedProgressBoard(navController, radius, notStartedItems, inProgressItems, completedItems)
@@ -400,11 +413,10 @@ fun SearchScreen(navController: NavController, states: States, viewModels: ViewM
                             }
                         }
                     }
-                    BottomBar(
+                    WorkspaceFloatingToolbar(
                         navController = navController,
                         modifier = Modifier
                             .align(Alignment.BottomCenter)
-                            .padding(bottom = 16.dp)
                     )
                 }
             }
@@ -554,8 +566,10 @@ fun LazyListScope.searchedEvent(
     navController: NavController,
     radius: Int,
     is24HourFormat: Boolean,
-    pendingTasks: List<EventModel>,
-    completedTasks: List<EventModel>,
+    occurrences: List<CalendarOccurrence>,
+    seriesById: Map<String, ImportedCalendarSeries>,
+    completions: Set<EventCompletionEntity>,
+    loading: Boolean,
     selectedDate: Long,
     selectedMonth: YearMonth,
     isMonthlyView: Boolean,
@@ -578,38 +592,34 @@ fun LazyListScope.searchedEvent(
         }
     }
 
-    if((pendingTasks + completedTasks).isEmpty()) item { EmptyData() }
-    if (pendingTasks.isNotEmpty()) {
-        items(pendingTasks) { task ->
-            EventCard(
-                radius = radius,
-                is24HourFormat = is24HourFormat,
-                isPending = true,
-                title = task.title,
-                repeat = task.recurrence,
-                startDateTime = task.startDateTime,
-                onChangeStatus = { onEvent(TaskEvents.ToggleStatus(true, task.id, task.workspaceId, selectedDate)) },
-                onClick = { navController.navigate(NavRoutes.EventDetails.withArgs(task.workspaceId, task.id, selectedDate)) },
-                onLongPressed = { navController.navigate(NavRoutes.WorkspaceHome.withArgs(task.workspaceId) + "?spaceId=3") },
-            )
-            Spacer(Modifier.height(8.dp))
-        }
+    if (loading) {
+        item { Loader(Modifier.fillMaxWidth().height(96.dp)) }
+    } else if (occurrences.isEmpty()) {
+        item { EmptyData() }
     }
-    if (completedTasks.isNotEmpty()) {
-        items(completedTasks) { task ->
-            EventCard(
-                radius = radius,
-                is24HourFormat = is24HourFormat,
-                isPending = false,
-                title = task.title,
-                repeat = task.recurrence,
-                startDateTime = task.startDateTime,
-                onChangeStatus = { onEvent(TaskEvents.ToggleStatus(false, task.id, task.workspaceId, selectedDate)) },
-                onClick = { navController.navigate(NavRoutes.EventDetails.withArgs(task.workspaceId, task.id, selectedDate)) },
-                onLongPressed = { navController.navigate(NavRoutes.WorkspaceHome.withArgs(task.workspaceId) + "?spaceId=3") },
-            )
-            Spacer(Modifier.height(8.dp))
-        }
+    items(occurrences, key = { "event:${it.eventId}:${it.occurrenceKey}" }) { occurrence ->
+        val series = seriesById[occurrence.eventId] ?: return@items
+        val workspaceId = series.event.workspaceId
+        val pending = EventCompletionEntity(occurrence.eventId, occurrence.occurrenceKey) !in completions
+        EventCard(
+            radius = radius,
+            is24HourFormat = is24HourFormat,
+            isPending = pending,
+            title = occurrence.title,
+            repeat = RecurrenceRule.NONE,
+            startDateTime = occurrence.start.toEpochMilli(),
+            onChangeStatus = {
+                onEvent(TaskEvents.ToggleCalendarCompletion(occurrence.eventId, occurrence.occurrenceKey, selectedDate, pending))
+            },
+            onClick = {
+                val route = NavRoutes.EventDetails.withArgs(workspaceId, occurrence.eventId, selectedDate)
+                navController.navigate(route + "?occurrenceKey=" + Uri.encode(occurrence.occurrenceKey))
+            },
+            onLongPressed = { navController.navigate(NavRoutes.WorkspaceHome.withArgs(workspaceId) + "?spaceId=3") },
+            occurrence = occurrence,
+            series = series
+        )
+        Spacer(Modifier.height(8.dp))
     }
 }
 

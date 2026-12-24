@@ -1,5 +1,6 @@
 package com.flux.ui.screens.workspaces
 
+import com.flux.navigation.Loader
 import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -41,12 +42,11 @@ import com.flux.ui.events.WorkspaceEvents
 import com.flux.R
 import com.flux.data.model.verifyPasskey
 import com.flux.ui.common.AutoBackupNeedsPasswordInfoDialog
-import com.flux.ui.common.BottomBar
+import com.flux.ui.common.WorkspaceFloatingToolbar
 import com.flux.ui.common.SelectedToolBarRow
 import com.flux.ui.state.States
 import com.flux.ui.viewModel.ViewModels
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun WorkspaceHomeScreen(
     snackbarHostState: SnackbarHostState,
@@ -138,7 +138,9 @@ fun WorkspaceHomeScreen(
                 .padding(innerPadding)
         ) {
 
-            if (allSpaces.isEmpty()) {
+            if (states.workspaceState.isLoading) {
+                Loader()
+            } else if (allSpaces.isEmpty()) {
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
@@ -169,7 +171,7 @@ fun WorkspaceHomeScreen(
                 verticalItemSpacing = vSpacing,
                 contentPadding = PaddingValues(
                     top = 16.dp,
-                    bottom = 64.dp
+                    bottom = 112.dp
                 )
             ) {
 
@@ -231,11 +233,9 @@ fun WorkspaceHomeScreen(
                     )
                 }
             }
-            BottomBar(
+            WorkspaceFloatingToolbar(
                 navController = navController,
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(bottom = 16.dp)
+                modifier = Modifier.align(Alignment.BottomCenter)
             )
         }
     }

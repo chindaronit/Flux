@@ -36,6 +36,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -49,15 +50,15 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import com.flux.R
-import com.flux.data.model.EventInstanceModel
-import com.flux.data.model.EventModel
 import com.flux.data.model.HabitInstanceModel
 import com.flux.data.model.HabitModel
 import com.flux.data.model.JournalModel
 import com.flux.data.model.WorkspaceModel
 import com.flux.data.model.isCompleted
-import com.flux.data.model.occursOn
 import com.flux.navigation.NavRoutes
+import com.flux.navigation.Loader
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import com.flux.ui.common.HeatMapCard
 import com.flux.ui.common.SpaceTopBar
 import com.flux.ui.common.SpacesMenu
@@ -73,7 +74,6 @@ import com.flux.ui.theme.pending
 import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate
-import java.time.LocalDateTime
 import java.time.ZoneId
 import java.time.temporal.ChronoUnit
 import java.time.temporal.TemporalAdjusters
@@ -95,8 +95,6 @@ fun AnalyticScreen(
     val workspaceId = workspace.workspaceId
     val totalNotes = states.notesState.allNotes.filter { it.workspaceId == workspaceId }.size
     val radius = states.settings.data.cornerRadius
-    val allEvents = states.eventState.allEvent.filter { it.workspaceId == workspaceId }
-    val allEventInstances = states.eventState.allEventInstances.filter { it.workspaceId == workspaceId }
     val journalEntries = states.journalState.data.filter { it.workspaceId == workspaceId }
     val allHabits = states.habitState.allHabits.filter { it.workspaceId == workspaceId }
     val allHabitInstances = states.habitState.allInstances.filter { it.workspaceId == workspaceId }
@@ -163,10 +161,31 @@ fun AnalyticScreen(
                     }
                     if (selectedSpaces.contains(3)) {
                         item {
-                            ChartCirclePie(
-                                radius = radius,
-                                weeklyEventStats = calculateWeeklyStats(allEvents, allEventInstances)
-                            )
+                            val eventState = states.eventState
+                            val weeklyStats by produceState<WeeklyEventStats?>(
+                                initialValue = null,
+                                workspaceId,
+                                eventState.allEvent,
+                                eventState.allEventInstances,
+                                eventState.calendarSeries,
+                                eventState.calendarCompletions
+                            ) {
+                                value = null
+                                value = withContext(Dispatchers.Default) {
+                                    calculateWeeklyStats(
+                                        events = eventState.allEvent.filter { it.workspaceId == workspaceId },
+                                        instances = eventState.allEventInstances.filter { it.workspaceId == workspaceId },
+                                        series = eventState.calendarSeries.filter { it.event.workspaceId == workspaceId },
+                                        completions = eventState.calendarCompletions
+                                    )
+                                }
+                            }
+                            val stats = weeklyStats
+                            if (stats == null) {
+                                Loader(Modifier.fillMaxWidth().height(96.dp))
+                            } else {
+                                ChartCirclePie(radius = radius, weeklyEventStats = stats)
+                            }
                             Spacer(Modifier.height(8.dp))
                         }
                     }
@@ -205,67 +224,11 @@ fun AnalyticScreen(
 
 data class WeeklyEventStats(
     val upcoming: Int,
+    val current: Int,
     val completed: Int,
     val failed: Int
 )
 
-fun calculateWeeklyStats(
-    events: List<EventModel>,
-    instances: List<EventInstanceModel>
-): WeeklyEventStats {
-    val today = LocalDate.now()
-    val now = LocalDateTime.now()
-
-    val startOfWeek = today.with(DayOfWeek.MONDAY)
-    val endOfWeek = today.with(DayOfWeek.SUNDAY)
-
-    var upcoming = 0
-    var completed = 0
-    var failed = 0
-
-    for (event in events) {
-        var current = startOfWeek
-        while (!current.isAfter(endOfWeek)) {
-            if (event.occursOn(current)) {
-                val instance = instances.find {
-                    it.eventId == event.id && it.instanceDate == current.toEpochDay()
-                }
-
-                when {
-                    current.isAfter(today) -> {
-                        // Any day after today → upcoming
-                        upcoming++
-                    }
-
-                    current.isEqual(today) -> {
-                        val eventDateTime = Instant.ofEpochMilli(event.startDateTime)
-                            .atZone(ZoneId.systemDefault())
-                            .toLocalDateTime()
-                            .withYear(current.year)
-                            .withMonth(current.monthValue)
-                            .withDayOfMonth(current.dayOfMonth)
-
-                        if (eventDateTime.isAfter(now)) {
-                            // Later today
-                            if (instance != null) completed++ else upcoming++
-                        } else {
-                            // Earlier today
-                            if (instance != null) completed++ else failed++
-                        }
-                    }
-
-                    current.isBefore(today) -> {
-                        // Past days
-                        if (instance != null) completed++ else failed++
-                    }
-                }
-            }
-            current = current.plusDays(1)
-        }
-    }
-
-    return WeeklyEventStats(upcoming, completed, failed)
-}
 
 @Composable
 fun JournalHeatMap(
@@ -437,19 +400,23 @@ private fun ChartCirclePie(
     strokeWidth: Dp = 16.dp
 ) {
     val upcomingEvents = weeklyEventStats.upcoming
+    val currentEvents = weeklyEventStats.current
     val completedEvents = weeklyEventStats.completed
     val failedEvents = weeklyEventStats.failed
-    val total = upcomingEvents + completedEvents + failedEvents
+    val total = upcomingEvents + currentEvents + completedEvents + failedEvents
+    val currentColor = MaterialTheme.colorScheme.tertiary
 
     val charts = if (total == 0) {
         listOf(
-            ChartModel(0.33f, pending),
-            ChartModel(0.33f, completed),
-            ChartModel(0.34f, failed)
+            ChartModel(0.25f, pending),
+            ChartModel(0.25f, currentColor),
+            ChartModel(0.25f, completed),
+            ChartModel(0.25f, failed)
         )
     } else {
         listOf(
             ChartModel(upcomingEvents.toFloat() / total, pending),
+            ChartModel(currentEvents.toFloat() / total, currentColor),
             ChartModel(completedEvents.toFloat() / total, completed),
             ChartModel(failedEvents.toFloat() / total, failed)
         )
@@ -511,6 +478,19 @@ private fun ChartCirclePie(
                     Spacer(Modifier.width(8.dp))
                     Text(
                         "${stringResource(R.string.Upcoming)}: $upcomingEvents",
+                        style = MaterialTheme.typography.labelLarge
+                    )
+                }
+                Spacer(Modifier.height(4.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        Modifier
+                            .size(width = 30.dp, height = 10.dp)
+                            .background(currentColor)
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        "${stringResource(R.string.Current)}: $currentEvents",
                         style = MaterialTheme.typography.labelLarge
                     )
                 }

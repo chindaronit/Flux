@@ -3,6 +3,7 @@ package com.flux.di
 import android.content.Context
 import androidx.room.Room
 import androidx.work.WorkManager
+import com.flux.data.database.MIGRATION_14_15
 import com.flux.data.dao.EventDao
 import com.flux.data.dao.EventInstanceDao
 import com.flux.data.dao.HabitInstanceDao
@@ -61,7 +62,8 @@ object DataModule {
             MIGRATION_10_11,
             MIGRATION_11_12,
             MIGRATION_12_13,
-            MIGRATION_13_14
+            MIGRATION_13_14,
+            MIGRATION_14_15
         )
         .build()
 

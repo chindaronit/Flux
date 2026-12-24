@@ -1,14 +1,20 @@
 package com.flux.ui.screens.events
 
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.material3.LocalContentColor
+import java.time.DayOfWeek
+import java.time.format.FormatStyle
+import com.flux.ui.state.CalendarFormSession
+import com.flux.ui.state.EventEditScope
+import com.flux.data.model.CalendarOccurrence
 import android.content.Context
-import android.net.Uri
-import android.provider.OpenableColumns
-import android.util.Log
 import android.widget.Toast
+import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -24,6 +30,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.RadioButtonUnchecked
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Today
+import androidx.compose.material.icons.filled.AccessTime
 import androidx.compose.material.icons.outlined.NotificationsActive
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -40,6 +48,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -75,7 +84,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.automirrored.filled.ArrowBackIos
 import androidx.compose.material.icons.automirrored.filled.ArrowForwardIos
 import androidx.compose.material3.ElevatedCard
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Brush
@@ -84,8 +92,12 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import com.flux.data.model.EventModel
-import com.flux.other.IcsImporter
+import com.flux.other.ICalendarCodec
+import com.flux.data.model.ImportedCalendarSeries
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.time.LocalDate
 import java.time.YearMonth
 
@@ -293,6 +305,8 @@ fun EventCard(
     onChangeStatus: () -> Unit,
     onClick: () -> Unit,
     onLongPressed: () -> Unit,
+    occurrence: CalendarOccurrence? = null,
+    series: ImportedCalendarSeries? = null,
 ) {
     val containerColor =
         if (isPending) MaterialTheme.colorScheme.surfaceColorAtElevation(6.dp)
@@ -335,20 +349,63 @@ fun EventCard(
             ) {
                 Text(title, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Spacer(Modifier.height(4.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        imageVector = Icons.Default.Refresh,
-                        contentDescription = null,
-                        modifier = Modifier.size(16.dp)
-                    )
-                    Spacer(Modifier.width(6.dp))
-                    Text(
-                        "${getRecurrenceText(context, repeat, startDateTime)} at $time",
-                        style = MaterialTheme.typography.bodySmall
-                    )
+                if (occurrence == null) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Default.Refresh, null, Modifier.size(16.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(stringResource(R.string.calendar_recurrence_at, getRecurrenceText(context, repeat, startDateTime), time),
+                            style = MaterialTheme.typography.bodySmall)
+                    }
+                } else {
+                    val zone = ZoneId.systemDefault()
+                    val format = DateTimeFormatter.ofPattern(
+                        if (is24HourFormat) "HH:mm" else "h:mm a")
+                    val dateFormat = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)
+                    val first = occurrence.start.atZone(zone)
+                    val last = occurrence.end.atZone(zone)
+                    val firstDate = first.toLocalDate()
+                    val lastDate = if (occurrence.allDay) last.toLocalDate().minusDays(1) else last.toLocalDate()
+                    val dateText = if (firstDate == lastDate) firstDate.format(dateFormat)
+                        else "${firstDate.format(dateFormat)} – ${lastDate.format(dateFormat)}"
+                    val form = remember(series) {
+                        series?.let {
+                            runCatching { CalendarFormSession.open(
+                                it, null, EventEditScope.SERIES, Instant.EPOCH
+                            ).initial }.getOrNull()
+                        }
+                    }
+                    FlowRow(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                    ) {
+                        EventCardMetadata(Icons.Default.Today, dateText)
+                        EventCardMetadata(Icons.Default.AccessTime,
+                            if (occurrence.allDay) stringResource(R.string.calendar_all_day)
+                            else if (occurrence.start == occurrence.end) first.format(format)
+                            else "${first.format(format)} – ${last.format(format)}")
+                        if (form != null && form.frequency.isNotBlank()) {
+                            EventCardMetadata(Icons.Default.Refresh, eventRepeatSummary(form))
+                        }
+                    }
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun EventCardMetadata(icon: ImageVector, text: String) {
+    Row(
+        modifier = Modifier.padding(top = 3.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(icon, contentDescription = null, modifier = Modifier.size(15.dp),
+            tint = LocalContentColor.current.copy(alpha = 0.7f))
+        Text(text, style = MaterialTheme.typography.bodySmall,
+            color = LocalContentColor.current.copy(alpha = 0.8f),
+            maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -465,7 +522,8 @@ fun MonthlyViewDateCard(
     count: Int,
     maxCount: Int = 0,
     isSelected: Boolean,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    highlightWeekends: Boolean = false
 ) {
     val today = LocalDate.now()
     val localDate = LocalDate.ofEpochDay(date)
@@ -478,67 +536,50 @@ fun MonthlyViewDateCard(
             0f
         }
 
-    val primaryColor = MaterialTheme.colorScheme.primary
-
-    val contentColor =
-        if (isSelected) {
-            MaterialTheme.colorScheme.primary
-        } else {
-            MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
-        }
-
+    val scheme = MaterialTheme.colorScheme
+    val isWeekend = highlightWeekends && localDate.dayOfWeek in
+        setOf(DayOfWeek.SATURDAY, DayOfWeek.SUNDAY)
+    val weekendRed = Color(0xFFCF3338)
+    val accent = if (isWeekend) weekendRed else scheme.primary
     Box(
-        modifier = Modifier
-            .size(48.dp)
-            .clip(CircleShape)
-            .background(
-                if (isSelected) {
-                    Color.Transparent
-                } else {
-                    MaterialTheme.colorScheme.surfaceContainerLow
-                }
-            )
-            .drawBehind {
-                if (fraction > 0f && !isSelected) {
-                    drawCircle(
-                        brush = Brush.radialGradient(
-                            colors = listOf(
-                                primaryColor.copy(alpha = 0.35f * fraction),
-                                Color.Transparent
-                            ),
-                            center = center,
-                            radius = size.minDimension / 2f
+        modifier = Modifier.fillMaxWidth().height(if (highlightWeekends) 40.dp else 48.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Box(
+            modifier = Modifier.size(if (highlightWeekends) 38.dp else 42.dp).clip(CircleShape)
+                .background(when {
+                    isSelected -> scheme.primary
+                    count > 0 -> scheme.surfaceContainerLow
+                    else -> Color.Transparent
+                })
+                .drawBehind {
+                    if (count > 0 && !isSelected) {
+                        drawCircle(
+                            brush = Brush.radialGradient(
+                                colors = listOf(scheme.primary.copy(alpha = 0.15f + 0.45f * fraction), Color.Transparent),
+                                center = center,
+                                radius = size.minDimension / 2f
+                            )
                         )
-                    )
-                }
-
-                if (isToday && !isSelected) {
-                    drawCircle(
-                        color = primaryColor,
-                        style = Stroke(width = 2.dp.toPx()),
+                    }
+                    if (isToday && !isSelected) drawCircle(
+                        color = scheme.primary,
+                        style = Stroke(width = 1.5.dp.toPx()),
                         radius = size.minDimension / 2f - 1.dp.toPx()
                     )
                 }
-            }
-            .clickable { onClick() },
-        contentAlignment = Alignment.Center
-    ) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally
+                .clickable { onClick() },
+            contentAlignment = Alignment.Center
         ) {
-            Text(
-                text = localDate.dayOfMonth.toString(),
-                style = MaterialTheme.typography.bodyLarge,
-                color = contentColor
-            )
-
-            if (isSelected) {
-                Box(
-                    modifier = Modifier
-                        .size(8.dp)
-                        .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.primary)
-                )
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(localDate.dayOfMonth.toString(),
+                    style = MaterialTheme.typography.bodyMedium.copy(
+                        fontWeight = if (isSelected || isToday) FontWeight.Bold else FontWeight.Medium),
+                    color = when {
+                        isSelected -> scheme.onPrimary
+                        isWeekend -> weekendRed
+                        else -> scheme.onSurface
+                    })
             }
         }
     }
@@ -585,7 +626,7 @@ fun DailyViewCalendar(
                 Icon(
                     Icons.AutoMirrored.Default.ArrowBackIos,
                     tint = MaterialTheme.colorScheme.primary,
-                    contentDescription = "Previous month",
+                    contentDescription = stringResource(R.string.calendar_previous),
                     modifier = Modifier.size(18.dp)
                 )
             }
@@ -598,7 +639,7 @@ fun DailyViewCalendar(
                 Icon(
                     Icons.AutoMirrored.Default.ArrowForwardIos,
                     tint = MaterialTheme.colorScheme.primary,
-                    contentDescription = "Next month",
+                    contentDescription = stringResource(R.string.calendar_next),
                     modifier = Modifier.size(18.dp)
                 )
             }
@@ -625,14 +666,14 @@ fun DailyViewCalendar(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MonthlyViewCalendar(
     currentMonth: YearMonth,
     selectedDate: Long,
     monthlyJournalCount:  Map<LocalDate, Int> = emptyMap(),
     onMonthChange: (YearMonth) -> Unit,
-    onDateChange: (Long) -> Unit
+    onDateChange: (Long) -> Unit,
+    sundayFirst: Boolean = false
 ) {
     val daysOfWeek = listOf(
         stringResource(R.string.monday_short),
@@ -643,8 +684,10 @@ fun MonthlyViewCalendar(
         stringResource(R.string.saturday_short),
         stringResource(R.string.sunday_short)
     )
+    val orderedDays = if (sundayFirst) listOf(daysOfWeek.last()) + daysOfWeek.dropLast(1) else daysOfWeek
     val firstDayOfMonth = currentMonth.atDay(1)
-    val firstDayOffset = (firstDayOfMonth.dayOfWeek.value - 1) % 7
+    val firstDayOffset = if (sundayFirst) firstDayOfMonth.dayOfWeek.value % 7
+        else (firstDayOfMonth.dayOfWeek.value - 1) % 7
     val daysInMonth = currentMonth.lengthOfMonth()
 
     val allDates = buildList {
@@ -678,7 +721,7 @@ fun MonthlyViewCalendar(
                 Icon(
                     Icons.AutoMirrored.Default.ArrowBackIos,
                     tint = MaterialTheme.colorScheme.primary,
-                    contentDescription = "Previous month",
+                    contentDescription = stringResource(R.string.calendar_previous),
                     modifier = Modifier.size(18.dp)
                 )
             }
@@ -691,7 +734,7 @@ fun MonthlyViewCalendar(
                 Icon(
                     Icons.AutoMirrored.Default.ArrowForwardIos,
                     tint = MaterialTheme.colorScheme.primary,
-                    contentDescription = "Next month",
+                    contentDescription = stringResource(R.string.calendar_next),
                     modifier = Modifier.size(18.dp)
                 )
             }
@@ -699,17 +742,19 @@ fun MonthlyViewCalendar(
 
         // Weekday Row
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            daysOfWeek.forEach {
+            orderedDays.forEachIndexed { index, day ->
+                val weekend = if (sundayFirst) index == 0 || index == 6 else index >= 5
                 Text(
-                    text = it,
+                    text = if (sundayFirst) day.take(1) else day,
                     modifier = Modifier.weight(1f),
                     textAlign = TextAlign.Center,
-                    color = MaterialTheme.colorScheme.primary,
-                    style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold)
+                    color = if (sundayFirst && weekend) Color(0xFFCF3338)
+                        else MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold)
                 )
             }
         }
-        Spacer(Modifier.height(4.dp))
+        Spacer(Modifier.height(if (sundayFirst) 2.dp else 8.dp))
 
         // Calendar Grid
         LazyVerticalGrid(
@@ -721,13 +766,14 @@ fun MonthlyViewCalendar(
         ) {
             items(allDates) { date ->
                 if (date == null) {
-                    Box(modifier = Modifier.size(48.dp))
+                    Box(modifier = Modifier.fillMaxWidth().height(if (sundayFirst) 40.dp else 48.dp))
                 } else {
                     MonthlyViewDateCard(
                         date = date,
                         isSelected = selectedDate == date,
                         count = monthlyJournalCount[LocalDate.ofEpochDay(date)] ?: 0,
                         maxCount = monthlyJournalCount.values.maxOrNull() ?: 0,
+                        highlightWeekends = sundayFirst,
                         onClick = { onDateChange(date) }
                     )
                 }
@@ -736,74 +782,56 @@ fun MonthlyViewCalendar(
     }
 }
 
-private const val TAG = "IcsImport"
-
-private fun Context.queryFileName(uri: Uri): String? =
-    contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
-        val idx = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
-        if (cursor.moveToFirst() && idx >= 0) cursor.getString(idx) else null
-    }
-
 @Composable
 fun rememberIcsImportLauncher(
     context: Context,
-    workspaceId: String = "",
-    onImported: (List<EventModel>) -> Unit
-): androidx.activity.result.ActivityResultLauncher<Array<String>> {
-    return rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.OpenDocument()
-    ) { uri: Uri? ->
-        if (uri == null) {
-            Log.w(TAG, "No file selected (picker returned null URI)")
-            return@rememberLauncherForActivityResult
-        }
-
-        val fileName = context.queryFileName(uri)
-        Log.d(TAG, "Picked file: $fileName ($uri)")
-        if (fileName != null && !fileName.endsWith(".ics", ignoreCase = true)) {
-            Log.w(TAG, "Selected file doesn't look like an .ics file: $fileName")
-            Toast.makeText(context, "That doesn't look like an .ics file: $fileName", Toast.LENGTH_LONG).show()
-        }
-
-        val text = runCatching {
-            context.contentResolver.openInputStream(uri)
-                ?.bufferedReader(Charsets.UTF_8)
-                ?.use { it.readText() }
-        }.onFailure { e ->
-            Log.e(TAG, "Failed to read file contents", e)
-            Toast.makeText(context, "Couldn't read the file: ${e.message}", Toast.LENGTH_LONG).show()
-        }.getOrNull()
-
-        if (text.isNullOrBlank()) {
-            Log.w(TAG, "File was empty or unreadable")
-            Toast.makeText(context, "The file appears to be empty", Toast.LENGTH_LONG).show()
-            return@rememberLauncherForActivityResult
-        }
-        Log.d(TAG, "Read ${text.length} chars from file")
-
-        val imported = runCatching { IcsImporter.import(text, workspaceId) }
-            .onFailure { e ->
-                Log.e(TAG, "ICS parsing threw an exception", e)
-                Toast.makeText(context, "Failed to parse .ics: ${e.message}", Toast.LENGTH_LONG).show()
+    workspaceId: String,
+    onPreview: (List<ImportedCalendarSeries>) -> Unit
+): ActivityResultLauncher<Array<String>> {
+    val scope = rememberCoroutineScope()
+    return rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        scope.launch {
+            try {
+                val series = withContext(Dispatchers.IO) {
+                    val input = context.contentResolver.openInputStream(uri)
+                        ?: error("Calendar could not be opened")
+                    val text = input.bufferedReader(Charsets.UTF_8).use { reader ->
+                        val chars = CharArray(8192)
+                        buildString {
+                            while (true) {
+                                val read = reader.read(chars)
+                                if (read == -1) break
+                                require(length + read <= 8 * 1024 * 1024) { "Calendar is too large" }
+                                append(chars, 0, read)
+                            }
+                        }
+                    }
+                    ICalendarCodec.readSeries(text, workspaceId)
+                }
+                if (series.isEmpty()) {
+                    Toast.makeText(context, R.string.calendar_import_empty, Toast.LENGTH_LONG).show()
+                } else onPreview(series)
+            } catch (e: Exception) {
+                if (e is CancellationException) throw e
+                Toast.makeText(context, R.string.calendar_import_error, Toast.LENGTH_LONG).show()
             }
-            .getOrDefault(emptyList())
-
-        if (imported.isEmpty()) {
-            Log.w(TAG, "Parsed 0 events out of ${text.lines().size} lines. First 500 chars:\n${text.take(500)}")
-            Toast.makeText(context, "No events found in that file", Toast.LENGTH_LONG).show()
-            return@rememberLauncherForActivityResult
         }
-
-        imported.forEach { event ->
-            val dateStr = Instant.ofEpochMilli(event.startDateTime).atZone(ZoneId.systemDefault()).toLocalDate()
-            Log.d(TAG, "Imported: \"${event.title}\" on $dateStr, recurrence=${event.recurrence}, endDateTime=${event.endDateTime}")
-        }
-        Toast.makeText(
-            context,
-            "Imported ${imported.size} event${if (imported.size == 1) "" else "s"}",
-            Toast.LENGTH_SHORT
-        ).show()
-
-        onImported(imported)
     }
+}
+
+@Composable
+internal fun formatReminderOffset(minutes: Long): String {
+    if (minutes == 0L) return stringResource(R.string.event_form_at_start)
+    val days = minutes / 1440
+    val hours = minutes % 1440 / 60
+    val remainingMinutes = minutes % 60
+    val parts = mutableListOf<String>()
+    val resources = LocalContext.current.resources
+    fun quantity(id: Int, amount: Long): String =
+        resources.getQuantityString(id, amount.coerceAtMost(Int.MAX_VALUE.toLong()).toInt(), amount)
+    if (days > 0) parts += quantity(R.plurals.event_reminder_days, days)
+    if (hours > 0) parts += quantity(R.plurals.event_reminder_hours, hours)
+    if (remainingMinutes > 0) parts += quantity(R.plurals.event_reminder_minutes, remainingMinutes)
+    return stringResource(R.string.event_reminder_before, parts.joinToString(" "))
 }

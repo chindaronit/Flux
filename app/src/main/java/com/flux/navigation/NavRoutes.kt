@@ -5,7 +5,6 @@ import androidx.annotation.RequiresApi
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.navigation.NavController
-import com.flux.data.model.EventModel
 import com.flux.data.model.HabitModel
 import com.flux.data.model.JournalModel
 import com.flux.data.model.NotesModel
@@ -61,6 +60,7 @@ sealed class NavRoutes(val route: String) {
     data object NewEvent : NavRoutes("workspace/event/edit") // new event
     data object Analytics : NavRoutes("Analytics")
     data object Search : NavRoutes("workspace/search")
+    data object Calendar : NavRoutes("calendar")
     data object NewProgressItem : NavRoutes("workspace/progress/new") // new habit
 
     // Settings
@@ -268,26 +268,33 @@ val SettingsScreens =
     )
 
 val EventScreens =
-    mapOf<String, @Composable (navController: NavController, states: States, viewModels: ViewModels, eventId: String, workspaceId: String, instanceDate: Long, eventDate: Long) -> Unit>(
-        NavRoutes.EventDetails.route + "/{workspaceId}" + "/{eventId}" + "/{instanceDate}" to { navController, states, viewModels, eventId, workspaceId, instanceDate, _ ->
-            EventDetails(
+    mapOf<String, @Composable (navController: NavController, states: States, viewModels: ViewModels, eventId: String, workspaceId: String, instanceDate: Long, eventDate: Long, occurrenceKey: String?) -> Unit>(
+        NavRoutes.EventDetails.route + "/{workspaceId}" + "/{eventId}" + "/{instanceDate}?occurrenceKey={occurrenceKey}" to { navController, states, viewModels, eventId, workspaceId, instanceDate, _, occurrenceKey ->
+            val series = states.eventState.calendarSeries.firstOrNull { it.event.id == eventId && it.event.workspaceId == workspaceId }
+            if (series != null) EventDetails(
                 navController,
                 states.workspaceState.allWorkspaces,
                 workspaceId,
-                states.eventState.allEvent.find { it.id == eventId } ?: EventModel(workspaceId = workspaceId),
-                states.eventState.allEventInstances.find { it.eventId == eventId && it.instanceDate == instanceDate } == null,
+                series,
                 instanceDate,
                 states.settings,
                 viewModels.eventViewModel::onEvent,
-                viewModels.workspaceViewModel::onEvent
+                viewModels.workspaceViewModel::onEvent,
+                occurrenceKey = occurrenceKey,
+                completions = states.eventState.calendarCompletions
             )
         },
-        NavRoutes.NewEvent.route + "/{workspaceId}" + "/{eventId}" + "/{eventDate}"  to { navController, states, viewModels, eventId, workspaceId, _, eventDate ->
-            NewEvent(
+        NavRoutes.NewEvent.route + "/{workspaceId}" + "/{eventId}" + "/{eventDate}?occurrenceKey={occurrenceKey}" to { navController, states, viewModels, eventId, workspaceId, _, eventDate, occurrenceKey ->
+            val series = states.eventState.calendarSeries.firstOrNull { it.event.id == eventId && it.event.workspaceId == workspaceId }
+            if (eventId == "new" || series != null) NewEvent(
                 navController,
-                states.eventState.allEvent.find { it.id == eventId } ?: EventModel(workspaceId = workspaceId, startDateTime = eventDate, id = eventId),
+                workspaceId,
+                eventDate,
                 states.settings,
-                viewModels.eventViewModel::onEvent
+                viewModels.eventViewModel::onEvent,
+                series = series,
+                occurrenceKey = occurrenceKey,
+                occurrenceDateMillis = eventDate
             )
         }
     )

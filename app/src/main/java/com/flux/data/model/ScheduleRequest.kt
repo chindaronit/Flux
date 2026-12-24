@@ -17,7 +17,9 @@ data class ScheduleRequest(
     val endDateTime: Long,
     val notificationOffset: Long,
     val workspaceId: String,
-    val habitConfig: HabitConfig? = null
+    val habitConfig: HabitConfig? = null,
+    val eventOccurrenceDate: Long? = null,
+    val eventOccurrenceKey: String? = null
 ) {
     companion object {
         fun fromIntent(intent: Intent): ScheduleRequest? {
@@ -37,7 +39,10 @@ data class ScheduleRequest(
                     notificationOffset = intent.getLongExtra("notificationOffset", 0),
                     workspaceId = intent.getStringExtra("workspaceId") ?: "",
                     habitConfig = intent.getStringExtra("habitConfig")
-                        ?.let { Json.decodeFromString<HabitConfig>(it) }
+                        ?.let { Json.decodeFromString<HabitConfig>(it) },
+                    eventOccurrenceDate = intent.getLongExtra("eventOccurrenceDate", Long.MIN_VALUE)
+                        .takeUnless { it == Long.MIN_VALUE },
+                    eventOccurrenceKey = intent.getStringExtra("eventOccurrenceKey")
                 )
             } catch (_: Exception) { null }
         }
@@ -93,5 +98,7 @@ fun ScheduleRequest.toIntent(context: Context): Intent {
         putExtra("notificationOffset", notificationOffset)
         putExtra("workspaceId", workspaceId)
         habitConfig?.let { putExtra("habitConfig", Json.encodeToString(it)) }
+        eventOccurrenceDate?.let { putExtra("eventOccurrenceDate", it) }
+        eventOccurrenceKey?.let { putExtra("eventOccurrenceKey", it) }
     }
 }

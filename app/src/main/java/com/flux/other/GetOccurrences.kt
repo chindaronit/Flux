@@ -4,10 +4,18 @@ import android.text.format.DateUtils
 import com.flux.data.model.RecurrenceRule
 import java.util.Calendar
 
-fun getNextOccurrence(rule: RecurrenceRule, startDateTime: Long): Long? {
-    val now = System.currentTimeMillis()
+fun getNextOccurrence(
+    rule: RecurrenceRule,
+    startDateTime: Long,
+    now: Long = System.currentTimeMillis()
+): Long? {
 
-    // If event hasn't started yet, return the start time
+    when (rule) {
+        RecurrenceRule.NONE -> return null
+        is RecurrenceRule.Custom -> if (rule.everyXDays <= 0) return null
+        is RecurrenceRule.Weekly -> if (rule.daysOfWeek.none { it in 0..6 }) return null
+        else -> Unit
+    }
     if (startDateTime > now) return startDateTime
 
     return when (rule) {

@@ -1,17 +1,11 @@
 package com.flux.ui.screens.events
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import androidx.compose.material3.Checkbox
 import android.os.Build
-import android.widget.Toast
 import androidx.annotation.RequiresApi
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -19,32 +13,29 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.CalendarViewDay
 import androidx.compose.material.icons.filled.CalendarViewMonth
+import androidx.compose.material.icons.automirrored.outlined.FormatListBulleted
 import androidx.compose.material.icons.filled.Event
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.outlined.Clear
 import androidx.compose.material.icons.outlined.Create
 import androidx.compose.material.icons.outlined.Download
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExtendedFloatingActionButton
-import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.FloatingActionButtonMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -52,15 +43,14 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
+import com.flux.ui.common.SpaceFabMenu
 import com.flux.R
+import com.flux.data.model.EventCompletionEntity
+import com.flux.data.model.ImportedCalendarSeries
+import com.flux.data.model.RecurrenceRule
 import com.flux.data.model.WorkspaceModel
 import com.flux.navigation.Loader
 import com.flux.navigation.NavRoutes
-import com.flux.other.canScheduleReminder
-import com.flux.other.computeMonthlyEventDates
-import com.flux.other.isNotificationPermissionGranted
-import com.flux.other.openAppNotificationSettings
-import com.flux.other.requestExactAlarmPermission
 import com.flux.ui.common.EmptyData
 import com.flux.ui.common.SpaceSearchBar
 import com.flux.ui.common.SpaceTopBar
@@ -70,12 +60,12 @@ import com.flux.ui.events.TaskEvents
 import com.flux.ui.screens.workspaces.SpacesToolBar
 import com.flux.ui.state.EventState
 import com.flux.ui.state.Settings
-import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
 import java.time.ZonedDateTime
-import java.util.UUID
+
+private enum class EventCalendarMode { MONTH, AGENDA }
 
 @RequiresApi(Build.VERSION_CODES.TIRAMISU, Build.VERSION_CODES.S)
 @OptIn(ExperimentalMaterial3Api::class)
@@ -100,38 +90,70 @@ fun EventScreen(
     val isLoading = state.isDatedEventLoading
     val is24HourFormat = settings.data.is24HourFormat
     val radius = settings.data.cornerRadius
+    val zone = ZoneId.systemDefault()
     val selectedMonth = state.selectedYearMonth
-    val isMonthlyView = settings.data.isCalendarMonthlyView
+    var calendarMode by rememberSaveable(workspaceId) {
+        mutableStateOf(if (settings.data.isCalendarMonthlyView) EventCalendarMode.MONTH else EventCalendarMode.AGENDA)
+    }
+    val showTimeline = false
+    val calendarSeries = remember(state.calendarSeries, workspaceId) {
+        state.calendarSeries.filter { it.event.workspaceId == workspaceId }
+    }
     var query by remember { mutableStateOf("") }
-    val datedEvents = state.datedEvents
-        .filter { it.workspaceId==workspaceId }
-        .filter { it.title.contains(query, ignoreCase = true) }
-        .sortedBy {
-            Instant.ofEpochMilli(it.startDateTime)
-                .atZone(ZoneId.systemDefault())
-                .toLocalTime()
-                .toSecondOfDay()
-        }
-    val monthlyEventCount = computeMonthlyEventDates(state.allEvent.filter { it.workspaceId == workspaceId }, selectedMonth)
-    val allEventInstances = state.allEventInstances
     var showSearchBar by remember { mutableStateOf(false) }
     var showSpacesMenu by remember { mutableStateOf(false) }
     val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
-    val notificationPermissionLabel = stringResource(R.string.Notification_Permission)
-    val reminderPermissionLabel = stringResource(R.string.Reminder_Permission)
     var isActionButtonExpanded by remember { mutableStateOf(false) }
-    val importLauncher = rememberIcsImportLauncher(context, workspaceId) {
-        onEvent(TaskEvents.ImportIcsEvents(context, it))
-    }
-
-    val pendingTasks = datedEvents.filter { task ->
-        val instance = allEventInstances.find { it.eventId == task.id && it.instanceDate == selectedDate }
-        instance == null
-    }
-
-    val completedTasks = datedEvents.filter { task ->
-        val instance = allEventInstances.find { it.eventId == task.id && it.instanceDate == selectedDate }
-        instance != null
+    var importPreview by remember { mutableStateOf<List<ImportedCalendarSeries>?>(null) }
+    val importLauncher = rememberIcsImportLauncher(context, workspaceId) { importPreview = it }
+    val selected = LocalDate.ofEpochDay(selectedDate)
+    val rangeStart = if (calendarMode == EventCalendarMode.MONTH) selectedMonth.atDay(1) else selected
+    val rangeEnd = if (calendarMode == EventCalendarMode.MONTH) selectedMonth.plusMonths(1).atDay(1) else selected.plusDays(1)
+    val occurrences = if (showTimeline) TimelineResult() else calendarOccurrences(calendarSeries, rangeStart, rangeEnd, zone)
+    val agenda = occurrences.occurrences.filter { it.overlaps(selected, zone) && it.title.contains(query, ignoreCase = true) }
+        .sortedBy { it.start }
+    val monthlyEventCount = if (calendarMode == EventCalendarMode.MONTH) {
+        (1..selectedMonth.lengthOfMonth()).associate { day ->
+            val date = selectedMonth.atDay(day)
+            date to occurrences.occurrences.count { it.overlaps(date, zone) }
+        }
+    } else emptyMap()
+    val knownByUid = calendarSeries.associateBy { it.event.uid }
+    importPreview?.let { preview ->
+        val available = preview.count { it.event.uid !in knownByUid }
+        var replaceExisting by remember(preview) { mutableStateOf(false) }
+        AlertDialog(
+            onDismissRequest = { importPreview = null },
+            title = { Text(stringResource(R.string.calendar_import_preview)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(stringResource(R.string.calendar_import_summary, available, preview.size - available))
+                    LazyColumn(Modifier.height(144.dp)) {
+                        items(preview) { incoming ->
+                            val existing = knownByUid[incoming.event.uid]
+                            Text(incoming.event.title.ifBlank { stringResource(R.string.Events) })
+                            if (existing != null) {
+                                Text(stringResource(R.string.calendar_import_existing, existing.event.title),
+                                    style = MaterialTheme.typography.bodySmall)
+                            }
+                        }
+                    }
+                    if (available < preview.size) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Checkbox(replaceExisting, { replaceExisting = it })
+                            Text(stringResource(R.string.calendar_replace_matching))
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(enabled = available > 0 || replaceExisting, onClick = {
+                    onEvent(TaskEvents.ImportIcsEvents(context, preview, replaceExisting))
+                    importPreview = null
+                }) { Text(stringResource(R.string.Import)) }
+            },
+            dismissButton = { TextButton(onClick = { importPreview = null }) { Text(stringResource(R.string.calendar_close)) } }
+        )
     }
 
     Scaffold(
@@ -153,70 +175,29 @@ fun EventScreen(
             )
         },
         floatingActionButton = {
-            Box(contentAlignment = Alignment.BottomEnd) {
-                // Expanded actions
-                AnimatedVisibility(
-                    visible = isActionButtonExpanded,
-                    enter = fadeIn() + expandVertically(expandFrom = Alignment.Bottom),
-                    exit = fadeOut() + shrinkVertically(shrinkTowards = Alignment.Bottom)
-                ) {
-                    Column(
-                        verticalArrangement = Arrangement.spacedBy(4.dp),
-                        horizontalAlignment = Alignment.End
-                    ) {
-                        val buttonModifier = Modifier.width(140.dp)
-
-                        ExtendedFloatingActionButton(
-                            modifier = buttonModifier,
-                            onClick = { importLauncher.launch(arrayOf("text/calendar")) },
-                            icon = { Icon(Icons.Outlined.Download, contentDescription = null) },
-                            text = { Text(stringResource(R.string.Import)) }
-                        )
-
-                        ExtendedFloatingActionButton(
-                            modifier = buttonModifier,
-                            onClick = {
-                                val localDate = LocalDate.ofEpochDay(selectedDate)
-                                val currentTime = LocalTime.now()
-                                val zonedDateTime = ZonedDateTime.of(localDate, currentTime, ZoneId.systemDefault())
-                                val selectedDateMillis = zonedDateTime.toInstant().toEpochMilli()
-                                val newId = UUID.randomUUID().toString()
-                                navController.navigate(NavRoutes.NewEvent.withArgs(workspaceId, newId, selectedDateMillis))
-                            },
-                            icon = { Icon(Icons.Outlined.Create, contentDescription = null) },
-                            text = { Text(stringResource(R.string.create)) }
-                        )
-
-                        ExtendedFloatingActionButton(
-                            modifier = buttonModifier,
-                            onClick = { isActionButtonExpanded = false },
-                            icon = { Icon(Icons.Outlined.Clear, contentDescription = null) },
-                            text = { Text(stringResource(R.string.clear)) }
-                        )
-                    }
-                }
-
-                AnimatedVisibility(
-                    visible = !isActionButtonExpanded,
-                    enter = scaleIn() + fadeIn(),
-                    exit = scaleOut() + fadeOut()
-                ) {
-                    FloatingActionButton( {
-                        if (!canScheduleReminder(context)) {
-                            Toast.makeText(context, reminderPermissionLabel, Toast.LENGTH_SHORT).show()
-                            requestExactAlarmPermission(context)
-                        }
-                        if (!isNotificationPermissionGranted(context)) {
-                            Toast.makeText(context, notificationPermissionLabel, Toast.LENGTH_SHORT).show()
-                            openAppNotificationSettings(context)
-                        }
-                        if (canScheduleReminder(context) && isNotificationPermissionGranted(context)) {
-                            isActionButtonExpanded = true
-                        }
-                    }) {
-                        Icon(Icons.Default.Add, null)
-                    }
-                }
+            SpaceFabMenu(
+                expanded = isActionButtonExpanded,
+                onExpandedChange = { isActionButtonExpanded = it }
+            ) {
+                FloatingActionButtonMenuItem(
+                    onClick = {
+                        isActionButtonExpanded = false
+                        importLauncher.launch(arrayOf("text/calendar", "application/ics", "application/octet-stream"))
+                    },
+                    icon = { Icon(Icons.Outlined.Download, contentDescription = null) },
+                    text = { Text(stringResource(R.string.Import)) }
+                )
+                FloatingActionButtonMenuItem(
+                    onClick = {
+                        isActionButtonExpanded = false
+                        val localDate = LocalDate.ofEpochDay(selectedDate)
+                        val currentTime = LocalTime.now()
+                        val zonedDateTime = ZonedDateTime.of(localDate, currentTime, ZoneId.systemDefault())
+                        navController.navigate(NavRoutes.NewEvent.withArgs(workspaceId, "new", zonedDateTime.toInstant().toEpochMilli()))
+                    },
+                    icon = { Icon(Icons.Outlined.Create, contentDescription = null) },
+                    text = { Text(stringResource(R.string.create)) }
+                )
             }
         }
     ) { innerPadding ->
@@ -260,12 +241,27 @@ fun EventScreen(
                                         )
                                     }
 
-                                    IconButton({ onSettingEvents(SettingEvents.UpdateSettings(
-                                        settings.data.copy(isCalendarMonthlyView = !isMonthlyView)))
+                                    IconButton(onClick = {
+                                        val nextMode = if (calendarMode == EventCalendarMode.MONTH) {
+                                            EventCalendarMode.AGENDA
+                                        } else {
+                                            EventCalendarMode.MONTH
+                                        }
+                                        calendarMode = nextMode
+                                        onSettingEvents(SettingEvents.UpdateSettings(
+                                            settings.data.copy(isCalendarMonthlyView = nextMode == EventCalendarMode.MONTH)
+                                        ))
                                     }) {
                                         Icon(
-                                            if (isMonthlyView) Icons.Default.CalendarViewDay else Icons.Default.CalendarViewMonth,
-                                            null,
+                                            imageVector = if (calendarMode == EventCalendarMode.MONTH) {
+                                                Icons.Default.CalendarViewMonth
+                                            } else {
+                                                Icons.AutoMirrored.Outlined.FormatListBulleted
+                                            },
+                                            contentDescription = stringResource(
+                                                if (calendarMode == EventCalendarMode.MONTH) R.string.calendar_agenda
+                                                else R.string.calendar_month
+                                            ),
                                             tint = MaterialTheme.colorScheme.primary
                                         )
                                     }
@@ -273,12 +269,13 @@ fun EventScreen(
                             }
                         }
                     }
-                    if (isMonthlyView) {
+                    if (calendarMode == EventCalendarMode.MONTH) {
                         item {
                             MonthlyViewCalendar(
                                 selectedMonth, selectedDate, monthlyEventCount,
                                 onMonthChange = { onEvent(TaskEvents.ChangeMonth(it)) },
-                                onDateChange = { onEvent(TaskEvents.ChangeDate(it)) }
+                                onDateChange = { onEvent(TaskEvents.ChangeDate(it)) },
+                                sundayFirst = true
                             )
                             Spacer(Modifier.height(6.dp))
                         }
@@ -290,35 +287,27 @@ fun EventScreen(
                             Spacer(Modifier.height(6.dp))
                         }
                     }
-                    if(datedEvents.isEmpty()) item { EmptyData() }
-                    if (pendingTasks.isNotEmpty()) {
-                        items(pendingTasks) { task ->
+                    run {
+                        if (occurrences.isLoading) item {
+                            Loader(Modifier.fillMaxWidth().height(96.dp))
+                        } else if (agenda.isEmpty()) item { EmptyData() }
+                        items(agenda, key = { it.eventId + ":" + it.occurrenceKey }) { occurrence ->
+                            val done = EventCompletionEntity(occurrence.eventId, occurrence.occurrenceKey) in state.calendarCompletions
+                            val open = {
+                                navController.navigate(NavRoutes.EventDetails.withArgs(workspaceId, occurrence.eventId, selectedDate) + "?occurrenceKey=" + android.net.Uri.encode(occurrence.occurrenceKey))
+                            }
                             EventCard(
                                 radius = radius,
                                 is24HourFormat = is24HourFormat,
-                                isPending = true,
-                                title = task.title,
-                                repeat = task.recurrence,
-                                startDateTime = task.startDateTime,
-                                onChangeStatus = { onEvent(TaskEvents.ToggleStatus(true, task.id, workspaceId, selectedDate)) },
-                                onClick = { navController.navigate(NavRoutes.EventDetails.withArgs(workspaceId, task.id, selectedDate)) },
-                                onLongPressed = { navController.navigate(NavRoutes.EventDetails.withArgs(workspaceId, task.id, selectedDate)) }
-                            )
-                            Spacer(Modifier.height(8.dp))
-                        }
-                    }
-                    if (completedTasks.isNotEmpty()) {
-                        items(completedTasks) { task ->
-                            EventCard(
-                                radius = radius,
-                                is24HourFormat = is24HourFormat,
-                                isPending = false,
-                                title = task.title,
-                                repeat = task.recurrence,
-                                startDateTime = task.startDateTime,
-                                onChangeStatus = { onEvent(TaskEvents.ToggleStatus(false, task.id, workspaceId, selectedDate)) },
-                                onClick = { navController.navigate(NavRoutes.EventDetails.withArgs(workspaceId, task.id, selectedDate)) },
-                                onLongPressed = { navController.navigate(NavRoutes.EventDetails.withArgs(workspaceId, task.id, selectedDate)) }
+                                isPending = !done,
+                                title = occurrence.title,
+                                repeat = RecurrenceRule.NONE,
+                                startDateTime = occurrence.start.toEpochMilli(),
+                                occurrence = occurrence,
+                                series = calendarSeries.firstOrNull { it.event.id == occurrence.eventId },
+                                onChangeStatus = { onEvent(TaskEvents.ToggleCalendarCompletion(occurrence.eventId, occurrence.occurrenceKey, selectedDate, !done)) },
+                                onClick = open,
+                                onLongPressed = open
                             )
                             Spacer(Modifier.height(8.dp))
                         }

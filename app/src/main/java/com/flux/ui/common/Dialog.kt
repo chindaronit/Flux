@@ -1,5 +1,6 @@
 package com.flux.ui.common
 
+import com.flux.navigation.Loader
 import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -788,7 +789,7 @@ fun ChangeRootProgressDialog(
                                 )
                             )
                         } else {
-                            LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                            Loader(Modifier.fillMaxWidth().height(72.dp))
                         }
                         Spacer(Modifier.height(8.dp))
                         Text(

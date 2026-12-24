@@ -11,6 +11,7 @@ import com.flux.data.model.HabitWithStatus
 import com.flux.data.model.isActiveOn
 import com.flux.data.model.isCompleted
 import com.flux.data.model.startDateAsLocalDate
+import com.flux.widgets.habits.HabitWidgetUpdater
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -26,7 +27,8 @@ import javax.inject.Inject
 class HabitRepositoryImpl @Inject constructor(
     private val dao: HabitsDao,
     private val instanceDao: HabitInstanceDao,
-    private val workspaceDao: WorkspaceDao
+    private val workspaceDao: WorkspaceDao,
+    private val widgetUpdater: HabitWidgetUpdater
 ) : HabitRepository {
 
     override suspend fun getHabitInstance(habitId: String, instanceDate: Long): HabitInstanceModel? {
@@ -45,14 +47,17 @@ class HabitRepositoryImpl @Inject constructor(
 
             dao.upsertHabit(habitToSave)
         }
+        widgetUpdater.refreshAll()
     }
 
     override suspend fun deleteInstance(habitInstance: HabitInstanceModel) {
-        return withContext(Dispatchers.IO) { instanceDao.deleteInstance(habitInstance) }
+        withContext(Dispatchers.IO) { instanceDao.deleteInstance(habitInstance) }
+        widgetUpdater.refreshAll()
     }
 
     override suspend fun upsertHabitInstance(habitInstance: HabitInstanceModel) {
-        return withContext(Dispatchers.IO) { instanceDao.upsertInstance(habitInstance) }
+        withContext(Dispatchers.IO) { instanceDao.upsertInstance(habitInstance) }
+        widgetUpdater.refreshAll()
     }
 
     override suspend fun loadAllHabits(): List<HabitModel> {
@@ -67,6 +72,7 @@ class HabitRepositoryImpl @Inject constructor(
         habitIds.forEachIndexed { index, id ->
             dao.updateOrder(id = id, order = index)
         }
+        widgetUpdater.refreshAll()
     }
 
     @OptIn(ExperimentalCoroutinesApi::class)
@@ -90,6 +96,7 @@ class HabitRepositoryImpl @Inject constructor(
             is HabitConfig.Counted -> incrementCountedHabit(habit, todayEpoch, oldInstance)
             is HabitConfig.Timed -> Unit
         }
+        widgetUpdater.refreshAll()
     }
 
     private suspend fun toggleSimpleHabit(
@@ -177,16 +184,18 @@ class HabitRepositoryImpl @Inject constructor(
     }
 
     override suspend fun deleteHabit(habit: HabitModel) {
-        return withContext(Dispatchers.IO) {
+        withContext(Dispatchers.IO) {
             instanceDao.deleteAllInstances(habit.id)
             dao.deleteHabit(habit)
         }
+        widgetUpdater.refreshAll()
     }
 
     override suspend fun deleteAllWorkspaceHabit(workspaceId: String) {
-        return withContext(Dispatchers.IO) {
+        withContext(Dispatchers.IO) {
             dao.deleteAllWorkspaceHabit(workspaceId)
             instanceDao.deleteAllWorkspaceInstance(workspaceId)
         }
+        widgetUpdater.refreshAll()
     }
 }

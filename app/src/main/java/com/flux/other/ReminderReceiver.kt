@@ -13,6 +13,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
+import android.os.SystemClock
 import android.provider.Settings
 import android.widget.Toast
 import androidx.annotation.RequiresApi
@@ -21,7 +22,7 @@ import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
 import com.flux.R
-import com.flux.data.model.EventInstanceModel
+import com.flux.other.ImportedEventReminders
 import com.flux.data.model.HabitConfig
 import com.flux.data.model.HabitInstanceModel
 import com.flux.data.model.RecurrenceRule
@@ -42,9 +43,26 @@ import java.time.ZoneId
 import java.time.ZonedDateTime
 import java.time.Instant
 
+private const val ACTION_SNOOZE = "com.flux.reminders.SNOOZE"
+private const val ACTION_DELIVER_SNOOZE = "com.flux.reminders.DELIVER_SNOOZE"
+private const val SNOOZE_MILLIS = 10 * 60 * 1000L
+
 class ReminderReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
 
+        if (intent.action == ImportedEventReminders.ACTION) {
+            val result = goAsync()
+            CoroutineScope(Dispatchers.IO).launch {
+                try {
+                    ImportedEventReminders.deliver(context.applicationContext, intent)
+                } catch (e: Exception) {
+                    android.util.Log.w("CalendarReminder", "Could not deliver reminder", e)
+                } finally {
+                    result.finish()
+                }
+            }
+            return
+        }
         if (intent.action == ACTION_MARK_DONE) {
             MarkDoneHandler.handle(context, intent)
             return
@@ -52,9 +70,17 @@ class ReminderReceiver : BroadcastReceiver() {
 
         val request = ScheduleRequest.fromIntent(intent) ?: return
 
+        if (intent.action == ACTION_SNOOZE) {
+            snoozeReminder(context, request)
+            return
+        }
+
+        // An alarm registered by an older build can still fire after the upgrade.
+        if (request.itemType == ReminderType.EVENT && intent.action != ACTION_DELIVER_SNOOZE) return
+
         NotificationDispatcher.notify(context, request)
 
-        if (request.recurrence !is RecurrenceRule.Once) {
+        if (intent.action != ACTION_DELIVER_SNOOZE && request.recurrence !is RecurrenceRule.Once) {
             scheduleNextReminder(context, request)
         }
     }
@@ -68,6 +94,7 @@ object MarkDoneHandler {
         val markedDone = context.getString(R.string.marked_done)
         val failed = context.getString(R.string.failed)
         val notificationId = (itemId + itemType).hashCode()
+        cancelSnooze(context, itemId, itemType)
 
         CoroutineScope(Dispatchers.IO).launch {
             try {
@@ -75,8 +102,26 @@ object MarkDoneHandler {
                     .fromApplication(context, ReceiverEntryPoint::class.java)
 
                 when (itemType) {
-                    "EVENT" -> entryPoint.eventRepository()
-                        .upsertEventInstance(EventInstanceModel(itemId, workspaceId))
+                    "EVENT" -> {
+                        val date = intent.getLongExtra("eventOccurrenceDate", LocalDate.now().toEpochDay())
+                        val occurrence = intent.getStringExtra("eventOccurrenceKey")
+                        val repository = entryPoint.eventRepository()
+                        if (occurrence != null) repository.setCalendarCompletion(itemId, occurrence, date, true)
+                        else {
+                            val series = repository.loadCalendarSeries(itemId)
+                            if (series != null && series.event.workspaceId == workspaceId) {
+                                val zone = ZoneId.systemDefault()
+                                val day = LocalDate.ofEpochDay(date)
+                                val matches = CalendarOccurrenceEngine.between(
+                                    series, day.atStartOfDay(zone).toInstant(),
+                                    day.plusDays(1).atStartOfDay(zone).toInstant(), zone
+                                )
+                                matches.singleOrNull()?.let {
+                                    repository.setCalendarCompletion(itemId, it.occurrenceKey, date, true)
+                                }
+                            }
+                        }
+                    }
 
                     "HABIT" -> {
                         val config = intent.getStringExtra("habitConfig")
@@ -126,7 +171,9 @@ object NotificationDispatcher {
             putExtra("itemId", request.itemId)
             putExtra("itemType", request.itemType.name)
             putExtra("workspaceId", request.workspaceId)
-            request.habitConfig?.let {                           // ADD
+            request.eventOccurrenceDate?.let { putExtra("eventOccurrenceDate", it) }
+            request.eventOccurrenceKey?.let { putExtra("eventOccurrenceKey", it) }
+            request.habitConfig?.let {
                 putExtra("habitConfig", Json.encodeToString(it))
             }
         }
@@ -138,7 +185,14 @@ object NotificationDispatcher {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
+        val snoozeAction = PendingIntent.getBroadcast(
+            context,
+            getUniqueRequestCode(request.itemType.name, request.itemId),
+            request.toIntent(context).setAction(ACTION_SNOOZE),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
         val builder = NotificationCompat.Builder(context, CHANNEL_ID)
+            .addAction(0, context.getString(R.string.reminder_snooze), snoozeAction)
             .setContentTitle(request.title)
             .setContentText(request.description)
             .setSmallIcon(
@@ -205,6 +259,40 @@ fun scheduleReminder(context: Context, request: ScheduleRequest, triggerAt: Long
     )
 }
 
+private fun snoozeReminder(context: Context, request: ScheduleRequest) {
+    val manager = context.getSystemService(AlarmManager::class.java)
+    val alarm = PendingIntent.getBroadcast(
+        context,
+        getUniqueRequestCode(request.itemType.name, request.itemId),
+        request.toIntent(context).setAction(ACTION_DELIVER_SNOOZE),
+        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+    )
+    val trigger = SystemClock.elapsedRealtime() + SNOOZE_MILLIS
+    if (canScheduleReminder(context)) {
+        try {
+            manager.setExactAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, trigger, alarm)
+        } catch (_: SecurityException) {
+            manager.setAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, trigger, alarm)
+        }
+    } else {
+        manager.setAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, trigger, alarm)
+    }
+    context.getSystemService(NotificationManager::class.java)
+        .cancel((request.itemId + request.itemType.name).hashCode())
+}
+
+private fun cancelSnooze(context: Context, id: String, type: String) {
+    val intent = Intent(context, ReminderReceiver::class.java).setAction(ACTION_DELIVER_SNOOZE)
+    val pending = PendingIntent.getBroadcast(
+        context,
+        getUniqueRequestCode(type, id),
+        intent,
+        PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE
+    ) ?: return
+    context.getSystemService(AlarmManager::class.java).cancel(pending)
+    pending.cancel()
+}
+
 private val zone: ZoneId get() = ZoneId.systemDefault()
 
 fun scheduleNextReminder(
@@ -222,17 +310,17 @@ private fun scheduleStandardReminder(
     request: ScheduleRequest
 ) {
     val now = System.currentTimeMillis()
-    var candidate = getNextOccurrence(request.recurrence, request.startDateTime) ?: return
-    var finalTime: Long
+    val leadTime = request.notificationOffset
+    val occurrence = getNextOccurrence(request.recurrence, request.startDateTime, now + leadTime)
+        ?: return
+    val triggerAt = occurrence - leadTime
+    if (triggerAt <= now) return
 
-    while (true) {
-        val alarmTime = candidate - request.notificationOffset
-        if (alarmTime > now) { finalTime = alarmTime; break }
-        candidate = getNextOccurrence(request.recurrence, candidate) ?: return
-    }
-
-    if (request.endDateTime != -1L && finalTime > request.endDateTime) return
-    scheduleReminder(context, request, finalTime)
+    if (request.endDateTime != -1L && triggerAt > request.endDateTime) return
+    val scheduled = if (request.itemType == ReminderType.EVENT) {
+        request.copy(eventOccurrenceDate = Instant.ofEpochMilli(occurrence).atZone(zone).toLocalDate().toEpochDay())
+    } else request
+    scheduleReminder(context, scheduled, triggerAt)
 }
 
 private fun scheduleNextCountedReminder(
@@ -342,6 +430,8 @@ fun cancelReminder(
     request: ScheduleRequest
 ) {
     try {
+        cancelSnooze(context, request.itemId, request.itemType.name)
+        if (request.itemType == ReminderType.EVENT) ImportedEventReminders.cancel(context, request.itemId)
         val intent = request.toIntent(context)
         val pendingIntent = PendingIntent.getBroadcast(
             context,

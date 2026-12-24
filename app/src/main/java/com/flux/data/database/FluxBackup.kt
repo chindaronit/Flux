@@ -1,5 +1,9 @@
 package com.flux.data.database
 
+import com.flux.data.model.CalendarEventEntity
+import com.flux.data.model.CalendarEventOverrideEntity
+import com.flux.data.model.EventCompletionEntity
+import com.flux.data.model.LegacyEventCompletionEntity
 import com.flux.data.model.EventInstanceModel
 import com.flux.data.model.EventModel
 import com.flux.data.model.HabitInstanceModel
@@ -27,5 +31,15 @@ data class FluxBackup(
     val events: List<EventModel> = emptyList(),
     val eventInstances: List<EventInstanceModel> = emptyList(),
     val progressBoardItems: List<ProgressBoardModel> = emptyList(),
-    val settings: SettingsModel = SettingsModel()
+    val settings: SettingsModel = SettingsModel(),
+    val calendar: CalendarBackup? = null
+)
+
+@Serializable
+data class CalendarBackup(
+    val version: Int = 1,
+    val events: List<CalendarEventEntity> = emptyList(),
+    val overrides: List<CalendarEventOverrideEntity> = emptyList(),
+    val completions: List<EventCompletionEntity> = emptyList(),
+    val archivedCompletions: List<LegacyEventCompletionEntity> = emptyList()
 )
