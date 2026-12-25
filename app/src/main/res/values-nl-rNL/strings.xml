@@ -725,4 +725,22 @@
     <string name="event_validation_interval">Voer een herhaalinterval van minimaal 1 in.</string>
     <string name="event_validation_count">Voer minimaal 1 keer in.</string>
     <string name="event_validation_until">Het einde van de herhaling mag niet vóór het begin liggen.</string>
+    <string name="notes_new_folder">Nieuwe map</string>
+    <string name="notes_rename_folder">Map hernoemen</string>
+    <string name="notes_move_folder">Map verplaatsen</string>
+    <string name="notes_delete_folder">Map verwijderen</string>
+    <string name="notes_folder_name">Mapnaam</string>
+    <string name="notes_choose_folder">Map kiezen</string>
+    <string name="notes_root">Hoofdmap notities</string>
+    <string name="notes_delete_folder_description">‘%1$s’ verwijderen?</string>
+    <string name="notes_delete_folder_warning">Alle notities en mappen hierin worden verwijderd.</string>
+    <string name="notes_move_contents_up">Inhoud naar bovenliggende map verplaatsen</string>
+    <string name="notes_delete_contents">Map en inhoud verwijderen</string>
+    <string name="notes_move_selected">Selectie verplaatsen</string>
+    <string name="notes_create_note">Notitie maken</string>
+    <string name="notes_import_note">Notitie importeren</string>
+    <plurals name="notes_folder_count">
+        <item quantity="one">%d notitie</item>
+        <item quantity="other">%d notities</item>
+    </plurals>
 </resources>

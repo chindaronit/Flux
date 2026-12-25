@@ -731,4 +731,24 @@
     <string name="event_validation_interval">Укажите интервал повтора не менее 1.</string>
     <string name="event_validation_count">Укажите хотя бы 1 повторение.</string>
     <string name="event_validation_until">Окончание повтора не может быть раньше начала.</string>
+    <string name="notes_new_folder">Новая папка</string>
+    <string name="notes_rename_folder">Переименовать папку</string>
+    <string name="notes_move_folder">Переместить папку</string>
+    <string name="notes_delete_folder">Удалить папку</string>
+    <string name="notes_folder_name">Название папки</string>
+    <string name="notes_choose_folder">Выберите папку</string>
+    <string name="notes_root">Корень заметок</string>
+    <string name="notes_delete_folder_description">Удалить «%1$s»?</string>
+    <string name="notes_delete_folder_warning">Все заметки и папки внутри будут удалены.</string>
+    <string name="notes_move_contents_up">Переместить содержимое в родительскую папку</string>
+    <string name="notes_delete_contents">Удалить папку и содержимое</string>
+    <string name="notes_move_selected">Переместить выбранное</string>
+    <string name="notes_create_note">Создать заметку</string>
+    <string name="notes_import_note">Импортировать заметку</string>
+    <plurals name="notes_folder_count">
+        <item quantity="one">%d заметка</item>
+        <item quantity="few">%d заметки</item>
+        <item quantity="many">%d заметок</item>
+        <item quantity="other">%d заметки</item>
+    </plurals>
 </resources>

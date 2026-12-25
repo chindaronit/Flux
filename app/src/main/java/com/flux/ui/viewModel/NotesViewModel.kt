@@ -11,6 +11,7 @@ import androidx.documentfile.provider.DocumentFile
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.flux.data.model.NotesModel
+import com.flux.data.model.NoteFolder
 import com.flux.data.repository.NoteRepository
 import com.flux.data.repository.SettingsRepository
 import com.flux.other.Constants
@@ -93,6 +94,27 @@ class NotesViewModel @Inject constructor(
         combine(state, repository.observeScoped(workspaceIds, itemId)) { current, rows ->
             current.copy(isLoading = false, allNotes = rows)
         }
+
+    fun observeFolders(workspaceId: String) = repository.observeFolders(workspaceId)
+
+    fun observeFolderNoteCounts(workspaceId: String) = repository.observeFolderNoteCounts(workspaceId)
+
+    fun observeFoldersForWorkspaces(workspaceIds: List<String>) = repository.observeFoldersForWorkspaces(workspaceIds)
+
+    fun observeFolderNotes(workspaceId: String, folderId: String?) =
+        repository.observeFolderNotes(workspaceId, folderId)
+
+    fun saveFolder(folder: NoteFolder) {
+        viewModelScope.launch(Dispatchers.IO) { repository.saveFolder(folder) }
+    }
+
+    fun moveNotes(workspaceId: String, ids: List<String>, folderId: String?) {
+        viewModelScope.launch(Dispatchers.IO) { repository.moveNotes(workspaceId, ids, folderId) }
+    }
+
+    fun deleteFolder(workspaceId: String, folderId: String, deleteContents: Boolean) {
+        viewModelScope.launch(Dispatchers.IO) { repository.deleteFolder(workspaceId, folderId, deleteContents) }
+    }
 
     fun onEvent(event: NotesEvents) {
         viewModelScope.launch { reduce(event = event) }

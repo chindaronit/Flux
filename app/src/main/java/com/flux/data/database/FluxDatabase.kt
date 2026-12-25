@@ -32,6 +32,7 @@ import com.flux.data.model.HabitModel
 import com.flux.data.model.JournalModel
 import com.flux.data.model.LabelModel
 import com.flux.data.model.NotesModel
+import com.flux.data.model.NoteFolder
 import com.flux.data.model.ProgressBoardModel
 import com.flux.data.model.SettingsModel
 import com.flux.data.model.TodoInstance
@@ -46,10 +47,10 @@ import java.time.ZoneId
 import java.util.UUID
 
 @Database(
-    entities = [EventModel::class, LabelModel::class, EventInstanceModel::class, SettingsModel::class, NotesModel::class, HabitModel::class, HabitInstanceModel::class, WorkspaceModel::class, TodoModel::class, JournalModel::class, ProgressBoardModel::class, TodoInstance::class,
+    entities = [NoteFolder::class, EventModel::class, LabelModel::class, EventInstanceModel::class, SettingsModel::class, NotesModel::class, HabitModel::class, HabitInstanceModel::class, WorkspaceModel::class, TodoModel::class, JournalModel::class, ProgressBoardModel::class, TodoInstance::class,
         CalendarEventEntity::class, CalendarEventOverrideEntity::class,
         EventCompletionEntity::class, LegacyEventCompletionEntity::class],
-    version = 16,
+    version = 17,
     exportSchema = false
 )
 @TypeConverters(Converter::class)
@@ -707,5 +708,14 @@ val MIGRATION_15_16 = object : Migration(15, 16) {
         db.execSQL("CREATE INDEX IF NOT EXISTS `index_LabelModel_workspaceId` ON `LabelModel` (`workspaceId`)")
         db.execSQL("CREATE INDEX IF NOT EXISTS `index_EventModel_workspaceId` ON `EventModel` (`workspaceId`)")
         db.execSQL("CREATE INDEX IF NOT EXISTS `index_EventInstanceModel_workspaceId_instanceDate` ON `EventInstanceModel` (`workspaceId`, `instanceDate`)")
+    }
+}
+
+val MIGRATION_16_17 = object : Migration(16, 17) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE NotesModel ADD COLUMN folderId TEXT")
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_NotesModel_workspaceId_folderId_order` ON `NotesModel` (`workspaceId`, `folderId`, `order`)")
+        db.execSQL("CREATE TABLE IF NOT EXISTS `NoteFolder` (`id` TEXT NOT NULL, `workspaceId` TEXT NOT NULL, `parentId` TEXT, `name` TEXT NOT NULL, `order` INTEGER NOT NULL, PRIMARY KEY(`id`))")
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_NoteFolder_workspaceId_parentId_order` ON `NoteFolder` (`workspaceId`, `parentId`, `order`)")
     }
 }

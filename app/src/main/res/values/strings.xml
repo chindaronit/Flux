@@ -724,4 +724,22 @@
     <string name="event_validation_interval">Enter a repeat interval of at least 1.</string>
     <string name="event_validation_count">Enter at least 1 occurrence.</string>
     <string name="event_validation_until">Repeat end must be on or after the event starts.</string>
+    <string name="notes_new_folder">New folder</string>
+    <string name="notes_rename_folder">Rename folder</string>
+    <string name="notes_move_folder">Move folder</string>
+    <string name="notes_delete_folder">Delete folder</string>
+    <string name="notes_folder_name">Folder name</string>
+    <string name="notes_choose_folder">Choose folder</string>
+    <string name="notes_root">Notes root</string>
+    <string name="notes_delete_folder_description">Delete “%1$s”?</string>
+    <string name="notes_delete_folder_warning">All notes and folders inside will be deleted.</string>
+    <string name="notes_move_contents_up">Move contents to parent</string>
+    <string name="notes_delete_contents">Delete folder and contents</string>
+    <string name="notes_move_selected">Move selected</string>
+    <string name="notes_create_note">Create note</string>
+    <string name="notes_import_note">Import note</string>
+    <plurals name="notes_folder_count">
+        <item quantity="one">%d note</item>
+        <item quantity="other">%d notes</item>
+    </plurals>
 </resources>

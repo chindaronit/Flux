@@ -726,4 +726,22 @@
     <string name="event_validation_interval">Saisissez un intervalle de répétition supérieur ou égal à 1.</string>
     <string name="event_validation_count">Saisissez au moins 1 occurrence.</string>
     <string name="event_validation_until">La fin de la répétition ne peut pas précéder le début.</string>
+    <string name="notes_new_folder">Nouveau dossier</string>
+    <string name="notes_rename_folder">Renommer le dossier</string>
+    <string name="notes_move_folder">Déplacer le dossier</string>
+    <string name="notes_delete_folder">Supprimer le dossier</string>
+    <string name="notes_folder_name">Nom du dossier</string>
+    <string name="notes_choose_folder">Choisir un dossier</string>
+    <string name="notes_root">Racine des notes</string>
+    <string name="notes_delete_folder_description">Supprimer « %1$s » ?</string>
+    <string name="notes_delete_folder_warning">Toutes les notes et tous les dossiers contenus seront supprimés.</string>
+    <string name="notes_move_contents_up">Déplacer le contenu vers le dossier parent</string>
+    <string name="notes_delete_contents">Supprimer le dossier et son contenu</string>
+    <string name="notes_move_selected">Déplacer la sélection</string>
+    <string name="notes_create_note">Créer une note</string>
+    <string name="notes_import_note">Importer une note</string>
+    <plurals name="notes_folder_count">
+        <item quantity="one">%d note</item>
+        <item quantity="other">%d notes</item>
+    </plurals>
 </resources>

@@ -159,7 +159,27 @@ class BackupViewModel @Inject constructor(
         val reminders = mutableListOf<ScheduleRequest>()
         val settings = db.withTransaction {
             backup.workspaces.forEach { ws -> if (!db.workspaceDao.exists(ws.workspaceId)) db.workspaceDao.upsertWorkspace(ws) }
-            backup.notes.forEach { note -> if (!db.notesDao.exists(note.notesId)) db.notesDao.upsertNote(note) }
+            val pendingFolders = backup.noteFolders
+                .distinctBy { it.id }
+                .filter { db.notesDao.findFolder(it.id) == null && db.workspaceDao.exists(it.workspaceId) }
+                .toMutableList()
+            while (pendingFolders.isNotEmpty()) {
+                val ready = pendingFolders.filter { folder ->
+                    folder.parentId == null || db.notesDao.findFolder(folder.parentId)?.workspaceId == folder.workspaceId
+                }
+                if (ready.isEmpty()) {
+                    pendingFolders.forEach { db.notesDao.upsertFolder(it.copy(parentId = null)) }
+                    break
+                }
+                ready.forEach { db.notesDao.upsertFolder(it) }
+                pendingFolders.removeAll(ready.toSet())
+            }
+            backup.notes.forEach { note ->
+                if (!db.notesDao.exists(note.notesId)) {
+                    val folder = note.folderId?.let { db.notesDao.findFolder(it) }
+                    db.notesDao.upsertNote(if (folder?.workspaceId == note.workspaceId) note else note.copy(folderId = null))
+                }
+            }
 
             backup.todos.forEach { todo ->
                 if (!db.todoDao.exists(todo.id)) {

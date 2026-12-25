@@ -725,4 +725,22 @@
     <string name="event_validation_interval">Informe um intervalo de repetição de pelo menos 1.</string>
     <string name="event_validation_count">Informe pelo menos 1 ocorrência.</string>
     <string name="event_validation_until">O fim da repetição não pode ser anterior ao início.</string>
+    <string name="notes_new_folder">Nova pasta</string>
+    <string name="notes_rename_folder">Renomear pasta</string>
+    <string name="notes_move_folder">Mover pasta</string>
+    <string name="notes_delete_folder">Excluir pasta</string>
+    <string name="notes_folder_name">Nome da pasta</string>
+    <string name="notes_choose_folder">Escolher pasta</string>
+    <string name="notes_root">Raiz das notas</string>
+    <string name="notes_delete_folder_description">Excluir “%1$s”?</string>
+    <string name="notes_delete_folder_warning">Todas as notas e pastas internas serão excluídas.</string>
+    <string name="notes_move_contents_up">Mover conteúdo para a pasta superior</string>
+    <string name="notes_delete_contents">Excluir pasta e conteúdo</string>
+    <string name="notes_move_selected">Mover seleção</string>
+    <string name="notes_create_note">Criar nota</string>
+    <string name="notes_import_note">Importar nota</string>
+    <plurals name="notes_folder_count">
+        <item quantity="one">%d nota</item>
+        <item quantity="other">%d notas</item>
+    </plurals>
 </resources>

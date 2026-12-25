@@ -11,6 +11,7 @@ import com.flux.data.model.HabitModel
 import com.flux.data.model.JournalModel
 import com.flux.data.model.LabelModel
 import com.flux.data.model.NotesModel
+import com.flux.data.model.NoteFolder
 import com.flux.data.model.ProgressBoardModel
 import com.flux.data.model.SettingsModel
 import com.flux.data.model.TodoInstance
@@ -22,6 +23,7 @@ import kotlinx.serialization.Serializable
 data class FluxBackup(
     val workspaces: List<WorkspaceModel> = emptyList(),
     val notes: List<NotesModel> = emptyList(),
+    val noteFolders: List<NoteFolder> = emptyList(),
     val todos: List<TodoModel> = emptyList(),
     val todoInstances: List<TodoInstance> = emptyList(),
     val habits: List<HabitModel> = emptyList(),

@@ -126,7 +126,7 @@ val NotesScreens =
                     states.settings.data.isLintValid,
                     states.settings.data.isLineNumbersVisible,
                     states.settings.data.startWithReadView,
-                    scoped.notesState.allNotes.find { it.notesId == notesId } ?: NotesModel(workspaceId = workspaceId, notesId = notesId),
+                    scoped.notesState.allNotes.find { it.notesId == notesId } ?: NotesModel(workspaceId = workspaceId, notesId = notesId, folderId = navController.previousBackStackEntry?.savedStateHandle?.get<String>("newNoteFolder:$notesId")),
                     states.settings.data.storageRootUri,
                     scoped.labelState.allLabels.filter { it.workspaceId==workspaceId },
                     viewModel.settingsViewModel,
