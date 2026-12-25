@@ -1,5 +1,7 @@
 package com.flux.ui.viewModel
 
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.Flow
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.flux.data.model.LabelModel
@@ -23,18 +25,17 @@ class LabelViewModel @Inject constructor(
     private val _state: MutableStateFlow<LabelState> = MutableStateFlow(LabelState())
     val state: StateFlow<LabelState> = _state.asStateFlow()
 
+    fun observeScoped(workspaceIds: List<String>, itemId: String? = null): Flow<LabelState> =
+        combine(state, repository.observeScoped(workspaceIds, itemId)) { current, rows ->
+            current.copy(isLoading = false, allLabels = rows)
+        }
+
     fun onEvent(event: LabelEvents) {
         viewModelScope.launch { reduce(event = event) }
     }
 
     private fun updateState(reducer: (LabelState) -> LabelState) {
         _state.value = reducer(_state.value)
-    }
-
-    init {
-        viewModelScope.launch {
-            repository.loadAllLabels().collect { labels -> updateState { it.copy(isLoading = false, allLabels = labels) } }
-        }
     }
 
     private fun reduce(event: LabelEvents) {

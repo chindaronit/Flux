@@ -1,5 +1,7 @@
 package com.flux.ui.viewModel
 
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.Flow
 import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -31,6 +33,11 @@ class HabitViewModel @Inject constructor(private val repository: HabitRepository
     val state: StateFlow<HabitState> = _state.asStateFlow()
     private val mutex = Mutex()
 
+    fun observeScoped(workspaceIds: List<String>, itemId: String? = null, from: Long = Long.MIN_VALUE, until: Long = Long.MAX_VALUE): Flow<HabitState> =
+        combine(state, repository.observeScoped(workspaceIds, itemId), repository.observeScopedInstances(workspaceIds, itemId, from, until)) { current, rows, instances ->
+            current.copy(isLoading = false, allHabits = rows, allInstances = instances)
+        }
+
     fun onEvent(event: HabitEvents) {
         viewModelScope.launch { reduce(event = event) }
     }
@@ -49,36 +56,13 @@ class HabitViewModel @Inject constructor(private val repository: HabitRepository
         }
     }
 
-    init {
-        viewModelScope.launch {
-            combine(
-                repository.loadHabitData(),
-                repository.loadHabitInstanceData()
-            ) { habits, instances ->
-                habits to instances
-            }.collect { (habits, instances) ->
-                    updateState {
-                        it.copy(
-                            isLoading = false,
-                            allHabits = habits,
-                            allInstances = instances
-                        )
-                    }
-                }
-        }
-    }
-
     private fun updateOrder(habitIds: List<String>){
         viewModelScope.launch(Dispatchers.IO) { repository.updateOrder(habitIds) }
     }
 
-    private fun deleteInstance(instance: HabitInstanceModel) {
-        viewModelScope.launch(Dispatchers.IO) { repository.deleteInstance(instance) }
-    }
-
     private fun deleteWorkspaceHabits(workspaceId: String, context: Context) {
         viewModelScope.launch(Dispatchers.IO) {
-            _state.value.allHabits.forEach { habit ->
+            repository.observeScoped(listOf(workspaceId), null).first().forEach { habit ->
                 cancelReminder(context, habit.toScheduleRequest())
             }
             repository.deleteAllWorkspaceHabit(workspaceId)
@@ -86,11 +70,13 @@ class HabitViewModel @Inject constructor(private val repository: HabitRepository
     }
 
     private fun updateInstance(instance: HabitInstanceModel, config: HabitConfig) {
-        if(_state.value.allInstances.filter { it.habitId == instance.habitId }.any { it.instanceDate == instance.instanceDate } && config is HabitConfig.Simple){
-            deleteInstance(instance)
-            return
+        viewModelScope.launch(Dispatchers.IO) {
+            if (config is HabitConfig.Simple && repository.getHabitInstance(instance.habitId, instance.instanceDate) != null) {
+                repository.deleteInstance(instance)
+            } else {
+                repository.upsertHabitInstance(instance)
+            }
         }
-        viewModelScope.launch(Dispatchers.IO) { repository.upsertHabitInstance(instance) }
     }
 
     private fun deleteHabit(data: HabitModel, context: Context) {

@@ -1,5 +1,6 @@
 package com.flux.ui.screens.workspaces
 
+import com.flux.ui.state.collectScopedStates
 import android.content.Context
 import android.net.Uri
 import android.os.Build
@@ -300,11 +301,15 @@ fun SpaceMapper(
     onSpaceChange: (Int) -> Unit,
     onShowSpaceBottomSheet: () -> Unit,
 ) {
+    val scoped = states.collectScopedStates(
+        viewModels, listOf(workspace.workspaceId), setOf(spaceId),
+        loadLabels = spaceId == 1 || spaceId == 4
+    )
     when (spaceId) {
         1 -> NotesScreen(
             navController,
-            states.notesState,
-            states.labelState.allLabels.filter { it.workspaceId == workspace.workspaceId },
+            scoped.notesState,
+            scoped.labelState.allLabels.filter { it.workspaceId == workspace.workspaceId },
             states.settings,
             workspace,
             onShowSpaceBottomSheet,
@@ -319,7 +324,7 @@ fun SpaceMapper(
 
         2 -> TodoScreen(
             navController,
-            states.todoState,
+            scoped.todoState,
             states.settings,
             workspace,
             onShowSpaceBottomSheet,
@@ -333,7 +338,7 @@ fun SpaceMapper(
 
         3 -> EventScreen(
             navController,
-            states.eventState,
+            scoped.eventState,
             states.settings,
             workspace,
             onShowSpaceBottomSheet,
@@ -348,10 +353,10 @@ fun SpaceMapper(
 
         4 -> JournalScreen(
             navController,
-            states.journalState,
+            scoped.journalState,
             states.settings,
             workspace,
-            states.labelState.allLabels.filter { it.workspaceId == workspace.workspaceId },
+            scoped.labelState.allLabels.filter { it.workspaceId == workspace.workspaceId },
             onShowSpaceBottomSheet,
             onSpaceChange,
             onAddCover,
@@ -363,7 +368,7 @@ fun SpaceMapper(
 
         5 -> HabitScreen(
             navController,
-            states.habitState,
+            scoped.habitState,
             states.settings,
             workspace,
             onShowSpaceBottomSheet,
@@ -380,6 +385,7 @@ fun SpaceMapper(
             states,
             workspace,
             workspace.selectedSpaces,
+            viewModels,
             onShowSpaceBottomSheet,
             onSpaceChange,
             onAddCover,
@@ -390,7 +396,7 @@ fun SpaceMapper(
 
         7 -> ProgressTrackerScreen(
             navController,
-            states.progressBoardState,
+            scoped.progressBoardState,
             states.settings,
             workspace,
             onShowSpaceBottomSheet,

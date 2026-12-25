@@ -1,5 +1,7 @@
 package com.flux.ui.viewModel
 
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.Flow
 import android.content.Context
 import android.graphics.Bitmap
 import android.webkit.WebView
@@ -87,21 +89,17 @@ class NotesViewModel @Inject constructor(
         return renderer.render(parser.parse(markdown))
     }
 
+    fun observeScoped(workspaceIds: List<String>, itemId: String? = null): Flow<NotesState> =
+        combine(state, repository.observeScoped(workspaceIds, itemId)) { current, rows ->
+            current.copy(isLoading = false, allNotes = rows)
+        }
+
     fun onEvent(event: NotesEvents) {
         viewModelScope.launch { reduce(event = event) }
     }
 
     private suspend fun updateState(reducer: (NotesState) -> NotesState) {
         mutex.withLock { _state.value = reducer(_state.value) }
-    }
-
-    init {
-        viewModelScope.launch {
-            repository.loadNotesData()
-                .collect { notes ->
-                    updateState { it.copy(isLoading = false, allNotes = notes) }
-                }
-        }
     }
 
     private suspend fun reduce(event: NotesEvents) {
@@ -114,7 +112,7 @@ class NotesViewModel @Inject constructor(
             is NotesEvents.ClearSelection -> { updateState { it.copy(selectedNotes = emptyList()) } }
             is NotesEvents.SelectNotes -> { updateState { it.copy(selectedNotes = it.selectedNotes.plus(event.noteId)) } }
             is NotesEvents.UnSelectNotes -> { updateState { it.copy(selectedNotes = it.selectedNotes.minus(event.noteId)) } }
-            is NotesEvents.SelectAllNotes -> { updateState { it.copy(selectedNotes = it.allNotes.map { note -> note.notesId }) } }
+            is NotesEvents.SelectAllNotes -> { updateState { it.copy(selectedNotes = event.noteIds) } }
 
             is NotesEvents.ImportImages -> {
                 val context = event.context
@@ -443,14 +441,15 @@ class NotesViewModel @Inject constructor(
     }
 
     private fun updateNotes(data: NotesModel) {
-        val isNewNote = state.value.allNotes.none { it.notesId == data.notesId }
         val isBlankNote = data.title.trim().isBlank() && data.labels.isEmpty() && data.description.trim().isBlank()
-        if (isNewNote && isBlankNote) return
-
-        viewModelScope.launch(Dispatchers.IO) { repository.upsertNote(data) }
+        viewModelScope.launch(Dispatchers.IO) {
+            if (!isBlankNote || repository.exists(data.notesId)) repository.upsertNote(data)
+        }
     }
 
     private fun updateNotesOrder(notesIds: List<String>){
         viewModelScope.launch(Dispatchers.IO) { repository.updateOrder(notesIds) }
     }
+
+    fun observeCount(workspaceId: String) = repository.observeCount(workspaceId)
 }

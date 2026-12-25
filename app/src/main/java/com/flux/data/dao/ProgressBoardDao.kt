@@ -13,9 +13,6 @@ interface ProgressBoardDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertBoardItem(item: ProgressBoardModel)
 
-    @Query("SELECT * FROM ProgressBoardModel")
-    fun getProgressBoardData(): Flow<List<ProgressBoardModel>>
-
     @Delete
     suspend fun deleteBoardItem(item: ProgressBoardModel)
 
@@ -27,4 +24,7 @@ interface ProgressBoardDao {
 
     @Query("SELECT * FROM ProgressBoardModel")
     fun getAllBoardItems(): List<ProgressBoardModel>
+
+    @Query("SELECT * FROM ProgressBoardModel WHERE workspaceId IN (:workspaceIds) AND (:itemId IS NULL OR itemId = :itemId)")
+    fun observeScoped(workspaceIds: List<String>, itemId: String?): Flow<List<ProgressBoardModel>>
 }

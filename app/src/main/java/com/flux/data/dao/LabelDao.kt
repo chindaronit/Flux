@@ -23,8 +23,8 @@ interface LabelDao {
     suspend fun deleteAllWorkspaceLabels(workspaceId: String)
 
     @Query("SELECT * FROM LabelModel")
-    fun loadAllLabels(): Flow<List<LabelModel>>
-
-    @Query("SELECT * FROM LabelModel")
     suspend fun getAll(): List<LabelModel>
+
+    @Query("SELECT * FROM LabelModel WHERE workspaceId IN (:workspaceIds) AND (:itemId IS NULL OR labelId = :itemId)")
+    fun observeScoped(workspaceIds: List<String>, itemId: String?): Flow<List<LabelModel>>
 }

@@ -21,10 +21,6 @@ data class CalendarSeriesRow(
 
 @Dao
 interface CalendarEventDao {
-    @Transaction
-    @Query("SELECT * FROM CalendarEventEntity")
-    fun observeSeries(): Flow<List<CalendarSeriesRow>>
-
     @Query("SELECT * FROM CalendarEventEntity WHERE workspaceId = :workspaceId")
     fun observeWorkspace(workspaceId: String): Flow<List<CalendarEventEntity>>
 
@@ -36,9 +32,6 @@ interface CalendarEventDao {
 
     @Query("SELECT * FROM EventCompletionEntity")
     suspend fun allCompletions(): List<EventCompletionEntity>
-
-    @Query("SELECT * FROM EventCompletionEntity")
-    fun observeCompletions(): Flow<List<EventCompletionEntity>>
 
     @Query("SELECT * FROM LegacyEventCompletionEntity")
     suspend fun archivedCompletions(): List<LegacyEventCompletionEntity>
@@ -87,4 +80,14 @@ interface CalendarEventDao {
 
     @Query("DELETE FROM LegacyEventCompletionEntity WHERE workspaceId = :workspaceId")
     suspend fun deleteWorkspaceArchive(workspaceId: String)
+
+    @Transaction
+    @Query("SELECT * FROM CalendarEventEntity WHERE workspaceId IN (:workspaceIds) AND (:itemId IS NULL OR id = :itemId)")
+    fun observeScoped(workspaceIds: List<String>, itemId: String?): Flow<List<CalendarSeriesRow>>
+
+    @Query("SELECT completion.* FROM EventCompletionEntity completion JOIN CalendarEventEntity event ON event.id = completion.eventId WHERE event.workspaceId IN (:workspaceIds) AND (:itemId IS NULL OR event.id = :itemId)")
+    fun observeScopedCompletions(workspaceIds: List<String>, itemId: String?): Flow<List<EventCompletionEntity>>
+
+    @Query("SELECT * FROM LegacyEventCompletionEntity WHERE eventId = :eventId")
+    suspend fun archivedCompletionsForEvent(eventId: String): List<LegacyEventCompletionEntity>
 }

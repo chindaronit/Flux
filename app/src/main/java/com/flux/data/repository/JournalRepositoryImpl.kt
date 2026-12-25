@@ -22,7 +22,6 @@ class JournalRepositoryImpl @Inject constructor(
         return withContext(Dispatchers.IO) { dao.deleteAllWorkspaceEntries(workspaceId) }
     }
 
-    override fun loadJournalData(): Flow<List<JournalModel>> {
-        return dao.loadJournalData()
-    }
+    override fun observeScoped(workspaceIds: List<String>, itemId: String?, from: Long, until: Long): Flow<List<JournalModel>> =
+        dao.observeScoped(workspaceIds, itemId, from, until)
 }

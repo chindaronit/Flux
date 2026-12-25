@@ -1,5 +1,7 @@
 package com.flux.ui.viewModel
 
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.Flow
 import android.content.Context
 import android.widget.Toast
 import androidx.documentfile.provider.DocumentFile
@@ -59,29 +61,29 @@ class EventViewModel @Inject constructor(
         _state.update(reducer)
     }
 
-    init {
-        viewModelScope.launch {
-            repository.observeCalendarSeries().collect { series ->
-                updateState { it.copy(calendarSeries = series) }
-            }
-        }
-        viewModelScope.launch {
-            repository.observeCalendarCompletions().collect { completions ->
-                updateState { it.copy(calendarCompletions = completions.toSet()) }
-            }
-        }
-        viewModelScope.launch {
-            combine(repository.loadEventData(), repository.loadEventInstanceData(), ::Pair)
-                .collect { (events, instances) ->
-                    updateState {
-                        it.copy(
-                            isAllEventsLoading = false,
-                            isDatedEventLoading = false,
-                            allEvent = events,
-                            allEventInstances = instances
-                        )
-                    }
-                }
+    fun observeScoped(
+        workspaceIds: List<String>,
+        itemId: String? = null,
+        legacyWeekStart: Long? = null
+    ): Flow<EventState> {
+        val events = legacyWeekStart?.let { repository.observeLegacyEvents(workspaceIds) } ?: flowOf(emptyList())
+        val instances = legacyWeekStart?.let { repository.observeLegacyInstances(workspaceIds, it, it + 7) }
+            ?: flowOf(emptyList())
+        return combine(
+            state,
+            repository.observeScopedSeries(workspaceIds, itemId),
+            repository.observeScopedCompletions(workspaceIds, itemId),
+            events,
+            instances
+        ) { current, series, completions, legacyEvents, legacyInstances ->
+            current.copy(
+                isAllEventsLoading = false,
+                isDatedEventLoading = false,
+                calendarSeries = series,
+                calendarCompletions = completions.toSet(),
+                allEvent = legacyEvents,
+                allEventInstances = legacyInstances
+            )
         }
     }
 
@@ -185,10 +187,9 @@ class EventViewModel @Inject constructor(
 
     private fun deleteWorkspaceEvents(workspaceId: String, context: Context) {
         viewModelScope.launch(Dispatchers.IO) {
-            repository.loadAllEvents()
-                .filter { it.workspaceId == workspaceId }
+            repository.loadWorkspaceEvents(workspaceId)
                 .forEach { event -> cancelReminder(context, event.toScheduleRequest()) }
-            val series = repository.loadCalendarSeriesForReminders().filter { it.event.workspaceId == workspaceId }
+            val series = repository.loadWorkspaceSeries(workspaceId)
             repository.deleteAllWorkspaceEvent(workspaceId)
             series.forEach { ImportedEventReminders.cancel(context, it.event.id) }
         }

@@ -10,7 +10,7 @@ import java.time.Instant
 import java.time.ZoneId
 
 @Serializable
-@Entity(indices = [Index("workspaceId"), Index("endDateTime")])
+@Entity(indices = [Index(value = ["workspaceId", "order"]), Index("workspaceId"), Index("endDateTime")])
 data class HabitModel(
     @PrimaryKey val id: String = UUID.randomUUID().toString(),
     val title: String = "",
@@ -25,7 +25,7 @@ data class HabitModel(
 )
 
 @Serializable
-@Entity(primaryKeys = ["habitId", "instanceDate"], indices = [Index("instanceDate")])
+@Entity(primaryKeys = ["habitId", "instanceDate"], indices = [Index(value = ["workspaceId", "instanceDate"]), Index("instanceDate")])
 data class HabitInstanceModel(
     val habitId: String = "",
     val workspaceId: String = "",

@@ -1,5 +1,6 @@
 package com.flux.ui.screens.search
 
+import com.flux.ui.state.collectScopedStates
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import android.content.Context
@@ -132,15 +133,15 @@ import kotlin.collections.plus
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SearchScreen(navController: NavController, states: States, viewModels: ViewModels){
+fun SearchScreen(navController: NavController, baseStates: States, viewModels: ViewModels){
     val context = LocalContext.current
     var query by rememberSaveable { mutableStateOf("") }
     val allSpaces = getSpacesList().filter { it.id!=6 }
-    val lockedWorkspace = states.workspaceState.allWorkspaces.filter { it.isLocked }.map { it.workspaceId }
-    var filterState by remember {
+    val lockedWorkspace = baseStates.workspaceState.allWorkspaces.filter { it.isLocked }.map { it.workspaceId }
+    var filterState by remember(baseStates.workspaceState.isLoading) {
         mutableStateOf(
             FilterState(
-                selectedWorkspaceIds = states.workspaceState.allWorkspaces
+                selectedWorkspaceIds = baseStates.workspaceState.allWorkspaces
                     .filterNot { lockedWorkspace.contains(it.workspaceId) }
                     .map { it.workspaceId }
                     .toSet(),
@@ -151,21 +152,32 @@ fun SearchScreen(navController: NavController, states: States, viewModels: ViewM
             )
         )
     }
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val selectedWorkspaceIds = baseStates.workspaceState.allWorkspaces
+        .filterNot { lockedWorkspace.contains(it.workspaceId) }
+        .filter { it.workspaceId in filterState.selectedWorkspaceIds }.map { it.workspaceId }
+    val selectedSpaces = allSpaces.filter { it.id.toString() in filterState.selectedSpacesIds }
+
+    val selectedSpace = rememberSaveable { mutableIntStateOf(1) }
+    val activeSpace = selectedSpace.intValue.takeIf { id -> selectedSpaces.any { it.id == id } }
+        ?: selectedSpaces.firstOrNull()?.id
+    val states = baseStates.collectScopedStates(
+        viewModels, selectedWorkspaceIds, setOfNotNull(activeSpace),
+        loadLabels = activeSpace == 1 || activeSpace == 4
+    )
     val notesPreviewMode = states.settings.data.notesPreviewMode
     val radius = states.settings.data.cornerRadius
     val is24HourFormat = states.settings.data.is24HourFormat
     val isMonthlyView = states.settings.data.isCalendarMonthlyView
-    val isLoading =
-        states.notesState.isLoading || states.labelState.isLoading ||
-        states.journalState.isLoading || states.habitState.isLoading ||
-        states.eventState.isAllEventsLoading || states.progressBoardState.isLoading ||
-        states.todoState.isLoading
-
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    val selectedWorkspaceIds = states.workspaceState.allWorkspaces
-        .filterNot { lockedWorkspace.contains(it.workspaceId) }
-        .filter { it.workspaceId in filterState.selectedWorkspaceIds }.map { it.workspaceId }
-    val selectedSpaces = allSpaces.filter { it.id.toString() in filterState.selectedSpacesIds }
+    val isLoading = baseStates.workspaceState.isLoading || when (activeSpace) {
+        1 -> states.notesState.isLoading || states.labelState.isLoading
+        2 -> states.todoState.isLoading
+        3 -> states.eventState.isAllEventsLoading
+        4 -> states.journalState.isLoading || states.labelState.isLoading
+        5 -> states.habitState.isLoading
+        7 -> states.progressBoardState.isLoading
+        else -> false
+    }
 
     val labels = states.labelState.allLabels
         .filterNot { lockedWorkspace.contains(it.workspaceId) }
@@ -226,7 +238,6 @@ fun SearchScreen(navController: NavController, states: States, viewModels: ViewM
     val inProgressItems = boardItems.filter { it.status == 1 }
     val completedItems = boardItems.filter { it.status == 2 }
     var selectedProgressBoardItem by remember { mutableStateOf<ProgressBoardModel?>(null) }
-    val selectedSpace = rememberSaveable { mutableIntStateOf(1) }
     val eventZone = ZoneId.systemDefault()
     val eventDay = LocalDate.ofEpochDay(selectedDate)
     val eventSeries = remember(states.eventState.calendarSeries, selectedWorkspaceIds, lockedWorkspace) {
@@ -280,7 +291,7 @@ fun SearchScreen(navController: NavController, states: States, viewModels: ViewM
     }
 
     fun hasOrAppendSpace(workspaceId: String, spaceId: Int){
-        val workspaces = states.workspaceState.allWorkspaces
+        val workspaces = baseStates.workspaceState.allWorkspaces
         val selectedWorkspace = workspaces.find { it.workspaceId == workspaceId }
         val currentSpaces = selectedWorkspace!!.selectedSpaces
 
@@ -327,7 +338,7 @@ fun SearchScreen(navController: NavController, states: States, viewModels: ViewM
 
     if(showWorkspaceSelectorDialog){
         SelectWorkspaceDialog(
-            workspaces = states.workspaceState.allWorkspaces,
+            workspaces = baseStates.workspaceState.allWorkspaces,
             onDismiss = { showWorkspaceSelectorDialog = false },
             onConfirm = {
                 navigateToCreateNewSpaceEntry(it)
@@ -436,7 +447,7 @@ fun SearchScreen(navController: NavController, states: States, viewModels: ViewM
     if(isToolsSheetVisible){
         FilterSheet(
             filterState,
-            states.workspaceState.allWorkspaces.filterNot { lockedWorkspace.contains(it.workspaceId) },
+            baseStates.workspaceState.allWorkspaces.filterNot { lockedWorkspace.contains(it.workspaceId) },
             allSpaces,
             sheetState,
             { isToolsSheetVisible=false }

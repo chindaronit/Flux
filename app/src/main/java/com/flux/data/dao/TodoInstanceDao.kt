@@ -12,9 +12,6 @@ interface TodoInstanceDao {
     suspend fun exists(todoId: String, instanceDate: Long): Boolean
 
     @Query("SELECT * FROM TodoInstance")
-    fun loadAll(): Flow<List<TodoInstance>>
-
-    @Query("SELECT * FROM TodoInstance")
     fun loadAllInstances(): List<TodoInstance>
 
     @Query("SELECT * FROM TodoInstance WHERE todoId = :todoId AND instanceDate = :date LIMIT 1")
@@ -31,4 +28,7 @@ interface TodoInstanceDao {
 
     @Query("DELETE FROM TodoInstance WHERE todoId = :listId")
     suspend fun deleteListInstances(listId: String)
+
+    @Query("SELECT * FROM TodoInstance WHERE workspaceId IN (:workspaceIds) AND (:itemId IS NULL OR todoId = :itemId) AND instanceDate >= :from AND instanceDate < :until")
+    fun observeScoped(workspaceIds: List<String>, itemId: String?, from: Long, until: Long): Flow<List<TodoInstance>>
 }

@@ -1,5 +1,7 @@
 package com.flux.data.repository
 
+import androidx.room.withTransaction
+import com.flux.data.database.FluxDatabase
 import com.flux.data.dao.TodoDao
 import com.flux.data.dao.TodoInstanceDao
 import com.flux.data.dao.WorkspaceDao
@@ -24,14 +26,11 @@ import javax.inject.Inject
 class TodoRepositoryImpl @Inject constructor(
     val dao: TodoDao,
     val instanceDao: TodoInstanceDao,
-    val workspaceDao: WorkspaceDao
+    val workspaceDao: WorkspaceDao,
+    private val db: FluxDatabase
 ) : TodoRepository {
-    override fun loadTodoData(): Flow<List<TodoModel>> {
-        return dao.loadTodoData()
-    }
-
     override suspend fun upsertList(list: TodoModel) {
-        return withContext(Dispatchers.IO) {
+        return db.withTransaction {
             val existing = dao.getTodoById(list.id)
             val listToSave = if (existing == null) {
                 val nextOrder = dao.getMaxOrder(list.workspaceId) + 1
@@ -42,7 +41,7 @@ class TodoRepositoryImpl @Inject constructor(
             dao.upsertList(listToSave)
 
             val todayEpoch = LocalDate.now().toEpochDay()
-            val todayInstance = instanceDao.loadInstanceForDate(list.id, todayEpoch) ?: return@withContext
+            val todayInstance = instanceDao.loadInstanceForDate(list.id, todayEpoch) ?: return@withTransaction
 
             val existingById = todayInstance.items.associateBy { it.id }
             val syncedItems = list.items.map { templateItem ->
@@ -58,7 +57,7 @@ class TodoRepositoryImpl @Inject constructor(
     }
 
     override suspend fun deleteList(list: TodoModel) {
-        return withContext(Dispatchers.IO) {
+        return db.withTransaction {
             instanceDao.deleteListInstances(list.id)
             dao.deleteList(list)
         }
@@ -82,10 +81,6 @@ class TodoRepositoryImpl @Inject constructor(
 
     override suspend fun loadAllLists(): List<TodoModel> {
         return withContext(Dispatchers.IO) { dao.loadAllLists() }
-    }
-
-    override fun loadAllTodoInstance(): Flow<List<TodoInstance>> {
-        return instanceDao.loadAll()
     }
 
     override fun observeTodoList(todoId: String): Flow<TodoDisplayItem?> {
@@ -177,4 +172,10 @@ class TodoRepositoryImpl @Inject constructor(
                     dao.observePublicTodos(workspaceIds)
                 }
             }
+
+    override fun observeScoped(workspaceIds: List<String>, itemId: String?): Flow<List<TodoModel>> =
+        dao.observeScoped(workspaceIds, itemId)
+
+    override fun observeScopedInstances(workspaceIds: List<String>, itemId: String?, from: Long, until: Long): Flow<List<TodoInstance>> =
+        instanceDao.observeScoped(workspaceIds, itemId, from, until)
 }

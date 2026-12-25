@@ -38,8 +38,10 @@ interface NotesDao {
     suspend fun deleteAllWorkspaceNotes(workspaceId: String)
 
     @Query("SELECT * FROM NotesModel ORDER BY `order` ASC")
-    fun loadNotesData(): Flow<List<NotesModel>>
-
-    @Query("SELECT * FROM NotesModel ORDER BY `order` ASC")
     fun loadAllNotes(): List<NotesModel>
+
+    @Query("SELECT * FROM NotesModel WHERE workspaceId IN (:workspaceIds) AND (:itemId IS NULL OR notesId = :itemId) ORDER BY `order` ASC")
+    fun observeScoped(workspaceIds: List<String>, itemId: String?): Flow<List<NotesModel>>
+    @Query("SELECT COUNT(*) FROM NotesModel WHERE workspaceId = :workspaceId")
+    fun observeCount(workspaceId: String): Flow<Int>
 }

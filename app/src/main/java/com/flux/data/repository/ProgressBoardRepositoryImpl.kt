@@ -22,7 +22,6 @@ class ProgressBoardRepositoryImpl @Inject constructor(
         return withContext(Dispatchers.IO) { dao.deleteBoardItemsByWorkspace(workspaceId) }
     }
 
-    override fun getProgressBoardData(): Flow<List<ProgressBoardModel>> {
-        return dao.getProgressBoardData()
-    }
+    override fun observeScoped(workspaceIds: List<String>, itemId: String?): Flow<List<ProgressBoardModel>> =
+        dao.observeScoped(workspaceIds, itemId)
 }

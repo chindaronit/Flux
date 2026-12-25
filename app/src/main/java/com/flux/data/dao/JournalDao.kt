@@ -22,9 +22,9 @@ interface JournalDao {
     @Query("Delete FROM JournalModel where workspaceId = :workspaceId")
     suspend fun deleteAllWorkspaceEntries(workspaceId: String)
 
-    @Query("SELECT * FROM JournalModel ORDER BY dateTime DESC")
-    fun loadJournalData(): Flow<List<JournalModel>>
-
     @Query("SELECT * FROM JournalModel")
     suspend fun loadAllEntries(): List<JournalModel>
+
+    @Query("SELECT * FROM JournalModel WHERE workspaceId IN (:workspaceIds) AND (:itemId IS NULL OR journalId = :itemId) AND dateTime >= :from AND dateTime < :until ORDER BY dateTime DESC")
+    fun observeScoped(workspaceIds: List<String>, itemId: String?, from: Long, until: Long): Flow<List<JournalModel>>
 }

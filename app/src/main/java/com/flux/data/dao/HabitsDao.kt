@@ -49,9 +49,9 @@ interface HabitsDao {
         todayEndMillis: Long,
     ): Flow<List<HabitModel>>
 
-    @Query("SELECT * FROM HabitModel ORDER BY `order` ASC")
-    fun loadHabitData(): Flow<List<HabitModel>>
-
     @Query("Select * FROM HabitModel ORDER BY `order` ASC")
     fun loadAllHabits(): List<HabitModel>
+
+    @Query("SELECT * FROM HabitModel WHERE workspaceId IN (:workspaceIds) AND (:itemId IS NULL OR id = :itemId) ORDER BY `order` ASC")
+    fun observeScoped(workspaceIds: List<String>, itemId: String?): Flow<List<HabitModel>>
 }

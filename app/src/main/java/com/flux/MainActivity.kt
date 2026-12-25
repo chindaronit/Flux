@@ -4,6 +4,8 @@ import android.animation.Animator
 import android.animation.AnimatorSet
 import android.animation.ObjectAnimator
 import android.os.Build
+import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -53,11 +55,29 @@ import kotlinx.coroutines.flow.onEach
 class MainActivity : AppCompatActivity() {
 
     private var keepSplashScreen = mutableStateOf(true)
+    private val reminderLink = mutableStateOf<Uri?>(null)
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        outState.putString("pendingReminderLink", reminderLink.value?.toString())
+        super.onSaveInstanceState(outState)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        reminderLink.value = intent.data?.takeIf { it.scheme == "flux" && it.host == "reminder" }
+    }
+
 
     @RequiresApi(Build.VERSION_CODES.TIRAMISU)
     override fun onCreate(savedInstanceState: Bundle?) {
         val splashScreen = installSplashScreen()
         super.onCreate(savedInstanceState)
+        reminderLink.value = if (savedInstanceState == null) {
+            intent?.data?.takeIf { it.scheme == "flux" && it.host == "reminder" }
+        } else {
+            savedInstanceState.getString("pendingReminderLink")?.let(Uri::parse)
+        }
         createNotificationChannel(this)
 
         splashScreen.setKeepOnScreenCondition {
@@ -195,6 +215,8 @@ class MainActivity : AppCompatActivity() {
                         AppNavHost(
                             navController = rememberNavController(),
                             snackbarHostState = snackBarHostState,
+                            reminderLink = reminderLink.value,
+                            onReminderConsumed = { reminderLink.value = null },
                             viewModels = ViewModels(
                                 notesViewModel,
                                 eventViewModel,

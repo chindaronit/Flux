@@ -2,13 +2,14 @@ package com.flux.data.model
 
 import androidx.compose.runtime.Composable
 import androidx.room.Entity
+import androidx.room.Index
 import androidx.room.PrimaryKey
 import com.flux.R
 import java.util.UUID
 import kotlinx.serialization.Serializable
 
 @Serializable
-@Entity
+@Entity(indices = [Index(value = ["workspaceId", "order"])])
 data class NotesModel(
     @PrimaryKey
     val notesId: String = UUID.randomUUID().toString(),

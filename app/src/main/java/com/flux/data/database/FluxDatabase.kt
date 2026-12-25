@@ -49,7 +49,7 @@ import java.util.UUID
     entities = [EventModel::class, LabelModel::class, EventInstanceModel::class, SettingsModel::class, NotesModel::class, HabitModel::class, HabitInstanceModel::class, WorkspaceModel::class, TodoModel::class, JournalModel::class, ProgressBoardModel::class, TodoInstance::class,
         CalendarEventEntity::class, CalendarEventOverrideEntity::class,
         EventCompletionEntity::class, LegacyEventCompletionEntity::class],
-    version = 15,
+    version = 16,
     exportSchema = false
 )
 @TypeConverters(Converter::class)
@@ -693,5 +693,19 @@ private fun copyEvents(db: SupportSQLiteDatabase) {
                 )
             }
         }
+    }
+}
+val MIGRATION_15_16 = object : Migration(15, 16) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_NotesModel_workspaceId_order` ON `NotesModel` (`workspaceId`, `order`)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_JournalModel_workspaceId_dateTime` ON `JournalModel` (`workspaceId`, `dateTime`)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_TodoModel_workspaceId_order` ON `TodoModel` (`workspaceId`, `order`)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_TodoInstance_workspaceId_instanceDate` ON `TodoInstance` (`workspaceId`, `instanceDate`)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_HabitModel_workspaceId_order` ON `HabitModel` (`workspaceId`, `order`)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_HabitInstanceModel_workspaceId_instanceDate` ON `HabitInstanceModel` (`workspaceId`, `instanceDate`)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_ProgressBoardModel_workspaceId` ON `ProgressBoardModel` (`workspaceId`)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_LabelModel_workspaceId` ON `LabelModel` (`workspaceId`)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_EventModel_workspaceId` ON `EventModel` (`workspaceId`)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_EventInstanceModel_workspaceId_instanceDate` ON `EventInstanceModel` (`workspaceId`, `instanceDate`)")
     }
 }

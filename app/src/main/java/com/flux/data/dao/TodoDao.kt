@@ -21,7 +21,7 @@ interface TodoDao {
     @Query("UPDATE TodoModel SET `order` = :order WHERE id = :id")
     suspend fun updateOrder(id: String, order: Int)
 
-    @Query("SELECT COALESCE(MAX(`order`), -1) FROM HabitModel WHERE workspaceId = :workspaceId")
+    @Query("SELECT COALESCE(MAX(`order`), -1) FROM TodoModel WHERE workspaceId = :workspaceId")
     suspend fun getMaxOrder(workspaceId: String): Int
 
     @Delete
@@ -37,8 +37,8 @@ interface TodoDao {
     fun deleteAllWorkspaceLists(workspaceId: String)
 
     @Query("SELECT * FROM TodoModel ORDER BY `order` ASC")
-    fun loadTodoData(): Flow<List<TodoModel>>
-
-    @Query("SELECT * FROM TodoModel ORDER BY `order` ASC")
     suspend fun loadAllLists(): List<TodoModel>
+
+    @Query("SELECT * FROM TodoModel WHERE workspaceId IN (:workspaceIds) AND (:itemId IS NULL OR id = :itemId) ORDER BY `order` ASC")
+    fun observeScoped(workspaceIds: List<String>, itemId: String?): Flow<List<TodoModel>>
 }

@@ -1,5 +1,7 @@
 package com.flux.ui.viewModel
 
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.Flow
 import android.content.Context
 import android.graphics.Bitmap
 import android.webkit.WebView
@@ -59,20 +61,17 @@ class JournalViewModel @Inject constructor(
     private val _state: MutableStateFlow<JournalState> = MutableStateFlow(JournalState())
     val state: StateFlow<JournalState> = _state.asStateFlow()
 
+    fun observeScoped(workspaceIds: List<String>, itemId: String? = null, from: Long = Long.MIN_VALUE, until: Long = Long.MAX_VALUE): Flow<JournalState> =
+        combine(state, repository.observeScoped(workspaceIds, itemId, from, until)) { current, rows ->
+            current.copy(isLoading = false, data = rows)
+        }
+
     fun onEvent(event: JournalEvents) {
         viewModelScope.launch { reduce(event = event) }
     }
 
     private fun updateState(reducer: (JournalState) -> JournalState) {
         _state.value = reducer(_state.value)
-    }
-
-    init {
-        viewModelScope.launch {
-            repository.loadJournalData().collect { data ->
-                updateState { it.copy(isLoading = false, data = data) }
-            }
-        }
     }
 
     // Markdown

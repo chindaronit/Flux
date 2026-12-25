@@ -10,5 +10,10 @@ interface NoteRepository {
     suspend fun deleteNote(note: NotesModel)
     suspend fun deleteNotes(notes: List<String>)
     suspend fun deleteAllWorkspaceNotes(workspaceId: String)
-    fun loadNotesData(): Flow<List<NotesModel>>
+
+    fun observeScoped(workspaceIds: List<String>, itemId: String?): Flow<List<NotesModel>>
+
+    suspend fun exists(noteId: String): Boolean
+
+    fun observeCount(workspaceId: String): Flow<Int>
 }

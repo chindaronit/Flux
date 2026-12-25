@@ -11,6 +11,8 @@ import android.content.ActivityNotFoundException
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
+import com.flux.MainActivity
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.SystemClock
@@ -191,7 +193,19 @@ object NotificationDispatcher {
             request.toIntent(context).setAction(ACTION_SNOOZE),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
+        val contentIntent = Intent(context, MainActivity::class.java).apply {
+            action = Intent.ACTION_VIEW
+            data = Uri.Builder().scheme("flux").authority("reminder")
+                .appendPath(request.itemType.name).appendPath(request.workspaceId)
+                .appendPath(request.itemId).build()
+            flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+        }
+        val contentPendingIntent = PendingIntent.getActivity(
+            context, 0, contentIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
         val builder = NotificationCompat.Builder(context, CHANNEL_ID)
+            .setContentIntent(contentPendingIntent)
             .addAction(0, context.getString(R.string.reminder_snooze), snoozeAction)
             .setContentTitle(request.title)
             .setContentText(request.description)

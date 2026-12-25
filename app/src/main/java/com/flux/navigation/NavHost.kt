@@ -2,6 +2,16 @@ package com.flux.navigation
 
 import com.flux.ui.screens.events.CombinedCalendarScreen
 import android.os.Build
+import android.net.Uri
+import android.widget.Toast
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import com.flux.R
+import com.flux.data.model.verifyPasskey
+import com.flux.ui.screens.workspaces.SetPasskeyDialog
 import androidx.annotation.RequiresApi
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
@@ -15,7 +25,48 @@ import com.flux.ui.viewModel.ViewModels
 
 @RequiresApi(Build.VERSION_CODES.TIRAMISU)
 @Composable
-fun AppNavHost(navController: NavHostController, snackbarHostState: SnackbarHostState, viewModels: ViewModels, states: States) {
+fun AppNavHost(
+    navController: NavHostController,
+    snackbarHostState: SnackbarHostState,
+    viewModels: ViewModels,
+    states: States,
+    reminderLink: Uri? = null,
+    onReminderConsumed: () -> Unit = {}
+) {
+    val entry by navController.currentBackStackEntryAsState()
+    val context = LocalContext.current
+    val wrongPasskey = stringResource(R.string.Wrong_Passkey)
+    val parts = reminderLink?.pathSegments.orEmpty()
+    val space = when (parts.getOrNull(0)) {
+        "HABIT" -> 5
+        "TODO" -> 2
+        "EVENT" -> 3
+        else -> null
+    }
+    val workspace = states.workspaceState.allWorkspaces.find { it.workspaceId == parts.getOrNull(1) }
+    val ready = entry?.destination?.route != null &&
+        entry?.destination?.route != NavRoutes.AuthScreen.route &&
+        entry?.destination?.route != NavRoutes.StorageSelection.route &&
+        !states.workspaceState.isLoading
+    fun openReminder() {
+        val id = workspace?.workspaceId ?: return
+        navController.navigate(NavRoutes.WorkspaceHome.withArgs(Uri.encode(id)) + "?spaceId=$space") {
+            launchSingleTop = true
+        }
+        onReminderConsumed()
+    }
+    LaunchedEffect(reminderLink, ready, workspace, space) {
+        if (reminderLink != null && ready) {
+            if (space == null || workspace == null || parts.size != 3) onReminderConsumed()
+            else if (!workspace.isLocked) openReminder()
+        }
+    }
+    if (reminderLink != null && ready && space != null && workspace?.isLocked == true && parts.size == 3) {
+        SetPasskeyDialog(onConfirmRequest = { passkey ->
+            if (workspace.verifyPasskey(passkey)) openReminder()
+            else Toast.makeText(context, wrongPasskey, Toast.LENGTH_SHORT).show()
+        }, onDismissRequest = onReminderConsumed)
+    }
     NavHost(navController, startDestination = NavRoutes.AuthScreen.route) {
         NotesScreens.forEach { (route, screen) ->
             val arguments = mutableListOf<NamedNavArgument>()
@@ -214,11 +265,8 @@ fun AppNavHost(navController: NavHostController, snackbarHostState: SnackbarHost
         animatedComposable(NavRoutes.Calendar.route) {
             CombinedCalendarScreen(
                 navController = navController,
-                state = states.eventState,
-                habitState = states.habitState,
-                todoState = states.todoState,
-                journalState = states.journalState,
-                labels = states.labelState,
+                states = states,
+                viewModels = viewModels,
                 settings = states.settings,
                 workspaces = states.workspaceState.allWorkspaces,
                 workspaceLoading = states.workspaceState.isLoading,
@@ -338,4 +386,3 @@ fun AppNavHost(navController: NavHostController, snackbarHostState: SnackbarHost
         }
     }
 }
-

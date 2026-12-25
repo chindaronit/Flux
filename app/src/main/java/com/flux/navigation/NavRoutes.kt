@@ -1,5 +1,6 @@
 package com.flux.navigation
 
+import com.flux.ui.state.collectScopedStates
 import android.os.Build
 import androidx.annotation.RequiresApi
 import androidx.compose.material3.SnackbarHostState
@@ -109,117 +110,152 @@ val SearchScreens = mapOf<String, @Composable (navController: NavController, sta
 
 val NotesScreens =
     mapOf<String, @Composable (navController: NavController, notesId: String, workspaceId: String, states: States, viewModels: ViewModels) -> Unit>(
-        NavRoutes.NoteDetails.route + "/{workspaceId}" + "/{notesId}" to { navController, notesId, workspaceId, states, viewModel ->
-            NoteDetails(
-                navController,
-                states.workspaceState.allWorkspaces,
-                states.notesState.outline,
-                states.notesState.textState,
-                workspaceId,
-                states.settings.data.fontNumber,
-                states.settings.data.isDarkMode,
-                states.settings.data.isLintValid,
-                states.settings.data.isLineNumbersVisible,
-                states.settings.data.startWithReadView,
-                states.notesState.allNotes.find { it.notesId == notesId } ?: NotesModel(workspaceId = workspaceId, notesId = notesId),
-                states.settings.data.storageRootUri,
-                states.labelState.allLabels.filter { it.workspaceId==workspaceId },
-                viewModel.settingsViewModel,
-                viewModel.notesViewModel,
-                viewModel.notesViewModel::onEvent,
-                viewModel.journalViewModel::onEvent,
-                viewModel.todoViewModel::onEvent,
-                viewModel.workspaceViewModel::onEvent
-            )
+        NavRoutes.NoteDetails.route + "/{workspaceId}" + "/{notesId}" to screen@{ navController, notesId, workspaceId, states, viewModel ->
+            val scoped = states.collectScopedStates(viewModel, listOf(workspaceId), setOf(1), notesId, loadLabels = true)
+            if (scoped.notesState.isLoading || scoped.labelState.isLoading) {
+                Loader()
+            } else {
+                NoteDetails(
+                    navController,
+                    states.workspaceState.allWorkspaces,
+                    scoped.notesState.outline,
+                    scoped.notesState.textState,
+                    workspaceId,
+                    states.settings.data.fontNumber,
+                    states.settings.data.isDarkMode,
+                    states.settings.data.isLintValid,
+                    states.settings.data.isLineNumbersVisible,
+                    states.settings.data.startWithReadView,
+                    scoped.notesState.allNotes.find { it.notesId == notesId } ?: NotesModel(workspaceId = workspaceId, notesId = notesId),
+                    states.settings.data.storageRootUri,
+                    scoped.labelState.allLabels.filter { it.workspaceId==workspaceId },
+                    viewModel.settingsViewModel,
+                    viewModel.notesViewModel,
+                    viewModel.notesViewModel::onEvent,
+                    viewModel.journalViewModel::onEvent,
+                    viewModel.todoViewModel::onEvent,
+                    viewModel.workspaceViewModel::onEvent
+                )
+            }
         }
     )
 
 val HabitScreens =
     mapOf<String, @Composable (navController: NavController, habitId: String, workspaceId: String, states: States, viewModels: ViewModels) -> Unit>(
-        NavRoutes.HabitDetails.route + "/{workspaceId}" + "/{habitId}" to { navController, habitId, workspaceId, states, viewModel ->
-            HabitDetails(
-                navController,
-                states.settings.data.cornerRadius,
-                workspaceId,
-                states.habitState.allHabits.first { it.id == habitId },
-                states.workspaceState.allWorkspaces,
-                states.habitState.allInstances.filter { it.habitId == habitId },
-                viewModel.habitViewModel::onEvent,
-                viewModel.workspaceViewModel::onEvent
-            )
+        NavRoutes.HabitDetails.route + "/{workspaceId}" + "/{habitId}" to screen@{ navController, habitId, workspaceId, states, viewModel ->
+            val scoped = states.collectScopedStates(viewModel, listOf(workspaceId), setOf(5), habitId)
+            if (scoped.habitState.isLoading) {
+                Loader()
+            } else {
+                HabitDetails(
+                    navController,
+                    states.settings.data.cornerRadius,
+                    workspaceId,
+                    scoped.habitState.allHabits.singleOrNull() ?: return@screen,
+                    states.workspaceState.allWorkspaces,
+                    scoped.habitState.allInstances.filter { it.habitId == habitId },
+                    viewModel.habitViewModel::onEvent,
+                    viewModel.workspaceViewModel::onEvent
+                )
+            }
         },
-        NavRoutes.NewHabit.route + "/{workspaceId}" + "/{habitId}" to { navController, habitId, workspaceId, states, viewModel ->
-            NewHabit(
-                navController,
-                states.habitState.allHabits.find { it.id == habitId } ?: HabitModel(workspaceId=workspaceId, id = habitId),
-                states.settings,
-                viewModel.habitViewModel::onEvent
-            )
+        NavRoutes.NewHabit.route + "/{workspaceId}" + "/{habitId}" to screen@{ navController, habitId, workspaceId, states, viewModel ->
+            val scoped = states.collectScopedStates(viewModel, listOf(workspaceId), setOf(5), habitId)
+            if (scoped.habitState.isLoading) {
+                Loader()
+            } else {
+                NewHabit(
+                    navController,
+                    scoped.habitState.allHabits.find { it.id == habitId } ?: HabitModel(workspaceId=workspaceId, id = habitId),
+                    states.settings,
+                    viewModel.habitViewModel::onEvent
+                )
+            }
         }
     )
 
 val TodoScreens =
     mapOf<String, @Composable (navController: NavController, listId: String, workspaceId: String, states: States, viewModels: ViewModels) -> Unit>(
-        NavRoutes.TodoDetail.route + "/{workspaceId}" + "/{listId}" to { navController, listId, workspaceId, states, viewModel ->
-            TodoDetail(
-                navController,
-                states.settings.data.cornerRadius,
-                states.todoState.allLists.first { it.id==listId },
-                states.workspaceState.allWorkspaces,
-                states.todoState.allInstances.filter { it.workspaceId==workspaceId && it.todoId==listId },
-                workspaceId,
-                viewModel.todoViewModel::onEvent,
-                viewModel.notesViewModel::onEvent,
-                viewModel.journalViewModel::onEvent,
-                viewModel.workspaceViewModel::onEvent
-            )
+        NavRoutes.TodoDetail.route + "/{workspaceId}" + "/{listId}" to screen@{ navController, listId, workspaceId, states, viewModel ->
+            val scoped = states.collectScopedStates(viewModel, listOf(workspaceId), setOf(2), listId, loadTodoInstances = true)
+            if (scoped.todoState.isLoading) {
+                Loader()
+            } else {
+                TodoDetail(
+                    navController,
+                    states.settings.data.cornerRadius,
+                    scoped.todoState.allLists.singleOrNull() ?: return@screen,
+                    states.workspaceState.allWorkspaces,
+                    scoped.todoState.allInstances.filter { it.workspaceId==workspaceId && it.todoId==listId },
+                    workspaceId,
+                    viewModel.todoViewModel::onEvent,
+                    viewModel.notesViewModel::onEvent,
+                    viewModel.journalViewModel::onEvent,
+                    viewModel.workspaceViewModel::onEvent
+                )
+            }
         },
-        NavRoutes.NewTodoList.route + "/{workspaceId}" + "/{listId}" to { navController, listId, workspaceId, states, viewModel ->
-            NewTodoList(
-                navController,
-                states.settings.data.is24HourFormat,
-                states.todoState.allLists.find { it.id == listId } ?: TodoModel(workspaceId = workspaceId, id = listId),
-                workspaceId,
-                viewModel.todoViewModel::onEvent
-            )
+        NavRoutes.NewTodoList.route + "/{workspaceId}" + "/{listId}" to screen@{ navController, listId, workspaceId, states, viewModel ->
+            val scoped = states.collectScopedStates(viewModel, listOf(workspaceId), setOf(2), listId)
+            if (scoped.todoState.isLoading) {
+                Loader()
+            } else {
+                NewTodoList(
+                    navController,
+                    states.settings.data.is24HourFormat,
+                    scoped.todoState.allLists.find { it.id == listId } ?: TodoModel(workspaceId = workspaceId, id = listId),
+                    workspaceId,
+                    viewModel.todoViewModel::onEvent
+                )
+            }
         }
     )
 
 val ProgressBoardScreens =
     mapOf<String, @Composable (navController: NavController, itemId: String, workspaceId: String, states: States, viewModels: ViewModels) -> Unit>(
-        NavRoutes.NewProgressItem.route + "/{workspaceId}" + "/{itemId}" to { navController, itemId, workspaceId, states, viewModel ->
-            NewProgressItem(
-                navController,
-                states.progressBoardState.allItems.find { it.itemId == itemId } ?: ProgressBoardModel(workspaceId = workspaceId, itemId = itemId),
-                viewModel.progressBoardViewModel::onEvent
-            )
+        NavRoutes.NewProgressItem.route + "/{workspaceId}" + "/{itemId}" to screen@{ navController, itemId, workspaceId, states, viewModel ->
+            val scoped = states.collectScopedStates(viewModel, listOf(workspaceId), setOf(7), itemId)
+            if (scoped.progressBoardState.isLoading) {
+                Loader()
+            } else {
+                NewProgressItem(
+                    navController,
+                    scoped.progressBoardState.allItems.find { it.itemId == itemId } ?: ProgressBoardModel(workspaceId = workspaceId, itemId = itemId),
+                    viewModel.progressBoardViewModel::onEvent
+                )
+            }
         }
     )
 
 val JournalScreens =
     mapOf<String, @Composable (navController: NavController, journalId: String, journalDateTime: Long, workspaceId: String, states: States, viewModels: ViewModels) -> Unit>(
-        NavRoutes.EditJournal.route + "/{workspaceId}" + "/{journalId}" + "/{journalDateTime}" to { navController, journalId, journalDateTime, workspaceId, states, viewModel ->
-            EditJournal(
-                navController,
-                states.workspaceState.allWorkspaces,
-                workspaceId,
-                states.journalState.data.find { it.journalId == journalId } ?: JournalModel(journalId = journalId, workspaceId = workspaceId, dateTime = journalDateTime),
-                states.journalState.outline,
-                states.journalState.textState,
-                states.settings.data.fontNumber,
-                states.settings.data.isDarkMode,
-                states.settings.data.isLintValid,
-                states.settings.data.isLineNumbersVisible,
-                states.settings.data.startWithReadView,
-                states.settings.data.storageRootUri,
-                states.labelState.allLabels.filter { it.workspaceId==workspaceId },
-                viewModel.journalViewModel,
-                viewModel.settingsViewModel,
-                viewModel.journalViewModel::onEvent,
-                viewModel.notesViewModel::onEvent,
-                viewModel.todoViewModel::onEvent,
-                viewModel.workspaceViewModel::onEvent
-            )
+        NavRoutes.EditJournal.route + "/{workspaceId}" + "/{journalId}" + "/{journalDateTime}" to screen@{ navController, journalId, journalDateTime, workspaceId, states, viewModel ->
+            val scoped = states.collectScopedStates(viewModel, listOf(workspaceId), setOf(4), journalId, loadLabels = true)
+            if (scoped.journalState.isLoading || scoped.labelState.isLoading) {
+                Loader()
+            } else {
+                EditJournal(
+                    navController,
+                    states.workspaceState.allWorkspaces,
+                    workspaceId,
+                    scoped.journalState.data.find { it.journalId == journalId } ?: JournalModel(journalId = journalId, workspaceId = workspaceId, dateTime = journalDateTime),
+                    scoped.journalState.outline,
+                    scoped.journalState.textState,
+                    states.settings.data.fontNumber,
+                    states.settings.data.isDarkMode,
+                    states.settings.data.isLintValid,
+                    states.settings.data.isLineNumbersVisible,
+                    states.settings.data.startWithReadView,
+                    states.settings.data.storageRootUri,
+                    scoped.labelState.allLabels.filter { it.workspaceId==workspaceId },
+                    viewModel.journalViewModel,
+                    viewModel.settingsViewModel,
+                    viewModel.journalViewModel::onEvent,
+                    viewModel.notesViewModel::onEvent,
+                    viewModel.todoViewModel::onEvent,
+                    viewModel.workspaceViewModel::onEvent
+                )
+            }
         }
     )
 
@@ -269,33 +305,43 @@ val SettingsScreens =
 
 val EventScreens =
     mapOf<String, @Composable (navController: NavController, states: States, viewModels: ViewModels, eventId: String, workspaceId: String, instanceDate: Long, eventDate: Long, occurrenceKey: String?) -> Unit>(
-        NavRoutes.EventDetails.route + "/{workspaceId}" + "/{eventId}" + "/{instanceDate}?occurrenceKey={occurrenceKey}" to { navController, states, viewModels, eventId, workspaceId, instanceDate, _, occurrenceKey ->
-            val series = states.eventState.calendarSeries.firstOrNull { it.event.id == eventId && it.event.workspaceId == workspaceId }
-            if (series != null) EventDetails(
-                navController,
-                states.workspaceState.allWorkspaces,
-                workspaceId,
-                series,
-                instanceDate,
-                states.settings,
-                viewModels.eventViewModel::onEvent,
-                viewModels.workspaceViewModel::onEvent,
-                occurrenceKey = occurrenceKey,
-                completions = states.eventState.calendarCompletions
-            )
+        NavRoutes.EventDetails.route + "/{workspaceId}" + "/{eventId}" + "/{instanceDate}?occurrenceKey={occurrenceKey}" to screen@{ navController, states, viewModels, eventId, workspaceId, instanceDate, _, occurrenceKey ->
+            val scoped = states.collectScopedStates(viewModels, listOf(workspaceId), setOf(3), eventId)
+            if (scoped.eventState.isAllEventsLoading) {
+                Loader()
+            } else {
+                val series = scoped.eventState.calendarSeries.firstOrNull { it.event.id == eventId && it.event.workspaceId == workspaceId }
+                if (series != null) EventDetails(
+                    navController,
+                    states.workspaceState.allWorkspaces,
+                    workspaceId,
+                    series,
+                    instanceDate,
+                    states.settings,
+                    viewModels.eventViewModel::onEvent,
+                    viewModels.workspaceViewModel::onEvent,
+                    occurrenceKey = occurrenceKey,
+                    completions = scoped.eventState.calendarCompletions
+                )
+            }
         },
-        NavRoutes.NewEvent.route + "/{workspaceId}" + "/{eventId}" + "/{eventDate}?occurrenceKey={occurrenceKey}" to { navController, states, viewModels, eventId, workspaceId, _, eventDate, occurrenceKey ->
-            val series = states.eventState.calendarSeries.firstOrNull { it.event.id == eventId && it.event.workspaceId == workspaceId }
-            if (eventId == "new" || series != null) NewEvent(
-                navController,
-                workspaceId,
-                eventDate,
-                states.settings,
-                viewModels.eventViewModel::onEvent,
-                series = series,
-                occurrenceKey = occurrenceKey,
-                occurrenceDateMillis = eventDate
-            )
+        NavRoutes.NewEvent.route + "/{workspaceId}" + "/{eventId}" + "/{eventDate}?occurrenceKey={occurrenceKey}" to screen@{ navController, states, viewModels, eventId, workspaceId, _, eventDate, occurrenceKey ->
+            val scoped = states.collectScopedStates(viewModels, listOf(workspaceId), setOf(3), eventId)
+            if (scoped.eventState.isAllEventsLoading) {
+                Loader()
+            } else {
+                val series = scoped.eventState.calendarSeries.firstOrNull { it.event.id == eventId && it.event.workspaceId == workspaceId }
+                if (eventId == "new" || series != null) NewEvent(
+                    navController,
+                    workspaceId,
+                    eventDate,
+                    states.settings,
+                    viewModels.eventViewModel::onEvent,
+                    series = series,
+                    occurrenceKey = occurrenceKey,
+                    occurrenceDateMillis = eventDate
+                )
+            }
         }
     )
 
@@ -329,11 +375,12 @@ val WorkspaceScreens =
 val LabelScreens =
     mapOf<String, @Composable (navController: NavController, states: States, viewModels: ViewModels, workspaceId: String) -> Unit>(
         NavRoutes.EditLabels.route + "/{workspaceId}" to { navController, states, viewModels, workspaceId ->
+            val labelState = states.collectScopedStates(viewModels, listOf(workspaceId), emptySet(), loadLabels = true).labelState
             EditLabels(
                 navController,
-                states.labelState.isLoading,
+                labelState.isLoading,
                 workspaceId,
-                states.labelState.allLabels.filter { it.workspaceId==workspaceId },
+                labelState.allLabels.filter { it.workspaceId==workspaceId },
                 viewModels.labelViewModel::onEvent
             )
         }
