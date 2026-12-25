@@ -5,7 +5,7 @@ import com.flux.other.HeaderNode
 import java.time.LocalDate
 
 data class JournalState(
-    val isLoading: Boolean = false,
+    val isLoading: Boolean = true,
     val monthlyJournalCount:  Map<LocalDate, Int> = emptyMap(),
     val outline: HeaderNode = HeaderNode("", 0, IntRange.EMPTY),
     val textState: TextState = TextState(),

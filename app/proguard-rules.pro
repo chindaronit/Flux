@@ -42,3 +42,8 @@
 
 # Keep Kotlin metadata (critical)
 -keep class kotlin.Metadata { *; }
+
+# iCal4j 4.4 falls back to the platform zone database when provider registration is unavailable.
+-dontwarn java.time.zone.ZoneRulesProvider
+# Optional annotation on ThreeTen-Extra's Interval.toString().
+-dontwarn org.joda.convert.ToString

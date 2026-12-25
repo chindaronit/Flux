@@ -534,8 +534,7 @@ fun TodoDropdownMenu(
 fun EventDropdownMenu(
     onExport: ()-> Unit,
     onDelete: () -> Unit,
-    onCopy: () -> Unit,
-    onClone: () -> Unit
+    onCopy: () -> Unit
 ) {
     var expanded by remember { mutableStateOf(false) }
 
@@ -556,14 +555,6 @@ fun EventDropdownMenu(
                 onClick = {
                     expanded = false
                     onExport()
-                }
-            )
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.clone)) },
-                leadingIcon = { Icon(Icons.Outlined.ControlPointDuplicate, contentDescription = null) },
-                onClick = {
-                    expanded = false
-                    onClone()
                 }
             )
             HorizontalDivider()

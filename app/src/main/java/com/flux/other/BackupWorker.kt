@@ -8,8 +8,8 @@ import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import com.flux.R
 import com.flux.data.database.FluxBackup
-import com.flux.data.model.SettingsModel
-import com.flux.di.DataModule
+import com.flux.data.database.FluxDatabase
+import com.flux.data.database.backupSnapshot
 import com.flux.other.crypto.BackupCredentialsStore
 import com.flux.other.crypto.BackupEncryptor
 import dagger.assisted.Assisted
@@ -30,7 +30,8 @@ class BackupWorker @AssistedInject constructor(
     @Assisted appContext: Context,
     @Assisted workerParams: WorkerParameters,
     private val credentialsStore: BackupCredentialsStore,
-    private val backupEncryptor: BackupEncryptor
+    private val backupEncryptor: BackupEncryptor,
+    private val db: FluxDatabase
 ) : CoroutineWorker(appContext, workerParams) {
 
     private val backupJson = Json {
@@ -43,21 +44,7 @@ class BackupWorker @AssistedInject constructor(
     override suspend fun doWork(): Result = withContext(Dispatchers.IO) {
         try {
             val context = applicationContext
-            val fluxDatabase = DataModule.provideFluxDatabase(context)
-            val settingsDao = DataModule.provideSettingsDao(fluxDatabase)
-            val notesDao = DataModule.provideNotesDao(fluxDatabase)
-            val workspaceDao = DataModule.provideWorkspaceDao(fluxDatabase)
-            val todoDao = DataModule.provideTodoDao(fluxDatabase)
-            val todoInstanceDao = DataModule.provideTodoInstanceDao(fluxDatabase)
-            val habitDao = DataModule.provideHabitDao(fluxDatabase)
-            val habitInstanceDao = DataModule.provideHabitInstanceDao(fluxDatabase)
-            val journalDao = DataModule.provideJournalDao(fluxDatabase)
-            val labelDao = DataModule.provideLabelDao(fluxDatabase)
-            val eventDao = DataModule.provideEventDao(fluxDatabase)
-            val eventInstanceDao = DataModule.provideEventInstanceDao(fluxDatabase)
-            val progressBoardDao = DataModule.provideProgressBoardDao(fluxDatabase)
-
-            val settings = settingsDao.loadSetting()
+            val settings = db.settingsDao.loadSetting()
             val rootUri = settings?.storageRootUri?.toUri() ?: "".toUri()
 
             val baseDir = getOrCreateDirectory(context, rootUri, Constants.File.FLUX)
@@ -65,20 +52,7 @@ class BackupWorker @AssistedInject constructor(
                 getOrCreateDirectory(context, dir.uri, Constants.File.FLUX_BACKUP)
             }
             backupDir?.let { dir ->
-                val backup = FluxBackup(
-                    workspaces = workspaceDao.getAll(),
-                    notes = notesDao.loadAllNotes(),
-                    todos = todoDao.loadAllLists(),
-                    todoInstances = todoInstanceDao.loadAllInstances(),
-                    habits = habitDao.loadAllHabits(),
-                    habitInstances = habitInstanceDao.loadAllInstances(),
-                    journals = journalDao.loadAllEntries(),
-                    labels = labelDao.getAll(),
-                    events = eventDao.loadAllEvents(),
-                    eventInstances = eventInstanceDao.getAll(),
-                    settings = settingsDao.loadSetting() ?: SettingsModel(),
-                    progressBoardItems = progressBoardDao.getAllBoardItems()
-                )
+                val backup = db.backupSnapshot()
                 val json = backupJson.encodeToString(FluxBackup.serializer(), backup)
 
                 val password = credentialsStore.getPassword()

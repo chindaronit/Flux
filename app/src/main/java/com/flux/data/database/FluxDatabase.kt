@@ -7,6 +7,11 @@ import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
+import com.flux.data.dao.CalendarEventDao
+import com.flux.data.model.CalendarEventEntity
+import com.flux.data.model.CalendarEventOverrideEntity
+import com.flux.data.model.EventCompletionEntity
+import com.flux.data.model.LegacyEventCompletionEntity
 import com.flux.data.dao.EventDao
 import com.flux.data.dao.EventInstanceDao
 import com.flux.data.dao.HabitInstanceDao
@@ -32,21 +37,26 @@ import com.flux.data.model.SettingsModel
 import com.flux.data.model.TodoInstance
 import com.flux.data.model.TodoModel
 import com.flux.data.model.WorkspaceModel
+import com.flux.other.LegacyCalendarEvent
 import com.flux.other.PasswordHasher
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
 import kotlinx.serialization.json.Json
+import java.time.ZoneId
 import java.util.UUID
 
 @Database(
-    entities = [EventModel::class, LabelModel::class, EventInstanceModel::class, SettingsModel::class, NotesModel::class, HabitModel::class, HabitInstanceModel::class, WorkspaceModel::class, TodoModel::class, JournalModel::class, ProgressBoardModel::class, TodoInstance::class],
-    version = 14,
+    entities = [EventModel::class, LabelModel::class, EventInstanceModel::class, SettingsModel::class, NotesModel::class, HabitModel::class, HabitInstanceModel::class, WorkspaceModel::class, TodoModel::class, JournalModel::class, ProgressBoardModel::class, TodoInstance::class,
+        CalendarEventEntity::class, CalendarEventOverrideEntity::class,
+        EventCompletionEntity::class, LegacyEventCompletionEntity::class],
+    version = 15,
     exportSchema = false
 )
 @TypeConverters(Converter::class)
 abstract class FluxDatabase : RoomDatabase() {
     abstract val settingsDao: SettingsDao
     abstract val eventDao: EventDao
+    abstract val calendarEventDao: CalendarEventDao
     abstract val notesDao: NotesDao
     abstract val workspaceDao: WorkspaceDao
     abstract val eventInstanceDao: EventInstanceDao
@@ -595,5 +605,93 @@ val MIGRATION_13_14 = object : Migration(13, 14) {
             ADD COLUMN defaultWorkspace TEXT DEFAULT NULL
             """.trimIndent()
         )
+    }
+}
+
+val MIGRATION_14_15 = object : Migration(14, 15) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("""
+            CREATE TABLE CalendarEventEntity (
+                id TEXT NOT NULL PRIMARY KEY, workspaceId TEXT NOT NULL,
+                uid TEXT NOT NULL, title TEXT NOT NULL, calendarData TEXT NOT NULL,
+                isImported INTEGER NOT NULL DEFAULT 0
+            )
+        """.trimIndent())
+        db.execSQL("CREATE UNIQUE INDEX index_CalendarEventEntity_workspaceId_uid ON CalendarEventEntity (workspaceId, uid)")
+        db.execSQL("""
+            CREATE TABLE CalendarEventOverrideEntity (
+                eventId TEXT NOT NULL, recurrenceId TEXT NOT NULL, calendarData TEXT NOT NULL,
+                PRIMARY KEY (eventId, recurrenceId),
+                FOREIGN KEY (eventId) REFERENCES CalendarEventEntity (id) ON DELETE CASCADE
+            )
+        """.trimIndent())
+        db.execSQL("""
+            CREATE TABLE EventCompletionEntity (
+                eventId TEXT NOT NULL, occurrenceKey TEXT NOT NULL,
+                PRIMARY KEY (eventId, occurrenceKey),
+                FOREIGN KEY (eventId) REFERENCES CalendarEventEntity (id) ON DELETE CASCADE
+            )
+        """.trimIndent())
+        db.execSQL("""
+            CREATE TABLE LegacyEventCompletionEntity (
+                eventId TEXT NOT NULL, workspaceId TEXT NOT NULL, instanceDate INTEGER NOT NULL,
+                PRIMARY KEY (eventId, instanceDate)
+            )
+        """.trimIndent())
+        db.execSQL("CREATE INDEX index_LegacyEventCompletionEntity_workspaceId ON LegacyEventCompletionEntity (workspaceId)")
+        copyEvents(db)
+    }
+}
+
+private fun copyEvents(db: SupportSQLiteDatabase) {
+    val converter = Converter()
+    val legacy = LegacyCalendarEvent(ZoneId.systemDefault())
+    val events = mutableMapOf<String, EventModel>()
+    val usedIds = mutableSetOf<Pair<String, String>>()
+    db.query("""
+        SELECT id, title, description, recurrence, startDateTime, endDateTime,
+               notificationOffset, workspaceId
+        FROM EventModel ORDER BY id
+    """.trimIndent()).use { cursor ->
+        while (cursor.moveToNext()) {
+            val event = EventModel(
+                id = cursor.getString(0), title = cursor.getString(1),
+                description = cursor.getString(2), recurrence = converter.toRecurrence(cursor.getString(3)),
+                startDateTime = cursor.getLong(4), endDateTime = cursor.getLong(5),
+                notificationOffset = cursor.getLong(6), workspaceId = cursor.getString(7)
+            )
+            var uid = LegacyCalendarEvent.legacyUid(event.id)
+            var suffix = 0
+            while (!usedIds.add(event.workspaceId to uid)) {
+                val key = event.id + ":" + suffix++
+                uid = UUID.nameUUIDFromBytes(key.toByteArray(Charsets.UTF_8)).toString() + "@flux"
+            }
+            val row = legacy.convert(event, uid)
+            db.execSQL(
+                "INSERT INTO CalendarEventEntity (id, workspaceId, uid, title, calendarData) VALUES (?, ?, ?, ?, ?)",
+                arrayOf(row.id, row.workspaceId, row.uid, row.title, row.calendarData)
+            )
+            events[event.id] = event
+        }
+    }
+    db.query("SELECT eventId, workspaceId, instanceDate FROM EventInstanceModel").use { cursor ->
+        while (cursor.moveToNext()) {
+            val id = cursor.getString(0)
+            val workspaceId = cursor.getString(1)
+            val date = cursor.getLong(2)
+            val key = events[id]?.takeIf { it.workspaceId == workspaceId }
+                ?.let { legacy.completionKey(it, date) }
+            if (key == null) {
+                db.execSQL(
+                    "INSERT INTO LegacyEventCompletionEntity (eventId, workspaceId, instanceDate) VALUES (?, ?, ?)",
+                    arrayOf<Any>(id, workspaceId, date)
+                )
+            } else {
+                db.execSQL(
+                    "INSERT OR IGNORE INTO EventCompletionEntity (eventId, occurrenceKey) VALUES (?, ?)",
+                    arrayOf(id, key)
+                )
+            }
+        }
     }
 }

@@ -1,5 +1,6 @@
 package com.flux.ui.common
 
+import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -19,6 +20,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -28,6 +30,8 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Deselect
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.PushPin
 import androidx.compose.material.icons.filled.RemoveRedEye
@@ -43,8 +47,9 @@ import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CenterAlignedTopAppBar
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.HorizontalFloatingToolbar
+import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
@@ -74,7 +79,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
 import androidx.navigation.NavController
-import androidx.navigation.NavDestination
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.compose.currentBackStackEntryAsState
 import coil.compose.AsyncImage
@@ -82,7 +86,6 @@ import com.flux.R
 import com.flux.navigation.NavRoutes
 import com.flux.other.icons
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun NoteDetailsTopBar(
     isPinned: Boolean,
@@ -145,7 +148,6 @@ fun NoteDetailsTopBar(
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun JournalDetailsTopBar(
     isSearching: Boolean,
@@ -334,7 +336,6 @@ fun CompactCard(icon: ImageVector, title: String, onClick: () -> Unit){
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SpaceTopBar(
     scrollBehavior: TopAppBarScrollBehavior,
@@ -510,81 +511,56 @@ fun SpaceTopBar(
 }
 
 sealed class Destination(
-    val title: String,
+    val title: Int,
     val route: String,
     val selectedIcon: ImageVector,
     val unselectedIcon: ImageVector,
 ) {
-    data object Home : Destination(title = "Home", route = NavRoutes.Workspace.route, selectedIcon = Icons.Filled.Home, unselectedIcon = Icons.Outlined.Home)
-    data object Search : Destination(title = "Search", route = NavRoutes.Search.route, selectedIcon = Icons.Filled.Search, unselectedIcon = Icons.Outlined.Search)
-    data object Settings : Destination(title = "Settings", route = NavRoutes.Settings.route, selectedIcon = Icons.Filled.Settings, unselectedIcon = Icons.Outlined.Settings)
+    data object Home : Destination(title = R.string.Home, route = NavRoutes.Workspace.route, selectedIcon = Icons.Filled.Home, unselectedIcon = Icons.Outlined.Home)
+    data object Calendar : Destination(title = R.string.combined_calendar_title, route = NavRoutes.Calendar.route, selectedIcon = Icons.Filled.CalendarMonth, unselectedIcon = Icons.Outlined.CalendarMonth)
+    data object Search : Destination(title = R.string.calendar_nav_search, route = NavRoutes.Search.route, selectedIcon = Icons.Filled.Search, unselectedIcon = Icons.Outlined.Search)
+    data object Settings : Destination(title = R.string.Settings, route = NavRoutes.Settings.route, selectedIcon = Icons.Filled.Settings, unselectedIcon = Icons.Outlined.Settings)
 }
 
 @Composable
-fun BottomBar(modifier: Modifier, navController: NavController) {
-    val screens = listOf(Destination.Home, Destination.Search, Destination.Settings)
-    val navBackStackEntry by navController.currentBackStackEntryAsState()
-    val currentDestination = navBackStackEntry?.destination
-
-    Row(
-        modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.Center,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Row(
-            Modifier
-                .height(48.dp)
-                .clip(RoundedCornerShape(50))
-                .background(MaterialTheme.colorScheme.primary),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            screens.forEach { screen->
-                BottomBarCard(
-                    screen = screen,
-                    currentDestination = currentDestination,
-                    navController = navController
-                )
+fun WorkspaceFloatingToolbar(modifier: Modifier = Modifier, navController: NavController) {
+    val currentDestination = navController.currentBackStackEntryAsState().value?.destination
+    HorizontalFloatingToolbar(
+        expanded = true,
+        modifier = modifier,
+        floatingActionButton = {
+            FloatingActionButton(
+                modifier = Modifier.fillMaxSize(),
+                shape = CircleShape,
+                onClick = { navController.navigate(NavRoutes.NewWorkspace.withArgs("")) }
+            ) {
+                Icon(Icons.Default.Add, contentDescription = stringResource(R.string.create))
             }
         }
-        Spacer(Modifier.width(8.dp))
-        IconButton(
-            {navController.navigate(NavRoutes.NewWorkspace.withArgs(""))},
-            colors = IconButtonDefaults.iconButtonColors(
-                containerColor = MaterialTheme.colorScheme.primary,
-                contentColor = MaterialTheme.colorScheme.onPrimary
-            )
-        ) { Icon(Icons.Default.Add, null) }
-    }
-}
-
-@Composable
-fun BottomBarCard(
-    screen: Destination,
-    currentDestination: NavDestination?,
-    navController: NavController
-){
-    val selected = currentDestination?.hierarchy?.any { it.route == screen.route } == true
-
-    val containerColor = if(selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.primary
-    val contentColor = if(selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onPrimary
-
-    Card(
-        modifier = Modifier.padding(horizontal = 6.dp, vertical = 4.dp),
-        onClick = { if (currentDestination?.route != screen.route) { navController.navigate(screen.route) } },
-        colors = CardDefaults.cardColors(
-            containerColor = containerColor,
-            contentColor = contentColor
-        ),
-        elevation= CardDefaults.cardElevation(0.dp),
-        shape = RoundedCornerShape(50)
     ) {
-        Row(
-            modifier = Modifier.padding(6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp)
-        ) {
-            Icon(if(selected) screen.selectedIcon else screen.unselectedIcon, null)
-            if(selected) Text(screen.title, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold))
+        listOf(Destination.Home, Destination.Search, Destination.Calendar, Destination.Settings).forEach { destination ->
+            val selected = currentDestination?.hierarchy?.any { it.route == destination.route } == true
+            Row(
+                modifier = Modifier
+                    .clip(CircleShape)
+                    .background(if (selected) MaterialTheme.colorScheme.primary else Color.Transparent)
+                    .clickable(enabled = !selected) { navController.navigate(destination.route) }
+                    .height(48.dp)
+                    .padding(horizontal = if (selected) 14.dp else 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Icon(
+                    if (selected) destination.selectedIcon else destination.unselectedIcon,
+                    contentDescription = if (selected) null else stringResource(destination.title),
+                    tint = if (selected) MaterialTheme.colorScheme.onPrimary
+                        else MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                if (selected) {
+                    Text(stringResource(destination.title), style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onPrimary)
+                }
+            }
         }
     }
 }
@@ -595,7 +571,8 @@ fun SpaceSearchBar(
     onQueryChange: (String) -> Unit,
     onCloseClicked: () -> Unit,
     modifier: Modifier = Modifier,
-    placeholder: String = stringResource(R.string.Search_Here)
+    placeholder: String = stringResource(R.string.Search_Here),
+    hideCloseWhenEmpty: Boolean = false
 ) {
     Box(
         modifier = modifier
@@ -634,7 +611,7 @@ fun SpaceSearchBar(
                 }
             )
 
-            IconButton( {
+            if (!hideCloseWhenEmpty || query.isNotEmpty()) IconButton( {
                 onCloseClicked()
                 onQueryChange("")
             }) {

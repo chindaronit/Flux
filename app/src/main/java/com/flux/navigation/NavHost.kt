@@ -1,5 +1,6 @@
 package com.flux.navigation
 
+import com.flux.ui.screens.events.CombinedCalendarScreen
 import android.os.Build
 import androidx.annotation.RequiresApi
 import androidx.compose.material3.SnackbarHostState
@@ -210,6 +211,21 @@ fun AppNavHost(navController: NavHostController, snackbarHostState: SnackbarHost
             }
         }
 
+        animatedComposable(NavRoutes.Calendar.route) {
+            CombinedCalendarScreen(
+                navController = navController,
+                state = states.eventState,
+                habitState = states.habitState,
+                todoState = states.todoState,
+                journalState = states.journalState,
+                labels = states.labelState,
+                settings = states.settings,
+                workspaces = states.workspaceState.allWorkspaces,
+                workspaceLoading = states.workspaceState.isLoading,
+                onEvent = viewModels.eventViewModel::onEvent
+            )
+        }
+
         EventScreens.forEach { (route, screen) ->
             val arguments = mutableListOf<NamedNavArgument>()
 
@@ -241,6 +257,13 @@ fun AppNavHost(navController: NavHostController, snackbarHostState: SnackbarHost
                 })
             }
 
+            if (route.contains("{occurrenceKey}")) {
+                arguments.add(navArgument("occurrenceKey") {
+                    type = NavType.StringType
+                    nullable = true
+                    defaultValue = null
+                })
+            }
             bottomSlideComposable(route, arguments) { entry ->
                 val workspaceId = entry.arguments?.getString("workspaceId") ?: ""
                 val eventId = entry.arguments?.getString("eventId") ?: ""
@@ -253,7 +276,8 @@ fun AppNavHost(navController: NavHostController, snackbarHostState: SnackbarHost
                     eventId,
                     workspaceId,
                     instanceDate,
-                    eventDate)
+                    eventDate,
+                    entry.arguments?.getString("occurrenceKey"))
             }
         }
 

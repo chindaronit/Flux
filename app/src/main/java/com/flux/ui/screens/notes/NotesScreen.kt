@@ -10,6 +10,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.shrinkVertically
+import com.flux.ui.common.SpaceFabMenu
 import com.flux.R
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -38,7 +39,9 @@ import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.FilterList
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
-import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.FloatingActionButtonMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -249,54 +252,27 @@ fun NotesScreen(
             )
         },
         floatingActionButton = {
-            Box(contentAlignment = Alignment.BottomEnd) {
-                // Expanded actions
-                AnimatedVisibility(
-                    visible = isActionButtonExpanded,
-                    enter = fadeIn() + expandVertically(expandFrom = Alignment.Bottom),
-                    exit = fadeOut() + shrinkVertically(shrinkTowards = Alignment.Bottom)
-                ) {
-                    Column(
-                        verticalArrangement = Arrangement.spacedBy(4.dp),
-                        horizontalAlignment = Alignment.End
-                    ) {
-                        val buttonModifier = Modifier.width(140.dp)
-
-                        ExtendedFloatingActionButton(
-                            modifier = buttonModifier,
-                            onClick = { importLauncher.launch(arrayOf("text/markdown", "text/plain")) },
-                            icon = { Icon(Icons.Outlined.Download, contentDescription = null) },
-                            text = { Text(stringResource(R.string.Import)) }
-                        )
-
-                        ExtendedFloatingActionButton(
-                            modifier = buttonModifier,
-                            onClick = {
-                                val newId = UUID.randomUUID().toString()
-                                navController.navigate(NavRoutes.NoteDetails.withArgs(workspaceId, newId))
-                            },
-                            icon = { Icon(Icons.Outlined.Create, contentDescription = null) },
-                            text = { Text(stringResource(R.string.create)) }
-                        )
-
-                        ExtendedFloatingActionButton(
-                            modifier = buttonModifier,
-                            onClick = { isActionButtonExpanded = false },
-                            icon = { Icon(Icons.Outlined.Clear, contentDescription = null) },
-                            text = { Text(stringResource(R.string.clear)) }
-                        )
-                    }
-                }
-
-                AnimatedVisibility(
-                    visible = !isActionButtonExpanded,
-                    enter = scaleIn() + fadeIn(),
-                    exit = scaleOut() + fadeOut()
-                ) {
-                    FloatingActionButton( { isActionButtonExpanded = true }) {
-                        Icon(Icons.Default.Add, null)
-                    }
-                }
+            SpaceFabMenu(
+                expanded = isActionButtonExpanded,
+                onExpandedChange = { isActionButtonExpanded = it }
+            ) {
+                FloatingActionButtonMenuItem(
+                    onClick = {
+                        isActionButtonExpanded = false
+                        importLauncher.launch(arrayOf("text/markdown", "text/plain"))
+                    },
+                    icon = { Icon(Icons.Outlined.Download, contentDescription = null) },
+                    text = { Text(stringResource(R.string.Import)) }
+                )
+                FloatingActionButtonMenuItem(
+                    onClick = {
+                        isActionButtonExpanded = false
+                        val newId = UUID.randomUUID().toString()
+                        navController.navigate(NavRoutes.NoteDetails.withArgs(workspaceId, newId))
+                    },
+                    icon = { Icon(Icons.Outlined.Create, contentDescription = null) },
+                    text = { Text(stringResource(R.string.create)) }
+                )
             }
         }
     ) { innerPadding ->

@@ -118,8 +118,9 @@ class SingleHabitAnalytics : GlanceAppWidget() {
         provideContent {
             val prefs = currentState<Preferences>()
             val habitId = prefs[HabitIdKey]
+            val revision = prefs[HabitWidgetRevisionKey] ?: 0L
 
-            val stateFlow: Flow<WidgetState> = remember(habitId) {
+            val stateFlow: Flow<WidgetState> = remember(habitId, revision) {
                 if (habitId == null) emptyFlow()
                 else habitRepo.observeHabitDataItem(habitId).map { t ->
                     if (t == null) WidgetState.Missing else WidgetState.Ready(t)
@@ -176,7 +177,7 @@ class RefreshHabitWidgetAction : ActionCallback {
         glanceId: GlanceId,
         parameters: ActionParameters
     ) {
-        SingleHabitAnalytics().update(context, glanceId)
+        refreshWidget(context, SingleHabitAnalytics(), glanceId)
     }
 }
 

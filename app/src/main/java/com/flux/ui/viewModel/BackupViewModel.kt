@@ -1,12 +1,17 @@
 package com.flux.ui.viewModel
 
+import com.flux.data.model.ReminderType
 import android.content.Context
 import android.net.Uri
 import androidx.lifecycle.viewModelScope
+import androidx.room.withTransaction
+import com.flux.other.ImportedEventReminders
 import com.flux.data.database.FluxBackup
 import com.flux.data.database.FluxDatabase
 import com.flux.data.model.RecurrenceRule
-import com.flux.data.model.SettingsModel
+import com.flux.data.model.ScheduleRequest
+import com.flux.data.database.backupSnapshot
+import com.flux.data.database.restoreEventBackup
 import com.flux.data.model.toScheduleRequest
 import com.flux.data.repository.SettingsRepository
 import com.flux.other.BackupFrequency
@@ -133,20 +138,7 @@ class BackupViewModel @Inject constructor(
     }
 
     private suspend fun writeJsonBackup(): String = withContext(Dispatchers.IO) {
-        val backup = FluxBackup(
-            workspaces = db.workspaceDao.getAll(),
-            notes = db.notesDao.loadAllNotes(),
-            todos = db.todoDao.loadAllLists(),
-            todoInstances = db.todoInstanceDao.loadAllInstances(),
-            habits = db.habitDao.loadAllHabits(),
-            habitInstances = db.habitInstanceDao.loadAllInstances(),
-            journals = db.journalDao.loadAllEntries(),
-            labels = db.labelDao.getAll(),
-            events = db.eventDao.loadAllEvents(),
-            eventInstances = db.eventInstanceDao.getAll(),
-            settings = db.settingsDao.loadSetting() ?: SettingsModel(),
-            progressBoardItems = db.progressBoardDao.getAllBoardItems()
-        )
+        val backup = db.backupSnapshot()
         backupJson.encodeToString(FluxBackup.serializer(), backup)
     }
 
@@ -164,63 +156,52 @@ class BackupViewModel @Inject constructor(
 
     private suspend fun uploadBackupToDatabase(context: Context, json: String) = withContext(Dispatchers.IO) {
         val backup = backupJson.decodeFromString(FluxBackup.serializer(), json)
+        val reminders = mutableListOf<ScheduleRequest>()
+        val settings = db.withTransaction {
+            backup.workspaces.forEach { ws -> if (!db.workspaceDao.exists(ws.workspaceId)) db.workspaceDao.upsertWorkspace(ws) }
+            backup.notes.forEach { note -> if (!db.notesDao.exists(note.notesId)) db.notesDao.upsertNote(note) }
 
-        backup.workspaces.forEach { ws -> if (!db.workspaceDao.exists(ws.workspaceId)) db.workspaceDao.upsertWorkspace(ws) }
-        backup.notes.forEach { note -> if (!db.notesDao.exists(note.notesId)) db.notesDao.upsertNote(note) }
-
-        backup.todos.forEach { todo ->
-            if (!db.todoDao.exists(todo.id)) {
-                if (todo.recurrence == RecurrenceRule.Weekly) scheduleNextReminder(context, todo.toScheduleRequest())
-                db.todoDao.upsertList(todo)
+            backup.todos.forEach { todo ->
+                if (!db.todoDao.exists(todo.id)) {
+                    if (todo.recurrence is RecurrenceRule.Weekly) reminders += todo.toScheduleRequest()
+                    db.todoDao.upsertList(todo)
+                }
             }
-        }
-        backup.todoInstances.forEach { instance ->
-            if (!db.todoInstanceDao.exists(instance.todoId, instance.instanceDate)) db.todoInstanceDao.upsertTodoInstance(instance)
-        }
-
-        backup.habits.forEach { habit ->
-            if (!db.habitDao.exists(habit.id)) {
-                scheduleNextReminder(context, habit.toScheduleRequest())
-                db.habitDao.upsertHabit(habit)
+            backup.todoInstances.forEach { instance ->
+                if (!db.todoInstanceDao.exists(instance.todoId, instance.instanceDate)) db.todoInstanceDao.upsertTodoInstance(instance)
             }
-        }
-        backup.habitInstances.forEach { hi -> if (!db.habitInstanceDao.exists(hi.habitId, hi.instanceDate)) db.habitInstanceDao.upsertInstance(hi) }
 
-        backup.journals.forEach { journal -> if (!db.journalDao.exists(journal.journalId)) db.journalDao.upsertEntry(journal) }
-        backup.labels.forEach { label -> if (!db.labelDao.exists(label.labelId)) db.labelDao.upsertLabel(label) }
-
-        backup.events.forEach { event ->
-            if (!db.eventDao.exists(event.id)) {
-                scheduleNextReminder(context, event.toScheduleRequest())
-                db.eventDao.upsertEvent(event)
+            backup.habits.forEach { habit ->
+                if (!db.habitDao.exists(habit.id)) {
+                    reminders += habit.toScheduleRequest()
+                    db.habitDao.upsertHabit(habit)
+                }
             }
+            backup.habitInstances.forEach { hi -> if (!db.habitInstanceDao.exists(hi.habitId, hi.instanceDate)) db.habitInstanceDao.upsertInstance(hi) }
+
+            backup.journals.forEach { journal -> if (!db.journalDao.exists(journal.journalId)) db.journalDao.upsertEntry(journal) }
+            backup.labels.forEach { label -> if (!db.labelDao.exists(label.labelId)) db.labelDao.upsertLabel(label) }
+
+            reminders += db.restoreEventBackup(backup)
+
+            val current = db.settingsDao.loadSetting()
+            val merged = if (backup.settings.storageRootUri != null) {
+                backup.settings
+            } else {
+                backup.settings.copy(storageRootUri = current?.storageRootUri)
+            }
+            db.settingsDao.upsertSettings(merged)
+
+            backup.progressBoardItems.forEach { item -> if (!db.progressBoardDao.exists(item.workspaceId)) db.progressBoardDao.upsertBoardItem(item) }
+            merged
         }
-        backup.eventInstances.forEach { ei -> if (!db.eventInstanceDao.exists(ei.eventId, ei.instanceDate)) db.eventInstanceDao.upsertEventInstance(ei) }
 
-        // --- Settings ---
-        val current = db.settingsDao.loadSetting()
-        val merged = if (backup.settings.storageRootUri != null) {
-            backup.settings
-        } else {
-            backup.settings.copy(storageRootUri = current?.storageRootUri)
-        }
-        db.settingsDao.upsertSettings(merged)
-
-        merged.storageRootUri?.let { tryRestoreUriPermission(context, it) }
-
-        // NOTE: we schedule the WorkManager job based on the imported frequency regardless of
-        // whether a password exists — BackupWorker itself is the guard that skips unsafe runs.
-        // The UI-level check (isAutoBackupUnsafe) is what prompts the user afterward via importCompleted.
-        val frequency = merged.backupFrequency
-        fun mapDaysToFrequency(day: Int): BackupFrequency = when (day) {
-            0 -> BackupFrequency.NEVER
-            1 -> BackupFrequency.DAILY
-            7 -> BackupFrequency.WEEKLY
-            30 -> BackupFrequency.MONTHLY
-            else -> BackupFrequency.NEVER
-        }
-        backupManager.scheduleBackup(mapDaysToFrequency(frequency))
-
-        backup.progressBoardItems.forEach { item -> if (!db.progressBoardDao.exists(item.workspaceId)) db.progressBoardDao.upsertBoardItem(item) }
+        reminders.filter { it.itemType != ReminderType.EVENT }
+            .forEach { scheduleNextReminder(context, it) }
+        ImportedEventReminders.reconcile(context)
+        settings.storageRootUri?.let { tryRestoreUriPermission(context, it) }
+        val frequency = BackupFrequency.entries.firstOrNull { it.days == settings.backupFrequency }
+            ?: BackupFrequency.NEVER
+        backupManager.scheduleBackup(frequency)
     }
 }

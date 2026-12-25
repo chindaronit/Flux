@@ -14,8 +14,8 @@ android {
         applicationId = "com.flux"
         minSdk = 29
         targetSdk = 37
-        versionCode = 22
-        versionName = "3.2.5"
+        versionCode = 23
+        versionName = "3.2.6"
     }
 
     dependenciesInfo {
@@ -86,6 +86,9 @@ kotlin {
 }
 
 dependencies {
+    implementation(libs.icalendar)
+    testImplementation(libs.junit)
+    testImplementation(libs.sqlite.jdbc)
     implementation(libs.androidx.compose.ui.text)
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.glance.appwidget)

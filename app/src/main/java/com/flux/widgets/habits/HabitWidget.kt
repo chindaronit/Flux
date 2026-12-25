@@ -6,6 +6,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
@@ -28,6 +29,11 @@ import androidx.glance.appwidget.lazy.LazyColumn
 import androidx.glance.appwidget.lazy.items
 import androidx.glance.appwidget.provideContent
 import androidx.glance.background
+import androidx.glance.currentState
+import androidx.datastore.preferences.core.Preferences
+import androidx.glance.action.ActionParameters
+import androidx.glance.appwidget.action.ActionCallback
+import androidx.glance.appwidget.action.actionRunCallback
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Column
 import androidx.glance.layout.Row
@@ -50,6 +56,12 @@ import com.flux.widgets.WidgetSize
 import dagger.hilt.android.EntryPointAccessors
 import kotlinx.coroutines.launch
 
+class RefreshAllHabitsWidgetAction : ActionCallback {
+    override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
+        refreshWidget(context, HabitWidget(), glanceId)
+    }
+}
+
 class HabitWidgetReceiver : GlanceAppWidgetReceiver() {
     override val glanceAppWidget: GlanceAppWidget = HabitWidget()
 }
@@ -65,8 +77,9 @@ class HabitWidget : GlanceAppWidget() {
             val size = LocalSize.current
             val scope = rememberCoroutineScope()
 
-            val habitsWithStatus by habitRepo.observeTodayHabitStatuses()
-                .collectAsState(initial = emptyList())
+            val revision = currentState<Preferences>()[HabitWidgetRevisionKey] ?: 0L
+            val statuses = remember(revision) { habitRepo.observeTodayHabitStatuses() }
+            val habitsWithStatus by statuses.collectAsState(initial = emptyList())
 
             key(size) {
                 GlanceTheme {
@@ -74,9 +87,7 @@ class HabitWidget : GlanceAppWidget() {
                         habitsWithStatus = habitsWithStatus,
                         widgetSize = size,
                         onToggleHabit = { item -> scope.launch { habitRepo.toggleHabit(item.habit, item.isCompleted) } },
-                        onUpdateWidget = {
-                            scope.launch { this@HabitWidget.update(context, id) }
-                        },
+                        onUpdateWidget = actionRunCallback<RefreshAllHabitsWidgetAction>(),
                     )
                 }
             }
@@ -90,7 +101,7 @@ private fun HabitWidgetContent(
     habitsWithStatus: List<HabitWithStatus>,
     widgetSize: DpSize,
     onToggleHabit: (HabitWithStatus) -> Unit,
-    onUpdateWidget: () -> Unit,
+    onUpdateWidget: androidx.glance.action.Action,
     modifier: GlanceModifier = GlanceModifier,
 ) {
     Column(
@@ -117,7 +128,7 @@ private fun HabitWidgetContent(
 private fun HabitWidgetHeader(
     completedCount: Int,
     totalCount: Int,
-    onUpdateWidget: () -> Unit
+    onUpdateWidget: androidx.glance.action.Action
 ) {
     val size = LocalSize.current
     TitleBar(
@@ -135,7 +146,7 @@ private fun HabitWidgetHeader(
                         provider = ImageProvider(R.drawable.refresh),
                         contentDescription = null,
                         colorFilter = ColorFilter.tint(GlanceTheme.colors.onSurface),
-                        modifier = GlanceModifier.clickable { onUpdateWidget() },
+                        modifier = GlanceModifier.clickable(onUpdateWidget),
                     )
                 }
             }
