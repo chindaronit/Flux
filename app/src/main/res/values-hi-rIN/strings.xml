@@ -725,4 +725,22 @@
     <string name="event_validation_interval">दोहराव अंतराल कम से कम 1 रखें।</string>
     <string name="event_validation_count">कम से कम 1 बार दर्ज करें।</string>
     <string name="event_validation_until">दोहराव की समाप्ति इवेंट की शुरुआत से पहले नहीं हो सकती।</string>
+    <string name="notes_new_folder">नया फ़ोल्डर</string>
+    <string name="notes_rename_folder">फ़ोल्डर का नाम बदलें</string>
+    <string name="notes_move_folder">फ़ोल्डर स्थानांतरित करें</string>
+    <string name="notes_delete_folder">फ़ोल्डर हटाएं</string>
+    <string name="notes_folder_name">फ़ोल्डर का नाम</string>
+    <string name="notes_choose_folder">फ़ोल्डर चुनें</string>
+    <string name="notes_root">नोट्स का मूल स्थान</string>
+    <string name="notes_delete_folder_description">“%1$s” हटाएं?</string>
+    <string name="notes_delete_folder_warning">अंदर के सभी नोट्स और फ़ोल्डर हटा दिए जाएंगे।</string>
+    <string name="notes_move_contents_up">सामग्री को मूल फ़ोल्डर में ले जाएं</string>
+    <string name="notes_delete_contents">फ़ोल्डर और सामग्री हटाएं</string>
+    <string name="notes_move_selected">चयन स्थानांतरित करें</string>
+    <string name="notes_create_note">नोट बनाएं</string>
+    <string name="notes_import_note">नोट आयात करें</string>
+    <plurals name="notes_folder_count">
+        <item quantity="one">%d नोट</item>
+        <item quantity="other">%d नोट</item>
+    </plurals>
 </resources>

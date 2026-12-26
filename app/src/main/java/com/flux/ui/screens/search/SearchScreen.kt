@@ -1,5 +1,11 @@
 package com.flux.ui.screens.search
 
+import androidx.compose.material3.ListItem
+import androidx.compose.foundation.clickable
+import androidx.compose.material.icons.filled.Folder
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.flux.data.model.NoteFolder
+import com.flux.ui.screens.notes.folderPath
 import com.flux.ui.state.collectScopedStates
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
@@ -45,7 +51,8 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SheetState
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.SheetValue
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.key
@@ -152,7 +159,7 @@ fun SearchScreen(navController: NavController, baseStates: States, viewModels: V
             )
         )
     }
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val sheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden, enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded))
     val selectedWorkspaceIds = baseStates.workspaceState.allWorkspaces
         .filterNot { lockedWorkspace.contains(it.workspaceId) }
         .filter { it.workspaceId in filterState.selectedWorkspaceIds }.map { it.workspaceId }
@@ -186,6 +193,13 @@ fun SearchScreen(navController: NavController, baseStates: States, viewModels: V
     val labelMap = remember(labels) { labels.associateBy { it.labelId } }
     var isToolsSheetVisible by remember { mutableStateOf(false) }
 
+    val folders = key(selectedWorkspaceIds, activeSpace) {
+        if (activeSpace == 1) {
+            remember(selectedWorkspaceIds) { viewModels.notesViewModel.observeFoldersForWorkspaces(selectedWorkspaceIds) }
+                .collectAsStateWithLifecycle(initialValue = emptyList()).value
+        } else emptyList()
+    }
+    val matchingFolders = if (query.isNotBlank()) folders.filter { it.name.contains(query, true) } else emptyList()
     val notes = states.notesState.allNotes
         .filter { selectedWorkspaceIds.contains(it.workspaceId) }
         .filter { note ->
@@ -404,7 +418,21 @@ fun SearchScreen(navController: NavController, baseStates: States, viewModels: V
                             }
 
                             when(selectedSpace.intValue) {
-                                1 -> searchedNotes(navController, notesPreviewMode, radius, notes, labels)
+                                1 -> {
+                                    items(matchingFolders, key = { "folder:" + it.id }) { folder ->
+                                        val path = folderPath(folders, folder.id).joinToString(" / ") { it.name }
+                                        ListItem(
+                                            headlineContent = { Text(path) },
+                                            leadingContent = { Icon(Icons.Default.Folder, null) },
+                                            modifier = Modifier.clickable {
+                                                navController.navigate(NavRoutes.WorkspaceHome.withArgs(folder.workspaceId) + "?spaceId=1")
+                                                navController.currentBackStackEntry?.savedStateHandle?.set("openNoteFolder:${folder.workspaceId}", folder.id)
+                                            }
+                                        )
+                                    }
+                                    if (notes.isEmpty() && matchingFolders.isEmpty()) item { EmptyData() }
+                                    searchedNotes(navController, notesPreviewMode, radius, notes, labels, folders)
+                                }
                                 2 -> searchedTodo(navController, radius, context, expandedTODOIds.value, todoLists, { id->
                                     val todoItem = todoLists.first { it.id == id }
                                     val workspaceId = todoItem.workspaceId
@@ -462,19 +490,32 @@ fun SearchScreen(navController: NavController, baseStates: States, viewModels: V
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
-fun LazyListScope.searchedNotes(navController: NavController, notesPreviewMode: Int, radius: Int, notes: List<NotesModel>, labels: List<LabelModel>){
-    if (notes.isEmpty()) item { EmptyData() }
+fun LazyListScope.searchedNotes(
+    navController: NavController,
+    notesPreviewMode: Int,
+    radius: Int,
+    notes: List<NotesModel>,
+    labels: List<LabelModel>,
+    folders: List<NoteFolder>
+) {
     items(notes, key = { it.notesId }) { note ->
-        NotesPreviewCard(
-            radius = radius,
-            isSelected = false,
-            note = note,
-            notesPreviewMode = notesPreviewMode,
-            labels = labels.filter { note.labels.contains(it.labelId) }.map { it.value },
-            onClick = { navController.navigate(NavRoutes.NoteDetails.withArgs(note.workspaceId, note.notesId)) },
-            onLongPressed = { navController.navigate(NavRoutes.WorkspaceHome.withArgs(note.workspaceId) + "?spaceId=1") },
-            modifier = Modifier.fillMaxWidth()
-        )
+        Column {
+            val path = folderPath(folders, note.folderId).joinToString(" / ") { it.name }
+            if (path.isNotEmpty()) Text(path, style = MaterialTheme.typography.labelSmall)
+            NotesPreviewCard(
+                radius = radius,
+                isSelected = false,
+                note = note,
+                notesPreviewMode = notesPreviewMode,
+                labels = labels.filter { note.labels.contains(it.labelId) }.map { it.value },
+                onClick = { navController.navigate(NavRoutes.NoteDetails.withArgs(note.workspaceId, note.notesId)) },
+                onLongPressed = {
+                    navController.navigate(NavRoutes.WorkspaceHome.withArgs(note.workspaceId) + "?spaceId=1")
+                    navController.currentBackStackEntry?.savedStateHandle?.set("openNoteFolder:${note.workspaceId}", note.folderId)
+                },
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
     }
 }
 

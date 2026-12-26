@@ -1,15 +1,14 @@
 package com.flux.ui.screens.notes
 
 import android.widget.Toast
+import androidx.activity.compose.BackHandler
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.flux.ui.viewModel.NotesViewModel
+import com.flux.data.model.NoteFolder
+import androidx.compose.material.icons.filled.CreateNewFolder
+import androidx.compose.material.icons.automirrored.filled.DriveFileMove
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
-import androidx.compose.animation.shrinkVertically
 import com.flux.ui.common.SpaceFabMenu
 import com.flux.R
 import androidx.compose.foundation.layout.Arrangement
@@ -20,7 +19,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan
@@ -29,18 +27,13 @@ import androidx.compose.foundation.lazy.staggeredgrid.itemsIndexed
 import androidx.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Notes
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.LockOpen
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.outlined.Clear
 import androidx.compose.material.icons.outlined.Create
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.FilterList
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExtendedFloatingActionButton
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FloatingActionButtonMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -48,8 +41,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.SheetValue
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.key
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -79,7 +75,6 @@ import com.flux.ui.events.NotesEvents
 import com.flux.ui.events.SettingEvents
 import com.flux.ui.screens.todo.move
 import com.flux.ui.screens.workspaces.SpacesToolBar
-import com.flux.ui.state.NotesState
 import com.flux.ui.state.Settings
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyStaggeredGridState
@@ -96,7 +91,6 @@ data class FilterState(
 @Composable
 fun NotesScreen(
     navController: NavController,
-    state: NotesState,
     allLabels: List<LabelModel>,
     settings: Settings,
     workspace: WorkspaceModel,
@@ -107,17 +101,45 @@ fun NotesScreen(
     onDeleteWorkspace: () -> Unit,
     onToggleLock: () -> Unit,
     onEvent: (NotesEvents) -> Unit,
-    onSettingChange: (SettingEvents) -> Unit
+    onSettingChange: (SettingEvents) -> Unit,
+    notesViewModel: NotesViewModel
 ){
     var query by remember { mutableStateOf("") }
     val context = LocalContext.current
     val workspaceId = workspace.workspaceId
     val isGridView = settings.data.isGridView
     val radius = settings.data.cornerRadius
-    val isLoading = state.isLoading
+    var currentFolderId by rememberSaveable(workspaceId) {
+        mutableStateOf(navController.currentBackStackEntry?.savedStateHandle?.get<String>("openNoteFolder:$workspaceId"))
+    }
+    val folders by remember(workspaceId) { notesViewModel.observeFolders(workspaceId) }
+        .collectAsStateWithLifecycle(initialValue = null)
+    val folderCounts by remember(workspaceId) { notesViewModel.observeFolderNoteCounts(workspaceId) }
+        .collectAsStateWithLifecycle(initialValue = null)
+    val countsByFolder = remember(folderCounts) { folderCounts?.associate { it.folderId to it.noteCount } }
+    val folderNotes = key(workspaceId, currentFolderId) {
+        remember(workspaceId, currentFolderId) {
+            notesViewModel.observeFolderNotes(workspaceId, currentFolderId)
+        }.collectAsStateWithLifecycle(initialValue = null).value
+    }
+    val isLoading = folders == null || folderNotes == null
+    var createFolder by remember { mutableStateOf(false) }
+    var editingFolder by remember { mutableStateOf<NoteFolder?>(null) }
+    var movingFolder by remember { mutableStateOf<NoteFolder?>(null) }
+    var deletingFolder by remember { mutableStateOf<NoteFolder?>(null) }
+    var movingNotes by remember { mutableStateOf(false) }
+    val folderList = folders.orEmpty()
+    val currentFolder = folderList.find { it.id == currentFolderId }
+    LaunchedEffect(folders, currentFolderId) {
+        if (folders != null && currentFolderId != null && currentFolder == null) currentFolderId = null
+    }
+    BackHandler(enabled = currentFolderId != null) {
+        currentFolderId = currentFolder?.parentId
+    }
     val notesPreviewMode = settings.data.notesPreviewMode
     val columns = if(isGridView) 2 else 1
     val selectedNotes = remember { mutableStateListOf<NotesModel>() }
+    LaunchedEffect(currentFolderId) { selectedNotes.clear() }
     val importSuccess = stringResource(R.string.import_success)
     val importFailed = stringResource(R.string.import_failed)
     var isToolsSheetVisible by remember { mutableStateOf(false) }
@@ -133,7 +155,7 @@ fun NotesScreen(
     val viewLabel = stringResource(R.string.view)
     val pinnedLabel = stringResource(R.string.pinned)
 
-    val allNotes = state.allNotes
+    val allNotes = folderNotes.orEmpty()
         .filter { note->
             note.workspaceId==workspaceId
         }
@@ -203,6 +225,7 @@ fun NotesScreen(
                     title = fileName,
                     description = content,
                     workspaceId = workspaceId,
+                    folderId = currentFolderId,
                     lastEdited = System.currentTimeMillis()
                 )
 
@@ -220,7 +243,10 @@ fun NotesScreen(
     val notesList = remember(allNotes) { allNotes.toMutableStateList() }
     val lazyStaggeredGridState = rememberLazyStaggeredGridState()
 
-    val headerOffset = 1
+    val folderRows = remember(folderList, currentFolderId, query) {
+        folderList.filter { it.parentId == currentFolderId && it.name.contains(query, true) }.chunked(3)
+    }
+    val headerOffset = 1 + folderRows.size
     val reorderState = rememberReorderableLazyStaggeredGridState(lazyStaggeredGridState) { from, to ->
         if (!reorderEnabled) return@rememberReorderableLazyStaggeredGridState
 
@@ -243,7 +269,10 @@ fun NotesScreen(
                 cover            = workspace.cover,
                 icon             = workspace.icon,
                 isLocked = workspace.isLocked,
-                onBackPressed = { navController.popBackStack() },
+                onBackPressed = {
+                    if (currentFolderId != null) currentFolderId = currentFolder?.parentId
+                    else navController.popBackStack()
+                },
                 onAddCover = onAddCover,
                 onRemoveCover = onRemoveCover,
                 onToggleLock = onToggleLock,
@@ -259,19 +288,28 @@ fun NotesScreen(
                 FloatingActionButtonMenuItem(
                     onClick = {
                         isActionButtonExpanded = false
+                        createFolder = true
+                    },
+                    icon = { Icon(Icons.Default.CreateNewFolder, contentDescription = null) },
+                    text = { Text(stringResource(R.string.notes_new_folder)) }
+                )
+                FloatingActionButtonMenuItem(
+                    onClick = {
+                        isActionButtonExpanded = false
                         importLauncher.launch(arrayOf("text/markdown", "text/plain"))
                     },
                     icon = { Icon(Icons.Outlined.Download, contentDescription = null) },
-                    text = { Text(stringResource(R.string.Import)) }
+                    text = { Text(stringResource(R.string.notes_import_note)) }
                 )
                 FloatingActionButtonMenuItem(
                     onClick = {
                         isActionButtonExpanded = false
                         val newId = UUID.randomUUID().toString()
+                        navController.currentBackStackEntry?.savedStateHandle?.set("newNoteFolder:$newId", currentFolderId)
                         navController.navigate(NavRoutes.NoteDetails.withArgs(workspaceId, newId))
                     },
                     icon = { Icon(Icons.Outlined.Create, contentDescription = null) },
-                    text = { Text(stringResource(R.string.create)) }
+                    text = { Text(stringResource(R.string.notes_create_note)) }
                 )
             }
         }
@@ -296,6 +334,7 @@ fun NotesScreen(
                         .nestedScroll(scrollBehavior.nestedScrollConnection)
                 ) {
                     item(span = StaggeredGridItemSpan.FullLine) {
+                        Column {
                         if (selectedNotes.isEmpty()){
                             Row(
                                 Modifier
@@ -340,6 +379,7 @@ fun NotesScreen(
                             }
                         }
                         else{
+                            Column {
                             SelectedToolBarRow(
                                 true,
                                 selectedNotes.size,
@@ -360,9 +400,42 @@ fun NotesScreen(
                                     }
                                 }
                             )
+                            androidx.compose.material3.TextButton(onClick = { movingNotes = true }) {
+                                Icon(Icons.AutoMirrored.Filled.DriveFileMove, null)
+                                Text(stringResource(R.string.notes_move_selected))
+                            }
+                            }
+                        }
+                        NotesFolderBreadcrumbs(folderList, currentFolderId) {
+                            currentFolderId = it
+                            selectedNotes.clear()
+                        }
                         }
                     }
-                    if (allNotes.isEmpty()) item(span = StaggeredGridItemSpan.FullLine) { EmptyData() }
+                    folderRows.forEach { row ->
+                        item(key = "folder-row:${row.first().id}", span = StaggeredGridItemSpan.FullLine) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                row.forEach { folder ->
+                                    Box(Modifier.weight(1f)) {
+                                        NotesFolderCard(
+                                            folder = folder,
+                                            noteCount = countsByFolder?.get(folder.id),
+                                            radius = radius,
+                                            onOpen = { currentFolderId = folder.id; selectedNotes.clear() },
+                                            onRename = { editingFolder = folder },
+                                            onMove = { movingFolder = folder },
+                                            onDelete = { deletingFolder = folder }
+                                        )
+                                    }
+                                }
+                                repeat(3 - row.size) { Box(Modifier.weight(1f)) }
+                            }
+                        }
+                    }
+                    if (allNotes.isEmpty() && folderList.none { it.parentId == currentFolderId && it.name.contains(query, true) }) item(span = StaggeredGridItemSpan.FullLine) { EmptyData() }
 
                     if (reorderEnabled) {
                         // Flat, reorderable list — pin sections are suppressed while reordering
@@ -455,6 +528,37 @@ fun NotesScreen(
         }
     }
 
+    if (createFolder || editingFolder != null) {
+        NotesFolderNameDialog(
+            initialName = editingFolder?.name.orEmpty(),
+            onDismiss = { createFolder = false; editingFolder = null },
+            onConfirm = { name ->
+                notesViewModel.saveFolder(editingFolder?.copy(name = name)
+                    ?: NoteFolder(workspaceId = workspaceId, parentId = currentFolderId, name = name))
+                createFolder = false
+                editingFolder = null
+            }
+        )
+    }
+    movingFolder?.let { folder ->
+        NotesFolderPicker(folderList, excludedFolderId = folder.id, onDismiss = { movingFolder = null }) { destination ->
+            notesViewModel.saveFolder(folder.copy(parentId = destination))
+            movingFolder = null
+        }
+    }
+    if (movingNotes) {
+        NotesFolderPicker(folderList, onDismiss = { movingNotes = false }) { destination ->
+            notesViewModel.moveNotes(workspaceId, selectedNotes.map { it.notesId }, destination)
+            selectedNotes.clear()
+            movingNotes = false
+        }
+    }
+    deletingFolder?.let { folder ->
+        NotesDeleteFolderDialog(folder.name, onDismiss = { deletingFolder = null }) { deleteContents ->
+            notesViewModel.deleteFolder(workspaceId, folder.id, deleteContents)
+            deletingFolder = null
+        }
+    }
     if (isDialogVisible) {
         DeleteAlert(onConfirmation = {
             onEvent(NotesEvents.DeleteNotes(selectedNotes.toList()))
@@ -467,7 +571,7 @@ fun NotesScreen(
         NotesFilterSheet(
             filterState.copy(view = if(isGridView) "grid" else "list"),
             allLabels,
-            rememberModalBottomSheetState(),
+            rememberBottomSheetState(initialValue = SheetValue.Hidden),
             onDismiss = { isToolsSheetVisible = false },
         ) { single, multi ->
             filterState = FilterState(

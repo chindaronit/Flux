@@ -9,7 +9,7 @@ import java.util.UUID
 import kotlinx.serialization.Serializable
 
 @Serializable
-@Entity(indices = [Index(value = ["workspaceId", "order"])])
+@Entity(indices = [Index(value = ["workspaceId", "order"]), Index(value = ["workspaceId", "folderId", "order"])])
 data class NotesModel(
     @PrimaryKey
     val notesId: String = UUID.randomUUID().toString(),
@@ -20,8 +20,21 @@ data class NotesModel(
     val isPinned: Boolean = false,
     val socialLinks: List<SocialModel> = emptyList(),
     val labels: List<String> = emptyList(),
-    val lastEdited: Long = System.currentTimeMillis()
+    val lastEdited: Long = System.currentTimeMillis(),
+    val folderId: String? = null
 )
+
+@Serializable
+@Entity(indices = [Index(value = ["workspaceId", "parentId", "order"])])
+data class NoteFolder(
+    @PrimaryKey val id: String = UUID.randomUUID().toString(),
+    val workspaceId: String,
+    val parentId: String? = null,
+    val name: String,
+    val order: Int = 0
+)
+
+data class FolderNoteCount(val folderId: String, val noteCount: Int)
 
 @Serializable
 data class SocialModel(

@@ -727,4 +727,21 @@
     <string name="event_validation_interval">请输入至少为 1 的重复间隔。</string>
     <string name="event_validation_count">请输入至少 1 次。</string>
     <string name="event_validation_until">重复结束时间不能早于活动开始时间。</string>
+    <string name="notes_new_folder">新建文件夹</string>
+    <string name="notes_rename_folder">重命名文件夹</string>
+    <string name="notes_move_folder">移动文件夹</string>
+    <string name="notes_delete_folder">删除文件夹</string>
+    <string name="notes_folder_name">文件夹名称</string>
+    <string name="notes_choose_folder">选择文件夹</string>
+    <string name="notes_root">笔记根目录</string>
+    <string name="notes_delete_folder_description">删除“%1$s”？</string>
+    <string name="notes_delete_folder_warning">其中的所有笔记和文件夹都将被删除。</string>
+    <string name="notes_move_contents_up">将内容移至上级文件夹</string>
+    <string name="notes_delete_contents">删除文件夹及其内容</string>
+    <string name="notes_move_selected">移动所选内容</string>
+    <string name="notes_create_note">新建笔记</string>
+    <string name="notes_import_note">导入笔记</string>
+    <plurals name="notes_folder_count">
+        <item quantity="other">%d 条笔记</item>
+    </plurals>
 </resources>

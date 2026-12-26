@@ -8,7 +8,8 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.RequiresApi
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.SheetValue
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -138,7 +139,7 @@ fun WorkspaceDetails(
     }
     var isDeleteDialogVisible by remember { mutableStateOf(false) }
     var isPasskeyDialogVisible by remember { mutableStateOf(false) }
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val sheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden, enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded))
     val spacesList = getSpacesList()
     var showBottomSheet by remember { mutableStateOf(false) }
 
@@ -302,13 +303,12 @@ fun SpaceMapper(
     onShowSpaceBottomSheet: () -> Unit,
 ) {
     val scoped = states.collectScopedStates(
-        viewModels, listOf(workspace.workspaceId), setOf(spaceId),
+        viewModels, listOf(workspace.workspaceId), if (spaceId == 1) emptySet() else setOf(spaceId),
         loadLabels = spaceId == 1 || spaceId == 4
     )
     when (spaceId) {
         1 -> NotesScreen(
             navController,
-            scoped.notesState,
             scoped.labelState.allLabels.filter { it.workspaceId == workspace.workspaceId },
             states.settings,
             workspace,
@@ -319,7 +319,8 @@ fun SpaceMapper(
             onDeleteWorkspace,
             onToggleLock,
             viewModels.notesViewModel::onEvent,
-            viewModels.settingsViewModel::onEvent
+            viewModels.settingsViewModel::onEvent,
+            viewModels.notesViewModel
         )
 
         2 -> TodoScreen(

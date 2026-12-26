@@ -29,7 +29,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.SheetValue
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -365,7 +366,7 @@ fun JournalScreen(
         JournalFilterSheet(
             filterState,
             allLabels,
-            rememberModalBottomSheetState(),
+            rememberBottomSheetState(initialValue = SheetValue.Hidden),
             onDismiss = { isToolsSheetVisible = false },
         ) { single, multi, date ->
             filterState = FilterState(

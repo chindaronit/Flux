@@ -722,4 +722,22 @@
     <string name="event_validation_interval">Introduce un intervalo de repetición de al menos 1.</string>
     <string name="event_validation_count">Introduce al menos 1 evento.</string>
     <string name="event_validation_until">El fin de la repetición no puede ser anterior al inicio.</string>
+    <string name="notes_new_folder">Nueva carpeta</string>
+    <string name="notes_rename_folder">Cambiar nombre</string>
+    <string name="notes_move_folder">Mover carpeta</string>
+    <string name="notes_delete_folder">Eliminar carpeta</string>
+    <string name="notes_folder_name">Nombre de carpeta</string>
+    <string name="notes_choose_folder">Elegir carpeta</string>
+    <string name="notes_root">Raíz de notas</string>
+    <string name="notes_delete_folder_description">¿Eliminar «%1$s»?</string>
+    <string name="notes_delete_folder_warning">Se eliminarán todas las notas y carpetas contenidas.</string>
+    <string name="notes_move_contents_up">Mover contenido a la carpeta superior</string>
+    <string name="notes_delete_contents">Eliminar carpeta y contenido</string>
+    <string name="notes_move_selected">Mover selección</string>
+    <string name="notes_create_note">Crear nota</string>
+    <string name="notes_import_note">Importar nota</string>
+    <plurals name="notes_folder_count">
+        <item quantity="one">%d nota</item>
+        <item quantity="other">%d notas</item>
+    </plurals>
 </resources>

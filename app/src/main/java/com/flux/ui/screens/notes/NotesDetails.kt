@@ -1,10 +1,14 @@
 package com.flux.ui.screens.notes
 
+import androidx.compose.material3.TextButton
+import androidx.compose.material.icons.filled.Folder
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import android.app.Activity
 import android.content.Intent
 import android.net.Uri
 import android.webkit.WebView
 import android.widget.Toast
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -25,6 +29,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -48,7 +55,8 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextFieldDefaults
-import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.SheetValue
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -154,7 +162,7 @@ fun NoteDetails(
     )
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val sheetState = rememberModalBottomSheetState()
+    val sheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden)
     val hasContent = remember(note.notesId) { note.title.isNotBlank() || note.description.isNotBlank() }
     val recorder = AudioRecorder(context)
     val pagerState = rememberPagerState(
@@ -186,6 +194,10 @@ fun NoteDetails(
             addAll(note.labels)
         }
     }
+    val folderList by remember(workspaceId) { notesViewModel.observeFolders(workspaceId) }
+        .collectAsStateWithLifecycle(initialValue = emptyList())
+    var selectedFolderId by rememberSaveable(note.notesId) { mutableStateOf(note.folderId) }
+    var showFolderPicker by remember { mutableStateOf(false) }
     val currentWorkspace = workspaces.find { it.workspaceId == workspaceId }
     val isReadView by remember { derivedStateOf { pagerState.currentPage == 1 } }
     var readWebView by remember { mutableStateOf<WebView?>(null) }
@@ -287,12 +299,14 @@ fun NoteDetails(
             newDescription == currentNote.description &&
             isPinned == currentNote.isPinned &&
             noteLabelIds.toList() == currentNote.labels &&
-            socialLinks.toList() == currentNote.socialLinks
+            socialLinks.toList() == currentNote.socialLinks &&
+            selectedFolderId == currentNote.folderId
         ) return
 
         onNotesEvents(
             NotesEvents.UpsertNote(
                 currentNote.copy(
+                    folderId = selectedFolderId,
                     title = newTitle,
                     description = newDescription,
                     isPinned = isPinned,
@@ -303,6 +317,8 @@ fun NoteDetails(
             )
         )
     }
+
+    BackHandler { onSaveNote(); navController.popBackStack() }
 
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
@@ -322,11 +338,12 @@ fun NoteDetails(
         modifier = Modifier.imePadding(),
         containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
         topBar = {
+            Column {
             NoteDetailsTopBar(
                 isPinned = isPinned,
                 isReadView = isReadView,
                 isSearching= isSearching,
-                onBackPressed = { navController.popBackStack() },
+                onBackPressed = { onSaveNote(); navController.popBackStack() },
                 onOutlineClicked = {
                     onNotesEvents(NotesEvents.CalculateOutline(contentState.text.toString()))
                     showOutlineSheet=true },
@@ -354,6 +371,22 @@ fun NoteDetails(
                 onConvertNote = { showConvertDialog = true },
                 onCopyNote = { showDataCopyDialog = true }
             )
+            TextButton(
+                onClick = { showFolderPicker = true },
+                modifier = Modifier.padding(start = 12.dp, end = 12.dp, bottom = 4.dp)
+                    .background(MaterialTheme.colorScheme.secondaryContainer, RoundedCornerShape(50))
+            ) {
+                Icon(Icons.Default.Folder, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(8.dp))
+                val path = folderPath(folderList, selectedFolderId).joinToString(" / ") { it.name }
+                Text(
+                    path.ifEmpty { stringResource(R.string.notes_root) },
+                    style = MaterialTheme.typography.labelLarge,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            }
         },
         bottomBar = {
             AnimatedVisibility(
@@ -544,6 +577,13 @@ fun NoteDetails(
                     }
                 }
             }
+        }
+    }
+
+    if (showFolderPicker) {
+        NotesFolderPicker(folderList, onDismiss = { showFolderPicker = false }) { destination ->
+            selectedFolderId = destination
+            showFolderPicker = false
         }
     }
 
