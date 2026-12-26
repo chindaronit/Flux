@@ -123,6 +123,7 @@ internal fun NotesFolderCard(
     folder: NoteFolder,
     noteCount: Int?,
     radius: Int,
+    isGrid: Boolean,
     onOpen: () -> Unit,
     onRename: () -> Unit,
     onMove: () -> Unit,
@@ -131,82 +132,123 @@ internal fun NotesFolderCard(
     var menu by remember { mutableStateOf(false) }
     Card(
         onClick = onOpen,
-        modifier = Modifier.widthIn(max = 144.dp).fillMaxWidth().aspectRatio(1f),
+        modifier = if (isGrid) Modifier.widthIn(max = 144.dp).fillMaxWidth().aspectRatio(1f) else Modifier.fillMaxWidth(),
         shape = shapeManager(isBoth = true, radius = radius / 2),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceColorAtElevation(6.dp)),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
         Box(Modifier.fillMaxSize()) {
-        val decorationColor = MaterialTheme.colorScheme.primary
-        Canvas(Modifier.align(Alignment.BottomEnd).size(width = 78.dp, height = 44.dp)) {
-            val width = size.width
-            val height = size.height
-            val backLayer = Path().apply {
-                moveTo(width * 0.35f, height)
-                cubicTo(width * 0.5f, height * 0.16f, width * 0.78f, 0f, width, height * 0.05f)
-                lineTo(width, height)
-                close()
-            }
-            val frontLayer = Path().apply {
-                moveTo(0f, height)
-                cubicTo(width * 0.19f, height * 0.5f, width * 0.35f, height * 0.57f, width * 0.48f, height * 0.65f)
-                cubicTo(width * 0.64f, height * 0.2f, width * 0.83f, height * 0.12f, width, height * 0.11f)
-                lineTo(width, height)
-                close()
-            }
-            drawPath(backLayer, decorationColor.copy(alpha = 0.12f))
-            drawPath(frontLayer, decorationColor.copy(alpha = 0.18f))
-        }
-        Column(Modifier.fillMaxSize().padding(start = 10.dp, top = 4.dp, end = 4.dp, bottom = 8.dp)) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Default.Topic, null, Modifier.size(28.dp), tint = MaterialTheme.colorScheme.primary)
-                Box {
-                    IconButton(onClick = { menu = true }, modifier = Modifier.size(36.dp)) { Icon(Icons.Default.MoreVert, null) }
-                    DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.notes_rename_folder), style = MaterialTheme.typography.bodyMedium) },
-                            leadingIcon = { Icon(Icons.Default.Edit, null, Modifier.size(18.dp)) },
-                            contentPadding = PaddingValues(horizontal = 12.dp),
-                            onClick = { menu = false; onRename() }
-                        )
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.notes_move_folder), style = MaterialTheme.typography.bodyMedium) },
-                            leadingIcon = { Icon(Icons.AutoMirrored.Filled.DriveFileMove, null, Modifier.size(18.dp)) },
-                            contentPadding = PaddingValues(horizontal = 12.dp),
-                            onClick = { menu = false; onMove() }
-                        )
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.notes_delete_folder), style = MaterialTheme.typography.bodyMedium) },
-                            leadingIcon = { Icon(Icons.Default.DeleteOutline, null, Modifier.size(18.dp)) },
-                            contentPadding = PaddingValues(horizontal = 12.dp),
-                            colors = MenuDefaults.itemColors(
-                                textColor = MaterialTheme.colorScheme.error,
-                                leadingIconColor = MaterialTheme.colorScheme.error
-                            ),
-                            onClick = { menu = false; onDelete() }
+            if (isGrid) {
+                val decorationColor = MaterialTheme.colorScheme.primary
+                Canvas(Modifier.align(Alignment.BottomEnd).size(width = 78.dp, height = 44.dp)) {
+                    val width = size.width
+                    val height = size.height
+                    val backLayer = Path().apply {
+                        moveTo(width * 0.35f, height)
+                        cubicTo(width * 0.5f, height * 0.16f, width * 0.78f, 0f, width, height * 0.05f)
+                        lineTo(width, height)
+                        close()
+                    }
+                    val frontLayer = Path().apply {
+                        moveTo(0f, height)
+                        cubicTo(width * 0.19f, height * 0.5f, width * 0.35f, height * 0.57f, width * 0.48f, height * 0.65f)
+                        cubicTo(width * 0.64f, height * 0.2f, width * 0.83f, height * 0.12f, width, height * 0.11f)
+                        lineTo(width, height)
+                        close()
+                    }
+                    drawPath(backLayer, decorationColor.copy(alpha = 0.12f))
+                    drawPath(frontLayer, decorationColor.copy(alpha = 0.18f))
+                }
+                Column(Modifier.fillMaxSize().padding(start = 10.dp, top = 4.dp, end = 4.dp, bottom = 8.dp)) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Default.Topic, null, Modifier.size(28.dp), tint = MaterialTheme.colorScheme.primary)
+                        NotesFolderActions(menu, { menu = it }, onRename, onMove, onDelete)
+                    }
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        folder.name,
+                        modifier = Modifier.padding(end = 10.dp),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        color = MaterialTheme.colorScheme.primary,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    if (noteCount != null) {
+                        Text(
+                            text = pluralStringResource(R.plurals.notes_folder_count, noteCount, noteCount),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(top = 2.dp)
                         )
                     }
                 }
-            }
-            Spacer(Modifier.height(4.dp))
-            Text(
-                folder.name,
-                modifier = Modifier.padding(end = 10.dp),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold,
-                maxLines = 1,
-                color= MaterialTheme.colorScheme.primary,
-                overflow = TextOverflow.Ellipsis
-            )
-            if (noteCount != null) {
-                Text(
-                    text = pluralStringResource(R.plurals.notes_folder_count, noteCount, noteCount),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(top = 2.dp)
-                )
+            } else {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(Icons.Default.FolderOpen, null, Modifier.size(26.dp), tint = MaterialTheme.colorScheme.primary)
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            folder.name,
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.primary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        if (noteCount != null) {
+                            Text(
+                                text = pluralStringResource(R.plurals.notes_folder_count, noteCount, noteCount),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                    NotesFolderActions(menu, { menu = it }, onRename, onMove, onDelete)
+                }
             }
         }
+    }
+}
+
+@Composable
+private fun NotesFolderActions(
+    menuExpanded: Boolean,
+    onMenuExpandedChange: (Boolean) -> Unit,
+    onRename: () -> Unit,
+    onMove: () -> Unit,
+    onDelete: () -> Unit
+) {
+    Box {
+        IconButton(onClick = { onMenuExpandedChange(true) }, modifier = Modifier.size(36.dp)) {
+            Icon(Icons.Default.MoreVert, null)
+        }
+        DropdownMenu(expanded = menuExpanded, onDismissRequest = { onMenuExpandedChange(false) }) {
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.notes_rename_folder), style = MaterialTheme.typography.bodyMedium) },
+                leadingIcon = { Icon(Icons.Default.Edit, null, Modifier.size(18.dp)) },
+                contentPadding = PaddingValues(horizontal = 12.dp),
+                onClick = { onMenuExpandedChange(false); onRename() }
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.notes_move_folder), style = MaterialTheme.typography.bodyMedium) },
+                leadingIcon = { Icon(Icons.AutoMirrored.Filled.DriveFileMove, null, Modifier.size(18.dp)) },
+                contentPadding = PaddingValues(horizontal = 12.dp),
+                onClick = { onMenuExpandedChange(false); onMove() }
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.notes_delete_folder), style = MaterialTheme.typography.bodyMedium) },
+                leadingIcon = { Icon(Icons.Default.DeleteOutline, null, Modifier.size(18.dp)) },
+                contentPadding = PaddingValues(horizontal = 12.dp),
+                colors = MenuDefaults.itemColors(
+                    textColor = MaterialTheme.colorScheme.error,
+                    leadingIconColor = MaterialTheme.colorScheme.error
+                ),
+                onClick = { onMenuExpandedChange(false); onDelete() }
+            )
         }
     }
 }

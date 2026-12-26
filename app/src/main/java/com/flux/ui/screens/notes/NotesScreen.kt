@@ -12,7 +12,6 @@ import androidx.activity.result.contract.ActivityResultContracts
 import com.flux.ui.common.SpaceFabMenu
 import com.flux.R
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -243,10 +242,10 @@ fun NotesScreen(
     val notesList = remember(allNotes) { allNotes.toMutableStateList() }
     val lazyStaggeredGridState = rememberLazyStaggeredGridState()
 
-    val folderRows = remember(folderList, currentFolderId, query) {
-        folderList.filter { it.parentId == currentFolderId && it.name.contains(query, true) }.chunked(3)
+    val foldersToShow = remember(folderList, currentFolderId, query) {
+        folderList.filter { it.parentId == currentFolderId && it.name.contains(query, true) }
     }
-    val headerOffset = 1 + folderRows.size
+    val headerOffset = 1 + foldersToShow.size
     val reorderState = rememberReorderableLazyStaggeredGridState(lazyStaggeredGridState) { from, to ->
         if (!reorderEnabled) return@rememberReorderableLazyStaggeredGridState
 
@@ -412,30 +411,21 @@ fun NotesScreen(
                         }
                         }
                     }
-                    folderRows.forEach { row ->
-                        item(key = "folder-row:${row.first().id}", span = StaggeredGridItemSpan.FullLine) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                row.forEach { folder ->
-                                    Box(Modifier.weight(1f)) {
-                                        NotesFolderCard(
-                                            folder = folder,
-                                            noteCount = countsByFolder?.get(folder.id),
-                                            radius = radius,
-                                            onOpen = { currentFolderId = folder.id; selectedNotes.clear() },
-                                            onRename = { editingFolder = folder },
-                                            onMove = { movingFolder = folder },
-                                            onDelete = { deletingFolder = folder }
-                                        )
-                                    }
-                                }
-                                repeat(3 - row.size) { Box(Modifier.weight(1f)) }
-                            }
+                    foldersToShow.forEach { folder ->
+                        item(key = "folder:${folder.id}") {
+                            NotesFolderCard(
+                                folder = folder,
+                                noteCount = countsByFolder?.get(folder.id),
+                                radius = radius,
+                                isGrid = isGridView,
+                                onOpen = { currentFolderId = folder.id; selectedNotes.clear() },
+                                onRename = { editingFolder = folder },
+                                onMove = { movingFolder = folder },
+                                onDelete = { deletingFolder = folder }
+                            )
                         }
                     }
-                    if (allNotes.isEmpty() && folderList.none { it.parentId == currentFolderId && it.name.contains(query, true) }) item(span = StaggeredGridItemSpan.FullLine) { EmptyData() }
+                    if (allNotes.isEmpty() && foldersToShow.isEmpty()) item(span = StaggeredGridItemSpan.FullLine) { EmptyData() }
 
                     if (reorderEnabled) {
                         // Flat, reorderable list — pin sections are suppressed while reordering
@@ -468,59 +458,50 @@ fun NotesScreen(
                             }
                         }
                     } else {
-                        if(showLabels) {
+                        if (showLabels) {
                             item(span = StaggeredGridItemSpan.FullLine) {
-                                Text(
-                                    text = stringResource(R.string.Pinned),
+                                Text(stringResource(R.string.Pinned))
+                            }
+                        }
+                        itemsIndexed(pinnedNotes, key = { _, note -> note.notesId }) { _, note ->
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                NotesPreviewCard(
+                                    radius = radius,
+                                    isSelected = selectedNotes.contains(note),
+                                    note = note,
+                                    notesPreviewMode = notesPreviewMode,
+                                    labels = allLabels.filter { note.labels.contains(it.labelId) }.map { it.value },
+                                    onClick = { navController.navigate(NavRoutes.NoteDetails.withArgs(workspaceId, note.notesId)) },
+                                    onLongPressed = {
+                                        if (selectedNotes.contains(note)) selectedNotes.remove(note)
+                                        else selectedNotes.add(note)
+                                    },
                                     modifier = Modifier.fillMaxWidth()
                                 )
                             }
                         }
 
-                        items(pinnedNotes, key = { it.notesId }) { note ->
-                            NotesPreviewCard(
-                                radius = radius,
-                                isSelected = selectedNotes.contains(note),
-                                note = note,
-                                notesPreviewMode = notesPreviewMode,
-                                labels = allLabels.filter { note.labels.contains(it.labelId) }.map { it.value },
-                                onClick = { navController.navigate(NavRoutes.NoteDetails.withArgs(workspaceId, note.notesId)) },
-                                onLongPressed = {
-                                    if (selectedNotes.contains(note)) {
-                                        selectedNotes.remove(note)
-                                    } else {
-                                        selectedNotes.add(note)
-                                    }
-                                },
-                                modifier = Modifier.fillMaxWidth()
-                            )
-                        }
-
-                        if(showLabels) {
+                        if (showLabels && unPinnedNotes.isNotEmpty()) {
                             item(span = StaggeredGridItemSpan.FullLine) {
-                                Text(
-                                    text = stringResource(R.string.Others),
+                                Text(stringResource(R.string.Others))
+                            }
+                        }
+                        itemsIndexed(unPinnedNotes, key = { _, note -> note.notesId }) { _, note ->
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                NotesPreviewCard(
+                                    radius = radius,
+                                    isSelected = selectedNotes.contains(note),
+                                    note = note,
+                                    notesPreviewMode = notesPreviewMode,
+                                    labels = allLabels.filter { note.labels.contains(it.labelId) }.map { it.value },
+                                    onClick = { navController.navigate(NavRoutes.NoteDetails.withArgs(workspaceId, note.notesId)) },
+                                    onLongPressed = {
+                                        if (selectedNotes.contains(note)) selectedNotes.remove(note)
+                                        else selectedNotes.add(note)
+                                    },
                                     modifier = Modifier.fillMaxWidth()
                                 )
                             }
-                        }
-                        items(unPinnedNotes, key = { it.notesId }) { note ->
-                            NotesPreviewCard(
-                                radius = radius,
-                                isSelected = selectedNotes.contains(note),
-                                note = note,
-                                notesPreviewMode = notesPreviewMode,
-                                labels = allLabels.filter { note.labels.contains(it.labelId) }.map { it.value },
-                                onClick = { navController.navigate(NavRoutes.NoteDetails.withArgs(workspaceId, note.notesId)) },
-                                onLongPressed = {
-                                    if (selectedNotes.contains(note)) {
-                                        selectedNotes.remove(note)
-                                    } else {
-                                        selectedNotes.add(note)
-                                    }
-                                },
-                                modifier = Modifier.fillMaxWidth()
-                            )
                         }
                     }
                 }

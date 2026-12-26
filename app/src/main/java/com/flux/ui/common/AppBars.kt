@@ -33,6 +33,7 @@ import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.PushPin
 import androidx.compose.material.icons.filled.RemoveRedEye
 import androidx.compose.material.icons.filled.Search
@@ -93,6 +94,7 @@ fun NoteDetailsTopBar(
     isReadView: Boolean,
     onBackPressed: () -> Unit,
     onOutlineClicked: () -> Unit,
+    onFolderClicked: () -> Unit,
     onReadClick: () -> Unit,
     onEditClick: ()->Unit,
     onDelete: () -> Unit,
@@ -143,6 +145,7 @@ fun NoteDetailsTopBar(
         navigationIcon = { IconButton(onClick = onBackPressed) { Icon(Icons.AutoMirrored.Default.ArrowBack, null) } },
         actions = {
             if(!isReadView){ IconButton({onSearchClick()}) { Icon(if(isSearching) Icons.Default.SearchOff else Icons.Default.Search, null) } }
+            IconButton(onClick = onFolderClicked) { Icon(Icons.Default.Folder, stringResource(R.string.notes_choose_folder)) }
             IconButton({onOutlineClicked()}) { Icon(Icons.Default.Summarize, null) }
             DropdownMenuWithDetails(isPinned, onTogglePinned, onAddLabel, onAboutClicked, onShareNote, onSaveNote, onPrintNote, onConvertNote, onCopyNote, onCloneNote, onDelete) }
     )

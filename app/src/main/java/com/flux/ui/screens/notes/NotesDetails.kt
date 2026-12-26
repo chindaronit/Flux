@@ -1,7 +1,5 @@
 package com.flux.ui.screens.notes
 
-import androidx.compose.material3.TextButton
-import androidx.compose.material.icons.filled.Folder
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import android.app.Activity
 import android.content.Intent
@@ -29,9 +27,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.width
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -338,7 +333,6 @@ fun NoteDetails(
         modifier = Modifier.imePadding(),
         containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
         topBar = {
-            Column {
             NoteDetailsTopBar(
                 isPinned = isPinned,
                 isReadView = isReadView,
@@ -347,6 +341,7 @@ fun NoteDetails(
                 onOutlineClicked = {
                     onNotesEvents(NotesEvents.CalculateOutline(contentState.text.toString()))
                     showOutlineSheet=true },
+                onFolderClicked = { showFolderPicker = true },
                 onReadClick = { scope.launch { pagerState.animateScrollToPage(1) } },
                 onEditClick = { scope.launch { pagerState.animateScrollToPage(0) } },
                 onSearchClick = { isSearching= !isSearching },
@@ -371,22 +366,6 @@ fun NoteDetails(
                 onConvertNote = { showConvertDialog = true },
                 onCopyNote = { showDataCopyDialog = true }
             )
-            TextButton(
-                onClick = { showFolderPicker = true },
-                modifier = Modifier.padding(start = 12.dp, end = 12.dp, bottom = 4.dp)
-                    .background(MaterialTheme.colorScheme.secondaryContainer, RoundedCornerShape(50))
-            ) {
-                Icon(Icons.Default.Folder, contentDescription = null, modifier = Modifier.size(18.dp))
-                Spacer(Modifier.width(8.dp))
-                val path = folderPath(folderList, selectedFolderId).joinToString(" / ") { it.name }
-                Text(
-                    path.ifEmpty { stringResource(R.string.notes_root) },
-                    style = MaterialTheme.typography.labelLarge,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-            }
         },
         bottomBar = {
             AnimatedVisibility(
