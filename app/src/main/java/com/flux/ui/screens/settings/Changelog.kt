@@ -741,4 +741,23 @@ val CHANGELOG_DATA = listOf(
             )
         )
     ),
+
+    ChangelogEntry(
+        version = "3.2.7",
+        versionCode = 24,
+        date = "27 Dec, 2026",
+        changes = listOf(
+            feat(
+                "Added notification deep links that open the correct habit, event, or to-do in its workspace.",
+                "Added timed habits with a Pomodoro-style timer.",
+                "Added folders to Notes for organizing notes in a hierarchy."
+            ),
+            fix(
+                "Replaced broad data loading with workspace-scoped database queries."
+            ),
+            chore(
+                "Updated app version to 3.2.7 (24) and upgraded dependencies."
+            )
+        )
+    ),
 )

@@ -403,7 +403,7 @@
     <string name="increment">Incrementar</string>
     <string name="log_time">Registrar tempo</string>
 
-    <string name="current_streak">Atual %1$d</string>
+    <string name="current_streak">Sequência atual: %1$d</string>
 
     <string name="habit_type_simple">Simples</string>
     <string name="habit_type_timed">Temporizado</string>

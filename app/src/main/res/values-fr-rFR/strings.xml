@@ -404,7 +404,7 @@
     <string name="increment">Augmenter</string>
     <string name="log_time">Enregistrer le temps</string>
 
-    <string name="current_streak">Actuel %1$d</string>
+    <string name="current_streak">Série actuelle : %1$d</string>
 
     <string name="habit_type_simple">Simple</string>
     <string name="habit_type_timed">Minuté</string>

@@ -14,8 +14,8 @@ android {
         applicationId = "com.flux"
         minSdk = 29
         targetSdk = 37
-        versionCode = 23
-        versionName = "3.2.6"
+        versionCode = 24
+        versionName = "3.2.7"
     }
 
     dependenciesInfo {

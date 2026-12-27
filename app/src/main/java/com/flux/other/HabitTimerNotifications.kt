@@ -76,6 +76,12 @@ class HabitTimerNotifications @Inject constructor(
         reconcile()
     }
 
+    suspend fun startScheduled(habitId: String): Boolean {
+        val started = repository.start(habitId, SystemClock.elapsedRealtime(), bootCount, scheduled = true)
+        reconcile()
+        return started
+    }
+
     suspend fun addTime(habitId: String, date: Long, millis: Long) {
         repository.addTimerTime(habitId, date, millis, SystemClock.elapsedRealtime(), bootCount)
         reconcile()

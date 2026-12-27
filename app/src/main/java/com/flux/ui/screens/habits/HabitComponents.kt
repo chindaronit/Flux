@@ -631,7 +631,7 @@ fun HabitDetailedInfo(
                 item {
                     HabitInfoComponent(
                         Icons.Default.LocalFireDepartment,
-                        "Current ${streakData.currentStreak}",
+                        stringResource(R.string.current_streak, streakData.currentStreak),
                         "${stringResource(R.string.Best_Streak)} ${streakData.bestStreak}"
                     )
                 }

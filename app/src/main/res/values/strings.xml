@@ -407,7 +407,7 @@
     <string name="increment">Increment</string>
     <string name="log_time">Log time</string>
 
-    <string name="current_streak">Current %1$d</string>
+    <string name="current_streak">Current streak: %1$d</string>
 
     <string name="habit_type_simple">Simple</string>
     <string name="habit_type_timed">Timed</string>

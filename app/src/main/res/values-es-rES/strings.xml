@@ -401,7 +401,7 @@
     <string name="increment">Incrementar</string>
     <string name="log_time">Registrar tiempo</string>
 
-    <string name="current_streak">Actual %1$d</string>
+    <string name="current_streak">Racha actual: %1$d</string>
 
     <string name="habit_type_simple">Simple</string>
     <string name="habit_type_timed">Temporizado</string>

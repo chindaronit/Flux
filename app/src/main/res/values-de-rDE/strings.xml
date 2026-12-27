@@ -395,7 +395,7 @@
     <string name="increment">Erhöhen</string>
     <string name="log_time">Zeit protokollieren</string>
 
-    <string name="current_streak">Aktuell %1$d</string>
+    <string name="current_streak">Aktuelle Serie: %1$d</string>
 
     <string name="habit_type_simple">Einfach</string>
     <string name="habit_type_timed">Zeitgesteuert</string>

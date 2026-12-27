@@ -403,7 +403,7 @@
     <string name="increment">Увеличить</string>
     <string name="log_time">Записать время</string>
 
-    <string name="current_streak">Текущий %1$d</string>
+    <string name="current_streak">Текущая серия: %1$d</string>
 
     <string name="habit_type_simple">Простой</string>
     <string name="habit_type_timed">С таймером</string>

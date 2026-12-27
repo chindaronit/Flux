@@ -403,7 +403,7 @@
     <string name="increment">Verhogen</string>
     <string name="log_time">Tijd registreren</string>
 
-    <string name="current_streak">Huidig %1$d</string>
+    <string name="current_streak">Huidige reeks: %1$d</string>
 
     <string name="habit_type_simple">Eenvoudig</string>
     <string name="habit_type_timed">Getimed</string>

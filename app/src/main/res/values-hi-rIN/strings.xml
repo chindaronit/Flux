@@ -18,7 +18,7 @@
     <string name="Cancel">रद्द करें</string>
     <string name="Set">सेट करें</string>
     <string name="Custom">कस्टम</string>
-    <string name="Today">Today</string>
+    <string name="Today">आज</string>
     <string name="New">New</string>
     <string name="Others">अन्य</string>
     <string name="Title">शीर्षक</string>
@@ -403,7 +403,7 @@
     <string name="increment">बढ़ाएँ</string>
     <string name="log_time">समय दर्ज करें</string>
 
-    <string name="current_streak">वर्तमान %1$d</string>
+    <string name="current_streak">वर्तमान क्रम: %1$d</string>
 
     <string name="habit_type_simple">सरल</string>
     <string name="habit_type_timed">समयबद्ध</string>

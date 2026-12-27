@@ -409,7 +409,7 @@
     <string name="increment">增加</string>
     <string name="log_time">记录时间</string>
 
-    <string name="current_streak">当前 %1$d</string>
+    <string name="current_streak">当前连续天数：%1$d</string>
 
     <string name="habit_type_simple">简单</string>
     <string name="habit_type_timed">计时</string>

@@ -6,6 +6,7 @@ import com.flux.data.model.HabitConfig
 import com.flux.data.model.HabitInstanceModel
 import com.flux.data.model.HabitTimerSession
 import com.flux.data.model.isActiveOn
+import com.flux.data.model.isCompleted
 import com.flux.data.model.startDateAsLocalDate
 import com.flux.widgets.habits.HabitWidgetUpdater
 import java.time.Instant
@@ -34,26 +35,34 @@ class HabitTimerRepository @Inject constructor(
         ).also { timer.save(it) }
     }
 
-    suspend fun start(habitId: String, now: Long, bootCount: Int) = db.withTransaction {
-        if (restoreSession(bootCount) != null) return@withTransaction
-        val habit = db.habitDao.getHabitById(habitId) ?: return@withTransaction
-        val config = habit.habitConfig as? HabitConfig.Timed ?: return@withTransaction
-        if (!db.workspaceDao.exists(habit.workspaceId)) return@withTransaction
+    suspend fun start(habitId: String, now: Long, bootCount: Int, scheduled: Boolean = false): Boolean = db.withTransaction {
+        val habit = db.habitDao.getHabitById(habitId) ?: return@withTransaction false
+        val config = habit.habitConfig as? HabitConfig.Timed ?: return@withTransaction false
+        if (!db.workspaceDao.exists(habit.workspaceId)) return@withTransaction false
         val zone = ZoneId.systemDefault()
         val today = LocalDate.now(zone)
         val start = habit.startDateAsLocalDate(zone)
-        if (today < start || !habit.recurrence.isActiveOn(today, start)) return@withTransaction
+        if (today < start || !habit.recurrence.isActiveOn(today, start)) return@withTransaction false
         if (habit.endDateTime != -1L &&
             today > Instant.ofEpochMilli(habit.endDateTime).atZone(zone).toLocalDate()
-        ) return@withTransaction
+        ) return@withTransaction false
         val date = today.toEpochDay()
         val instance = db.habitInstanceDao.getHabitInstance(habitId, date)
+        if (scheduled && instance?.isCompleted(habit) == true) return@withTransaction false
+        val existing = restoreSession(bootCount)
+        if (existing != null) {
+            if (existing.habitId != habitId || existing.instanceDate != date || !scheduled) return@withTransaction false
+            if (existing.startedElapsedMillis == null) {
+                timer.save(existing.copy(startedElapsedMillis = now, revision = existing.revision + 1))
+            }
+            return@withTransaction true
+        }
         val logged = instance?.timeSpent?.coerceAtLeast(0L) ?: 0L
         val goal = config.durationMillis.coerceAtLeast(60_000L)
         val extra = instance?.extraTimerMillis?.coerceAtLeast(0L) ?: 0L
         val budget = (goal + extra.coerceAtMost(Long.MAX_VALUE - goal)).coerceAtMost(MAX_DAILY_TIME)
         val remaining = (budget - logged).coerceAtLeast(0L)
-        if (remaining == 0L) return@withTransaction
+        if (remaining == 0L) return@withTransaction false
         timer.save(HabitTimerSession(
             sessionId = UUID.randomUUID().toString(),
             habitId = habitId,
@@ -63,6 +72,7 @@ class HabitTimerRepository @Inject constructor(
             startedElapsedMillis = now,
             bootCount = bootCount
         ))
+        true
     }
 
     suspend fun update(id: String, revision: Long, action: Action, now: Long, bootCount: Int) {
