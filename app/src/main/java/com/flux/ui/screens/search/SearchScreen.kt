@@ -90,6 +90,7 @@ import com.flux.data.model.TodoModel
 import com.flux.data.model.WorkspaceModel
 import com.flux.data.model.getSpacesList
 import com.flux.data.model.isCounted
+import com.flux.data.model.isTimed
 import com.flux.data.model.isLive
 import com.flux.navigation.Loader
 import com.flux.navigation.NavRoutes
@@ -563,7 +564,9 @@ fun LazyListScope.searchedHabits(
             is24HourFormat = is24HourFormat,
             instances = habitInstances,
             onClick = { date ->
-                if (isDateAllowedForHabit(habit.recurrence, date)) {
+                if (habit.isTimed) {
+                    navController.navigate(NavRoutes.HabitDetails.withArgs(habit.workspaceId, habit.id))
+                } else if (isDateAllowedForHabit(habit.recurrence, date)) {
                     val oldInstance = habitInstances.find { it.instanceDate == date }
                     val count = if(habit.isCounted){
                         if(oldInstance!=null) oldInstance.count+1

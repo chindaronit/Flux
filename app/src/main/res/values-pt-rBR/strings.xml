@@ -743,4 +743,23 @@
         <item quantity="one">%d nota</item>
         <item quantity="other">%d notas</item>
     </plurals>
+    <string name="habit_timer_title">Temporizador de hábitos</string>
+    <string name="habit_timer_daily_goal">Meta diária de tempo</string>
+    <string name="habit_timer_start">Iniciar</string>
+    <string name="habit_timer_pause">Pausar</string>
+    <string name="habit_timer_resume">Retomar</string>
+    <string name="habit_timer_stop">Parar e registrar</string>
+    <string name="habit_timer_paused">Pausado</string>
+    <string name="habit_timer_paused_time">Pausado · %1$s decorridos</string>
+    <string name="habit_timer_remaining">Tempo restante</string>
+    <string name="habit_timer_goal_reached">Meta atingida</string>
+    <string name="habit_timer_target">Meta da sessão · %1$s</string>
+    <string name="habit_timer_progress">Hoje: %1$s registrados · Meta: %2$s</string>
+    <string name="habit_timer_session_date">Sessão iniciada em %1$s</string>
+    <string name="habit_timer_open">Abrir temporizador</string>
+    <string name="habit_timer_open_active">Abrir temporizador ativo</string>
+    <string name="habit_timer_notifications_off">Ative as notificações para ver o temporizador e seus controles fora do Flux.</string>
+    <string name="habit_timer_notification_settings">Ativar notificações</string>
+    <string name="habit_timer_focus">Foco</string>
+    <string name="habit_timer_add_time">Adicionar tempo</string>
 </resources>

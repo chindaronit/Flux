@@ -14,6 +14,8 @@ import com.flux.data.model.EventCompletionEntity
 import com.flux.data.model.LegacyEventCompletionEntity
 import com.flux.data.dao.EventDao
 import com.flux.data.dao.EventInstanceDao
+import com.flux.data.dao.HabitTimerDao
+import com.flux.data.model.HabitTimerSession
 import com.flux.data.dao.HabitInstanceDao
 import com.flux.data.dao.HabitsDao
 import com.flux.data.dao.JournalDao
@@ -49,8 +51,8 @@ import java.util.UUID
 @Database(
     entities = [NoteFolder::class, EventModel::class, LabelModel::class, EventInstanceModel::class, SettingsModel::class, NotesModel::class, HabitModel::class, HabitInstanceModel::class, WorkspaceModel::class, TodoModel::class, JournalModel::class, ProgressBoardModel::class, TodoInstance::class,
         CalendarEventEntity::class, CalendarEventOverrideEntity::class,
-        EventCompletionEntity::class, LegacyEventCompletionEntity::class],
-    version = 17,
+        EventCompletionEntity::class, LegacyEventCompletionEntity::class, HabitTimerSession::class],
+    version = 19,
     exportSchema = false
 )
 @TypeConverters(Converter::class)
@@ -63,6 +65,7 @@ abstract class FluxDatabase : RoomDatabase() {
     abstract val eventInstanceDao: EventInstanceDao
     abstract val habitDao: HabitsDao
     abstract val habitInstanceDao: HabitInstanceDao
+    abstract val habitTimerDao: HabitTimerDao
     abstract val journalDao: JournalDao
     abstract val todoDao: TodoDao
     abstract val labelDao: LabelDao
@@ -708,6 +711,32 @@ val MIGRATION_15_16 = object : Migration(15, 16) {
         db.execSQL("CREATE INDEX IF NOT EXISTS `index_LabelModel_workspaceId` ON `LabelModel` (`workspaceId`)")
         db.execSQL("CREATE INDEX IF NOT EXISTS `index_EventModel_workspaceId` ON `EventModel` (`workspaceId`)")
         db.execSQL("CREATE INDEX IF NOT EXISTS `index_EventInstanceModel_workspaceId_instanceDate` ON `EventInstanceModel` (`workspaceId`, `instanceDate`)")
+    }
+}
+
+val MIGRATION_18_19 = object : Migration(18, 19) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE HabitInstanceModel ADD COLUMN extraTimerMillis INTEGER NOT NULL DEFAULT 0")
+    }
+}
+
+val MIGRATION_17_18 = object : Migration(17, 18) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("""
+            CREATE TABLE HabitTimerSession (
+                sessionId TEXT NOT NULL,
+                habitId TEXT NOT NULL,
+                instanceDate INTEGER NOT NULL,
+                targetMillis INTEGER NOT NULL,
+                accumulatedMillis INTEGER NOT NULL,
+                startedElapsedMillis INTEGER,
+                bootCount INTEGER NOT NULL,
+                revision INTEGER NOT NULL,
+                slot INTEGER NOT NULL PRIMARY KEY,
+                FOREIGN KEY(habitId) REFERENCES HabitModel(id) ON UPDATE NO ACTION ON DELETE CASCADE
+            )
+        """.trimIndent())
+        db.execSQL("CREATE INDEX index_HabitTimerSession_habitId ON HabitTimerSession(habitId)")
     }
 }
 

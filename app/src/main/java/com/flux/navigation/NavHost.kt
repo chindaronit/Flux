@@ -38,7 +38,7 @@ fun AppNavHost(
     val wrongPasskey = stringResource(R.string.Wrong_Passkey)
     val parts = reminderLink?.pathSegments.orEmpty()
     val space = when (parts.getOrNull(0)) {
-        "HABIT" -> 5
+        "HABIT", "HABIT_TIMER" -> 5
         "TODO" -> 2
         "EVENT" -> 3
         else -> null
@@ -52,6 +52,11 @@ fun AppNavHost(
         val id = workspace?.workspaceId ?: return
         navController.navigate(NavRoutes.WorkspaceHome.withArgs(Uri.encode(id)) + "?spaceId=$space") {
             launchSingleTop = true
+        }
+        if (parts.firstOrNull() == "HABIT_TIMER") {
+            navController.navigate(NavRoutes.HabitDetails.withArgs(Uri.encode(id), Uri.encode(parts[2]))) {
+                launchSingleTop = true
+            }
         }
         onReminderConsumed()
     }

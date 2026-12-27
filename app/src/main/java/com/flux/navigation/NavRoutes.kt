@@ -155,7 +155,8 @@ val HabitScreens =
                     states.workspaceState.allWorkspaces,
                     scoped.habitState.allInstances.filter { it.habitId == habitId },
                     viewModel.habitViewModel::onEvent,
-                    viewModel.workspaceViewModel::onEvent
+                    viewModel.workspaceViewModel::onEvent,
+                    viewModel.habitViewModel
                 )
             }
         },

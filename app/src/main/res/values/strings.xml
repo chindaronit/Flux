@@ -742,4 +742,23 @@
         <item quantity="one">%d note</item>
         <item quantity="other">%d notes</item>
     </plurals>
+    <string name="habit_timer_title">Habit timer</string>
+    <string name="habit_timer_daily_goal">Daily time goal</string>
+    <string name="habit_timer_start">Start</string>
+    <string name="habit_timer_pause">Pause</string>
+    <string name="habit_timer_resume">Resume</string>
+    <string name="habit_timer_stop">Stop and log</string>
+    <string name="habit_timer_paused">Paused</string>
+    <string name="habit_timer_paused_time">Paused · %1$s elapsed</string>
+    <string name="habit_timer_remaining">Time remaining</string>
+    <string name="habit_timer_goal_reached">Goal reached</string>
+    <string name="habit_timer_target">Session goal · %1$s</string>
+    <string name="habit_timer_progress">%1$s logged today · %2$s goal</string>
+    <string name="habit_timer_session_date">Session started on %1$s</string>
+    <string name="habit_timer_open">Open timer</string>
+    <string name="habit_timer_open_active">Open active timer</string>
+    <string name="habit_timer_notifications_off">Enable notifications to see the timer and its controls outside Flux.</string>
+    <string name="habit_timer_notification_settings">Enable notifications</string>
+    <string name="habit_timer_focus">Focus</string>
+    <string name="habit_timer_add_time">Add time</string>
 </resources>

@@ -31,6 +31,8 @@
             </intent-filter>
         </activity>
 
+        <receiver android:name=".other.HabitTimerReceiver" android:exported="false" />
+
         <receiver
             android:name=".other.BootReceiver"
             android:enabled="true"

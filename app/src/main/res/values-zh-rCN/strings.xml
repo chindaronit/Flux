@@ -744,4 +744,23 @@
     <plurals name="notes_folder_count">
         <item quantity="other">%d 条笔记</item>
     </plurals>
+    <string name="habit_timer_title">习惯计时器</string>
+    <string name="habit_timer_daily_goal">每日时长目标</string>
+    <string name="habit_timer_start">开始</string>
+    <string name="habit_timer_pause">暂停</string>
+    <string name="habit_timer_resume">继续</string>
+    <string name="habit_timer_stop">停止并记录</string>
+    <string name="habit_timer_paused">已暂停</string>
+    <string name="habit_timer_paused_time">已暂停 · 已用时 %1$s</string>
+    <string name="habit_timer_remaining">剩余时间</string>
+    <string name="habit_timer_goal_reached">已达成目标</string>
+    <string name="habit_timer_target">本次目标 · %1$s</string>
+    <string name="habit_timer_progress">今日已记录 %1$s · 目标 %2$s</string>
+    <string name="habit_timer_session_date">本次计时开始于 %1$s</string>
+    <string name="habit_timer_open">打开计时器</string>
+    <string name="habit_timer_open_active">打开正在使用的计时器</string>
+    <string name="habit_timer_notifications_off">启用通知即可在 Flux 之外查看和控制计时器。</string>
+    <string name="habit_timer_notification_settings">启用通知</string>
+    <string name="habit_timer_focus">专注</string>
+    <string name="habit_timer_add_time">增加时间</string>
 </resources>

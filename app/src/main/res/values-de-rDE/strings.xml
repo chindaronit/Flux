@@ -736,4 +736,23 @@
         <item quantity="one">%d Notiz</item>
         <item quantity="other">%d Notizen</item>
     </plurals>
+    <string name="habit_timer_title">Habit-Timer</string>
+    <string name="habit_timer_daily_goal">Tägliches Zeitziel</string>
+    <string name="habit_timer_start">Starten</string>
+    <string name="habit_timer_pause">Pausieren</string>
+    <string name="habit_timer_resume">Fortsetzen</string>
+    <string name="habit_timer_stop">Stoppen und erfassen</string>
+    <string name="habit_timer_paused">Pausiert</string>
+    <string name="habit_timer_paused_time">Pausiert · %1$s vergangen</string>
+    <string name="habit_timer_remaining">Verbleibende Zeit</string>
+    <string name="habit_timer_goal_reached">Ziel erreicht</string>
+    <string name="habit_timer_target">Sitzungsziel · %1$s</string>
+    <string name="habit_timer_progress">Heute erfasst: %1$s · Ziel: %2$s</string>
+    <string name="habit_timer_session_date">Sitzung gestartet am %1$s</string>
+    <string name="habit_timer_open">Timer öffnen</string>
+    <string name="habit_timer_open_active">Aktiven Timer öffnen</string>
+    <string name="habit_timer_notifications_off">Aktiviere Benachrichtigungen für Timer und Steuerung außerhalb von Flux.</string>
+    <string name="habit_timer_notification_settings">Benachrichtigungen aktivieren</string>
+    <string name="habit_timer_focus">Fokus</string>
+    <string name="habit_timer_add_time">Zeit hinzufügen</string>
 </resources>

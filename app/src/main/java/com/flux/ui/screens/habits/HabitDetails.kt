@@ -17,6 +17,11 @@ import androidx.compose.ui.unit.dp
 import com.flux.R
 import androidx.navigation.NavController
 import com.flux.data.model.HabitConfig
+import com.flux.data.model.isActiveOn
+import com.flux.data.model.startDateAsLocalDate
+import com.flux.ui.viewModel.HabitViewModel
+import java.time.Instant
+import java.time.ZoneId
 import com.flux.data.model.HabitInstanceModel
 import com.flux.data.model.HabitModel
 import com.flux.data.model.WorkspaceModel
@@ -38,7 +43,8 @@ fun HabitDetails(
     workspaces: List<WorkspaceModel>,
     habitInstances: List<HabitInstanceModel>,
     onHabitEvents: (HabitEvents) -> Unit,
-    onWorkspaceEvents: (WorkspaceEvents) -> Unit
+    onWorkspaceEvents: (WorkspaceEvents) -> Unit,
+    habitViewModel: HabitViewModel
 ) {
     val context = LocalContext.current
     var showDeleteDialog by remember { mutableStateOf(false) }
@@ -80,11 +86,20 @@ fun HabitDetails(
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 item { HabitDetailedInfo(radius, habit, habitInstances) }
-                if(habit.habitConfig is HabitConfig.Counted && isAllowedByRecurrence) {
-                    item { CountedHabitStatus(radius, habit, todayInstance, onHabitEvents) }
+                if (habit.habitConfig is HabitConfig.Timed) {
+                    val zone = ZoneId.systemDefault()
+                    val today = LocalDate.ofEpochDay(todayEpoch)
+                    val start = habit.startDateAsLocalDate(zone)
+                    val withinEnd = habit.endDateTime == -1L ||
+                        today <= Instant.ofEpochMilli(habit.endDateTime).atZone(zone).toLocalDate()
+                    item {
+                        TimedHabitCard(habit, todayInstance,
+                            today >= start && withinEnd && habit.recurrence.isActiveOn(today, start),
+                            habitViewModel)
+                    }
                 }
-                if(habit.habitConfig is HabitConfig.Timed) {
-                    item { TimedHabitStatus(radius, habit, todayInstance, onHabitEvents) }
+                if (habit.habitConfig is HabitConfig.Counted && isAllowedByRecurrence) {
+                    item { CountedHabitStatus(radius, habit, todayInstance, onHabitEvents) }
                 }
                 item { HabitCalendarCard(radius, habit, habitInstances, onHabitEvents) }
                 item { WeeklyHabitAnalyticsCard(radius, habit, habitInstances) }

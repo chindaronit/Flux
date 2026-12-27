@@ -48,6 +48,7 @@ class HabitRepositoryImpl @Inject constructor(
                 habit
             }
 
+            if (habitToSave.habitConfig !is HabitConfig.Timed) db.habitTimerDao.deleteForHabit(habit.id)
             dao.upsertHabit(habitToSave)
         }
         widgetUpdater.refreshAll()
@@ -179,7 +180,7 @@ class HabitRepositoryImpl @Inject constructor(
     }
 
     override suspend fun deleteHabit(habit: HabitModel) {
-        withContext(Dispatchers.IO) {
+        db.withTransaction {
             instanceDao.deleteAllInstances(habit.id)
             dao.deleteHabit(habit)
         }
