@@ -45,6 +45,7 @@ import com.flux.data.model.HabitInstanceModel
 import com.flux.data.model.RecurrenceRule
 import com.flux.data.model.WorkspaceModel
 import com.flux.data.model.isCounted
+import com.flux.data.model.isTimed
 import com.flux.data.model.isLive
 import com.flux.navigation.Loader
 import com.flux.navigation.NavRoutes
@@ -218,7 +219,9 @@ fun HabitScreen(
                                 isReordering = reorderEnabled,
                                 dragHandleModifier = iconDragModifier,
                                 onClick = { date ->
-                                    if (isDateAllowedForHabit(habit.recurrence, date)) {
+                                    if (habit.isTimed) {
+                                        navController.navigate(NavRoutes.HabitDetails.withArgs(workspaceId, habit.id))
+                                    } else if (isDateAllowedForHabit(habit.recurrence, date)) {
                                         val oldInstance = habitInstances.find { it.instanceDate == date }
                                         val count = if(habit.isCounted){
                                             if(oldInstance!=null) oldInstance.count+1

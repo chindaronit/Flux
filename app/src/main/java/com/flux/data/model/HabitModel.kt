@@ -1,5 +1,6 @@
 package com.flux.data.model
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
@@ -36,7 +37,8 @@ data class HabitInstanceModel(
     val isRunning: Boolean = false,
 
     // counted
-    val count: Int = 0
+    val count: Int = 0,
+    @ColumnInfo(defaultValue = "0") val extraTimerMillis: Long = 0L
 )
 
 data class HabitDataItem(

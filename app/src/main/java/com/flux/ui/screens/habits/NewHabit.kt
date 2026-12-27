@@ -45,6 +45,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.surfaceColorAtElevation
@@ -135,6 +136,20 @@ fun NewHabit(
     // Cache per-type so toggling back restores original data
     var cachedCountedConfig by remember {
         mutableStateOf(habit.habitConfig as? HabitConfig.Counted ?: HabitConfig.Counted())
+    }
+
+    var cachedTimedConfig by remember {
+        mutableStateOf(habit.habitConfig as? HabitConfig.Timed ?: HabitConfig.Timed(30 * 60_000L))
+    }
+    var showGoalPicker by remember { mutableStateOf(false) }
+
+    if (showGoalPicker) {
+        val config = newHabitConfig as? HabitConfig.Timed
+        if (config != null) {
+            TimerDialog(config.durationMillis, { showGoalPicker = false }) {
+                newHabitConfig = config.copy(durationMillis = it.coerceAtLeast(60_000L))
+            }
+        }
     }
 
     fun saveHabitIfPossible(): Boolean {
@@ -260,16 +275,25 @@ fun NewHabit(
                             ) { newHabitConfig = it }
                         }
 
-                        else -> {
-//
-//                            TimedConfigItems(
-//                                newHabitTime,
-//                                newHabitConfig as HabitConfig.Timed,
-//                                settings.data.is24HourFormat
-//                            ) { habitTime, newConfig ->
-//                                newHabitTime = habitTime
-//                                newHabitConfig = newConfig
-//                            }
+                        is HabitConfig.Timed -> {
+                            val config = newHabitConfig as HabitConfig.Timed
+                            SimpleConfigItems(newHabitTime, settings.data.is24HourFormat) { time, _ ->
+                                newHabitTime = time
+                            }
+                            Row(
+                                modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(Icons.Default.TrackChanges, null)
+                                    Text(stringResource(R.string.habit_timer_daily_goal))
+                                }
+                                TextButton({ showGoalPicker = true }) {
+                                    Text(formatDuration(config.durationMillis))
+                                }
+                            }
                         }
                     }
                 }
@@ -415,12 +439,14 @@ fun NewHabit(
                     // Persist the current config before switching away
                     when (val current = newHabitConfig) {
                         is HabitConfig.Counted -> cachedCountedConfig = current
-                        else -> Unit
+                        is HabitConfig.Timed -> cachedTimedConfig = current
+                        HabitConfig.Simple -> Unit
                     }
                     // Restore from cache when switching back to a known type
                     newHabitConfig = when (incoming) {
                         is HabitConfig.Counted -> cachedCountedConfig
-                        else -> incoming
+                        is HabitConfig.Timed -> cachedTimedConfig
+                        HabitConfig.Simple -> incoming
                     }
                 }
             )

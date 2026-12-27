@@ -751,4 +751,23 @@
         <item quantity="many">%d заметок</item>
         <item quantity="other">%d заметки</item>
     </plurals>
+    <string name="habit_timer_title">Таймер привычки</string>
+    <string name="habit_timer_daily_goal">Дневная цель по времени</string>
+    <string name="habit_timer_start">Начать</string>
+    <string name="habit_timer_pause">Приостановить</string>
+    <string name="habit_timer_resume">Продолжить</string>
+    <string name="habit_timer_stop">Остановить и записать</string>
+    <string name="habit_timer_paused">На паузе</string>
+    <string name="habit_timer_paused_time">На паузе · прошло %1$s</string>
+    <string name="habit_timer_remaining">Осталось времени</string>
+    <string name="habit_timer_goal_reached">Цель достигнута</string>
+    <string name="habit_timer_target">Цель сеанса · %1$s</string>
+    <string name="habit_timer_progress">Сегодня записано: %1$s · Цель: %2$s</string>
+    <string name="habit_timer_session_date">Сеанс начат %1$s</string>
+    <string name="habit_timer_open">Открыть таймер</string>
+    <string name="habit_timer_open_active">Открыть активный таймер</string>
+    <string name="habit_timer_notifications_off">Включите уведомления, чтобы видеть таймер и управлять им вне Flux.</string>
+    <string name="habit_timer_notification_settings">Включить уведомления</string>
+    <string name="habit_timer_focus">Фокус</string>
+    <string name="habit_timer_add_time">Добавить время</string>
 </resources>

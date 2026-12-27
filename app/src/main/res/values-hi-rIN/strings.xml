@@ -743,4 +743,23 @@
         <item quantity="one">%d नोट</item>
         <item quantity="other">%d नोट</item>
     </plurals>
+    <string name="habit_timer_title">आदत टाइमर</string>
+    <string name="habit_timer_daily_goal">दैनिक समय लक्ष्य</string>
+    <string name="habit_timer_start">शुरू करें</string>
+    <string name="habit_timer_pause">रोकें</string>
+    <string name="habit_timer_resume">जारी रखें</string>
+    <string name="habit_timer_stop">बंद करें और दर्ज करें</string>
+    <string name="habit_timer_paused">रुका हुआ</string>
+    <string name="habit_timer_paused_time">रुका हुआ · %1$s बीत चुका है</string>
+    <string name="habit_timer_remaining">बाकी समय</string>
+    <string name="habit_timer_goal_reached">लक्ष्य पूरा हुआ</string>
+    <string name="habit_timer_target">सत्र का लक्ष्य · %1$s</string>
+    <string name="habit_timer_progress">आज दर्ज: %1$s · लक्ष्य: %2$s</string>
+    <string name="habit_timer_session_date">सत्र %1$s को शुरू हुआ</string>
+    <string name="habit_timer_open">टाइमर खोलें</string>
+    <string name="habit_timer_open_active">चालू टाइमर खोलें</string>
+    <string name="habit_timer_notifications_off">Flux के बाहर टाइमर और उसके नियंत्रण देखने के लिए सूचनाएँ चालू करें।</string>
+    <string name="habit_timer_notification_settings">सूचनाएँ चालू करें</string>
+    <string name="habit_timer_focus">ध्यान</string>
+    <string name="habit_timer_add_time">समय जोड़ें</string>
 </resources>

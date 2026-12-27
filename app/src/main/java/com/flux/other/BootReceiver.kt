@@ -37,6 +37,8 @@ class BootReceiver : BroadcastReceiver() {
 
         CoroutineScope(Dispatchers.IO).launch {
             try {
+                EntryPointAccessors.fromApplication(context, ReceiverEntryPoint::class.java)
+                    .habitTimerNotifications().refresh()
                 val reminders = getStoredReminders(context)
 
                 reminders.forEach { request ->
@@ -74,6 +76,7 @@ class BootReceiver : BroadcastReceiver() {
 @EntryPoint
 @InstallIn(SingletonComponent::class)
 interface ReceiverEntryPoint {
+    fun habitTimerNotifications(): HabitTimerNotifications
     fun habitRepository(): HabitRepository
     fun eventRepository(): EventRepository
     fun todoRepository(): TodoRepository

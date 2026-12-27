@@ -744,4 +744,23 @@
         <item quantity="one">%d note</item>
         <item quantity="other">%d notes</item>
     </plurals>
+    <string name="habit_timer_title">Minuteur des habitudes</string>
+    <string name="habit_timer_daily_goal">Objectif quotidien de durée</string>
+    <string name="habit_timer_start">Démarrer</string>
+    <string name="habit_timer_pause">Mettre en pause</string>
+    <string name="habit_timer_resume">Reprendre</string>
+    <string name="habit_timer_stop">Arrêter et enregistrer</string>
+    <string name="habit_timer_paused">En pause</string>
+    <string name="habit_timer_paused_time">En pause · %1$s écoulé</string>
+    <string name="habit_timer_remaining">Temps restant</string>
+    <string name="habit_timer_goal_reached">Objectif atteint</string>
+    <string name="habit_timer_target">Objectif de la session · %1$s</string>
+    <string name="habit_timer_progress">%1$s aujourd’hui · Objectif : %2$s</string>
+    <string name="habit_timer_session_date">Session démarrée le %1$s</string>
+    <string name="habit_timer_open">Ouvrir le minuteur</string>
+    <string name="habit_timer_open_active">Ouvrir le minuteur actif</string>
+    <string name="habit_timer_notifications_off">Activez les notifications pour voir et contrôler le minuteur en dehors de Flux.</string>
+    <string name="habit_timer_notification_settings">Activer les notifications</string>
+    <string name="habit_timer_focus">Concentration</string>
+    <string name="habit_timer_add_time">Ajouter du temps</string>
 </resources>

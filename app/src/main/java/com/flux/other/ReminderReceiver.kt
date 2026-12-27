@@ -80,7 +80,19 @@ class ReminderReceiver : BroadcastReceiver() {
         // An alarm registered by an older build can still fire after the upgrade.
         if (request.itemType == ReminderType.EVENT && intent.action != ACTION_DELIVER_SNOOZE) return
 
-        NotificationDispatcher.notify(context, request)
+        if (request.itemType == ReminderType.HABIT && request.habitConfig is HabitConfig.Timed) {
+            val pending = goAsync()
+            CoroutineScope(Dispatchers.IO).launch {
+                try {
+                    EntryPointAccessors.fromApplication(context, ReceiverEntryPoint::class.java)
+                        .habitTimerNotifications().start(request.itemId)
+                } finally {
+                    pending.finish()
+                }
+            }
+        } else {
+            NotificationDispatcher.notify(context, request)
+        }
 
         if (intent.action != ACTION_DELIVER_SNOOZE && request.recurrence !is RecurrenceRule.Once) {
             scheduleNextReminder(context, request)
@@ -200,8 +212,9 @@ object NotificationDispatcher {
                 .appendPath(request.itemId).build()
             flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
         }
+        val timed = isHabit && request.habitConfig is HabitConfig.Timed
         val contentPendingIntent = PendingIntent.getActivity(
-            context, 0, contentIntent,
+            context, 0, if (timed) habitDetailsIntent(context, request.workspaceId, request.itemId) else contentIntent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
         val builder = NotificationCompat.Builder(context, CHANNEL_ID)
@@ -216,9 +229,8 @@ object NotificationDispatcher {
             )
             .setPriority(NotificationCompat.PRIORITY_HIGH)
 
-        // persistent notification
-        builder.setOngoing(true).setAutoCancel(false)
-        if (request.itemType != ReminderType.TODO) {
+        builder.setOngoing(!timed).setAutoCancel(timed)
+        if (!timed && request.itemType != ReminderType.TODO) {
             builder.addAction(
                 R.drawable.check_list,
                 "Done",

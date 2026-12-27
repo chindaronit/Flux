@@ -2,8 +2,7 @@ package com.flux.data.dao
 
 import androidx.room.Dao
 import androidx.room.Delete
-import androidx.room.Insert
-import androidx.room.OnConflictStrategy
+import androidx.room.Upsert
 import androidx.room.Query
 import com.flux.data.model.HabitModel
 import kotlinx.coroutines.flow.Flow
@@ -16,7 +15,7 @@ interface HabitsDao {
     @Query("SELECT * FROM HabitModel WHERE id = :habitId")
     suspend fun getHabitById(habitId: String): HabitModel?
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    @Upsert
     suspend fun upsertHabit(habit: HabitModel)
 
     @Query("UPDATE HabitModel SET `order` = :order WHERE id = :id")

@@ -10,6 +10,12 @@ import com.flux.data.model.HabitInstanceModel
 import com.flux.data.model.HabitModel
 import com.flux.data.model.toScheduleRequest
 import com.flux.data.repository.HabitRepository
+import com.flux.data.repository.HabitTimerRepository
+import com.flux.data.model.HabitTimerSession
+import com.flux.other.HabitTimerNotifications
+import com.flux.other.habitDetailsIntent
+import android.content.Intent
+import dagger.hilt.android.qualifiers.ApplicationContext
 import com.flux.other.cancelReminder
 import com.flux.other.scheduleNextReminder
 import com.flux.ui.events.HabitEvents
@@ -28,7 +34,41 @@ import javax.inject.Inject
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
-class HabitViewModel @Inject constructor(private val repository: HabitRepository) : ViewModel() {
+class HabitViewModel @Inject constructor(
+    private val repository: HabitRepository,
+    private val timerRepository: HabitTimerRepository,
+    private val timer: HabitTimerNotifications,
+    @ApplicationContext private val context: Context
+) : ViewModel() {
+    val timerSession = timer.session
+
+    fun startTimer(habitId: String) {
+        viewModelScope.launch { timer.start(habitId) }
+    }
+
+    fun updateTimer(session: HabitTimerSession, action: HabitTimerRepository.Action) {
+        viewModelScope.launch { timer.update(session.sessionId, session.revision, action) }
+    }
+
+    fun addTimerTime(habitId: String, date: Long, millis: Long) {
+        viewModelScope.launch { timer.addTime(habitId, date, millis) }
+    }
+
+    fun logHabitTime(habitId: String, date: Long, millis: Long) {
+        viewModelScope.launch { timerRepository.logManually(habitId, date, millis) }
+    }
+
+    fun openActiveTimer(session: HabitTimerSession) {
+        viewModelScope.launch {
+            val habit = timerRepository.observeHabit(session.habitId).first() ?: return@launch
+            context.startActivity(habitDetailsIntent(context, habit.workspaceId, habit.id)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        }
+    }
+
+    fun timerNotificationsEnabled() = timer.notificationsEnabled()
+    fun refreshTimerNotification() = timer.refresh()
+
     private val _state: MutableStateFlow<HabitState> = MutableStateFlow(HabitState())
     val state: StateFlow<HabitState> = _state.asStateFlow()
     private val mutex = Mutex()
@@ -51,6 +91,9 @@ class HabitViewModel @Inject constructor(private val repository: HabitRepository
             is HabitEvents.DeleteHabit -> deleteHabit(event.habit, event.context)
             is HabitEvents.UpsertHabit -> upsertHabit(event.context, event.habit)
             is HabitEvents.UpdateInstance -> updateInstance(event.habitInstance, event.config)
+            is HabitEvents.ToggleTimedDate -> viewModelScope.launch(Dispatchers.IO) {
+                timerRepository.toggleDate(event.habitId, event.date)
+            }
             is HabitEvents.DeleteAllWorkspaceHabits -> deleteWorkspaceHabits(event.workspaceId, event.context)
             is HabitEvents.UpdateOrder -> updateOrder(event.habitIds)
         }
@@ -70,6 +113,7 @@ class HabitViewModel @Inject constructor(private val repository: HabitRepository
     }
 
     private fun updateInstance(instance: HabitInstanceModel, config: HabitConfig) {
+        if (config is HabitConfig.Timed) return
         viewModelScope.launch(Dispatchers.IO) {
             if (config is HabitConfig.Simple && repository.getHabitInstance(instance.habitId, instance.instanceDate) != null) {
                 repository.deleteInstance(instance)
