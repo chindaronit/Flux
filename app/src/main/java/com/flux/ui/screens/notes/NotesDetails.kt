@@ -1,10 +1,12 @@
 package com.flux.ui.screens.notes
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import android.app.Activity
 import android.content.Intent
 import android.net.Uri
 import android.webkit.WebView
 import android.widget.Toast
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -48,7 +50,8 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextFieldDefaults
-import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.SheetValue
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -154,7 +157,7 @@ fun NoteDetails(
     )
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val sheetState = rememberModalBottomSheetState()
+    val sheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden)
     val hasContent = remember(note.notesId) { note.title.isNotBlank() || note.description.isNotBlank() }
     val recorder = AudioRecorder(context)
     val pagerState = rememberPagerState(
@@ -186,6 +189,10 @@ fun NoteDetails(
             addAll(note.labels)
         }
     }
+    val folderList by remember(workspaceId) { notesViewModel.observeFolders(workspaceId) }
+        .collectAsStateWithLifecycle(initialValue = emptyList())
+    var selectedFolderId by rememberSaveable(note.notesId) { mutableStateOf(note.folderId) }
+    var showFolderPicker by remember { mutableStateOf(false) }
     val currentWorkspace = workspaces.find { it.workspaceId == workspaceId }
     val isReadView by remember { derivedStateOf { pagerState.currentPage == 1 } }
     var readWebView by remember { mutableStateOf<WebView?>(null) }
@@ -287,12 +294,14 @@ fun NoteDetails(
             newDescription == currentNote.description &&
             isPinned == currentNote.isPinned &&
             noteLabelIds.toList() == currentNote.labels &&
-            socialLinks.toList() == currentNote.socialLinks
+            socialLinks.toList() == currentNote.socialLinks &&
+            selectedFolderId == currentNote.folderId
         ) return
 
         onNotesEvents(
             NotesEvents.UpsertNote(
                 currentNote.copy(
+                    folderId = selectedFolderId,
                     title = newTitle,
                     description = newDescription,
                     isPinned = isPinned,
@@ -303,6 +312,8 @@ fun NoteDetails(
             )
         )
     }
+
+    BackHandler { onSaveNote(); navController.popBackStack() }
 
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
@@ -326,10 +337,11 @@ fun NoteDetails(
                 isPinned = isPinned,
                 isReadView = isReadView,
                 isSearching= isSearching,
-                onBackPressed = { navController.popBackStack() },
+                onBackPressed = { onSaveNote(); navController.popBackStack() },
                 onOutlineClicked = {
                     onNotesEvents(NotesEvents.CalculateOutline(contentState.text.toString()))
                     showOutlineSheet=true },
+                onFolderClicked = { showFolderPicker = true },
                 onReadClick = { scope.launch { pagerState.animateScrollToPage(1) } },
                 onEditClick = { scope.launch { pagerState.animateScrollToPage(0) } },
                 onSearchClick = { isSearching= !isSearching },
@@ -544,6 +556,13 @@ fun NoteDetails(
                     }
                 }
             }
+        }
+    }
+
+    if (showFolderPicker) {
+        NotesFolderPicker(folderList, onDismiss = { showFolderPicker = false }) { destination ->
+            selectedFolderId = destination
+            showFolderPicker = false
         }
     }
 

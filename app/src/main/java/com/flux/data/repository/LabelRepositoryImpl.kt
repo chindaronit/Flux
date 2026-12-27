@@ -22,7 +22,6 @@ class LabelRepositoryImpl @Inject constructor (
         return withContext(Dispatchers.IO) { dao.deleteAllWorkspaceLabels(workspaceId) }
     }
 
-    override fun loadAllLabels(): Flow<List<LabelModel>> {
-        return dao.loadAllLabels()
-    }
+    override fun observeScoped(workspaceIds: List<String>, itemId: String?): Flow<List<LabelModel>> =
+        dao.observeScoped(workspaceIds, itemId)
 }

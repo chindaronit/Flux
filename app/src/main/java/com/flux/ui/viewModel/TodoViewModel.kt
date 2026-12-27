@@ -1,5 +1,7 @@
 package com.flux.ui.viewModel
 
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.Flow
 import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -18,7 +20,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 import java.time.LocalDate
@@ -32,29 +34,20 @@ class TodoViewModel @Inject constructor(
     private val _state: MutableStateFlow<TodoState> = MutableStateFlow(TodoState())
     val state: StateFlow<TodoState> = _state.asStateFlow()
 
+    fun observeScoped(workspaceIds: List<String>, itemId: String? = null, from: Long = Long.MIN_VALUE, until: Long = Long.MAX_VALUE, loadInstances: Boolean = false): Flow<TodoState> {
+        val instanceFlow = if (loadInstances) repository.observeScopedInstances(workspaceIds, itemId, from, until)
+            else flowOf(emptyList())
+        return combine(state, repository.observeScoped(workspaceIds, itemId), instanceFlow) { current, rows, instances ->
+            current.copy(isLoading = false, allLists = rows, allInstances = instances)
+        }
+    }
+
     fun onEvent(event: TodoEvents) {
         viewModelScope.launch { reduce(event = event) }
     }
 
     private fun updateState(reducer: (TodoState) -> TodoState) {
         _state.value = reducer(_state.value)
-    }
-
-    init {
-        viewModelScope.launch {
-            combine(
-                repository.loadTodoData(),
-                repository.loadAllTodoInstance()
-            ) { lists, instances ->
-                updateState {
-                    it.copy(
-                        isLoading = false,
-                        allLists = lists,
-                        allInstances = instances
-                    )
-                }
-            }.collect()
-        }
     }
 
     private fun reduce(event: TodoEvents) {
@@ -73,18 +66,17 @@ class TodoViewModel @Inject constructor(
     }
 
     private fun createInstance(listId: String, workspaceId: String) {
-        val todayEpoch = LocalDate.now().toEpochDay()
-        val items = _state.value.allLists.find { it.id == listId }!!.items.map { it.copy(isChecked = false) }
-
-        val instance = TodoInstance(
-            todoId = listId,
-            workspaceId = workspaceId,
-            instanceDate = todayEpoch,
-            items = items
-        )
         viewModelScope.launch(Dispatchers.IO) {
-            if (!repository.existInstance(listId, todayEpoch)) {
-                repository.upsertInstance(instance)
+            val today = LocalDate.now().toEpochDay()
+            val list = repository.observeScoped(listOf(workspaceId), listId).first().singleOrNull()
+                ?: return@launch
+            if (!repository.existInstance(listId, today)) {
+                repository.upsertInstance(TodoInstance(
+                    todoId = listId,
+                    workspaceId = workspaceId,
+                    instanceDate = today,
+                    items = list.items.map { it.copy(isChecked = false) }
+                ))
             }
         }
     }
@@ -94,10 +86,12 @@ class TodoViewModel @Inject constructor(
     }
 
     private fun deleteWorkspaceLists(context: Context, workspaceId: String) {
-        _state.value.allLists.forEach {data->
-            if(data.recurrence is RecurrenceRule.Weekly) cancelReminder(context,data.toScheduleRequest())
+        viewModelScope.launch(Dispatchers.IO) {
+            repository.observeScoped(listOf(workspaceId), null).first().forEach { list ->
+                if (list.recurrence is RecurrenceRule.Weekly) cancelReminder(context, list.toScheduleRequest())
+            }
+            repository.deleteAllWorkspaceLists(workspaceId)
         }
-        viewModelScope.launch(Dispatchers.IO) { repository.deleteAllWorkspaceLists(workspaceId) }
     }
 
     private fun deleteList(context: Context, data: TodoModel) {

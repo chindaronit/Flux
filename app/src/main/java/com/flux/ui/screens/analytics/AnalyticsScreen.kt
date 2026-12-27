@@ -1,5 +1,8 @@
 package com.flux.ui.screens.analytics
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.flux.ui.viewModel.ViewModels
+import com.flux.ui.state.collectScopedStates
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -85,6 +88,7 @@ fun AnalyticScreen(
     states: States,
     workspace: WorkspaceModel,
     selectedSpaces: List<Int>,
+    viewModels: ViewModels,
     onShowSpaceBottomSheet: () -> Unit,
     onSpaceChange: (Int) -> Unit,
     onAddCover: () -> Unit,
@@ -93,12 +97,30 @@ fun AnalyticScreen(
     onToggleLock: () -> Unit
 ){
     val workspaceId = workspace.workspaceId
-    val totalNotes = states.notesState.allNotes.filter { it.workspaceId == workspaceId }.size
+    val today = LocalDate.now()
+    val weekStart = today.with(DayOfWeek.MONDAY)
+    val yearStart = today.withDayOfYear(1)
+    val zone = ZoneId.systemDefault()
+    val scoped = states.collectScopedStates(
+        viewModels, listOf(workspaceId), selectedSpaces.toSet().intersect(setOf(3, 4, 5)),
+        instanceFrom = minOf(weekStart, yearStart).toEpochDay(),
+        instanceUntil = today.plusDays(1).toEpochDay(),
+        journalFrom = minOf(weekStart, yearStart).atStartOfDay(zone).toInstant().toEpochMilli(),
+        legacyWeekStart = weekStart.toEpochDay()
+    )
+    val totalNotes = if (1 in selectedSpaces) {
+        remember(workspaceId, viewModels.notesViewModel) { viewModels.notesViewModel.observeCount(workspaceId) }
+            .collectAsStateWithLifecycle(initialValue = null).value
+    } else null
+    val loading = (1 in selectedSpaces && totalNotes == null) ||
+        (3 in selectedSpaces && scoped.eventState.isAllEventsLoading) ||
+        (4 in selectedSpaces && scoped.journalState.isLoading) ||
+        (5 in selectedSpaces && scoped.habitState.isLoading)
     val radius = states.settings.data.cornerRadius
-    val journalEntries = states.journalState.data.filter { it.workspaceId == workspaceId }
-    val allHabits = states.habitState.allHabits.filter { it.workspaceId == workspaceId }
-    val allHabitInstances = states.habitState.allInstances.filter { it.workspaceId == workspaceId }
-    val totalHabits = states.habitState.allHabits.filter { it.workspaceId == workspaceId }.size
+    val journalEntries = scoped.journalState.data.filter { it.workspaceId == workspaceId }
+    val allHabits = scoped.habitState.allHabits.filter { it.workspaceId == workspaceId }
+    val allHabitInstances = scoped.habitState.allInstances.filter { it.workspaceId == workspaceId }
+    val totalHabits = scoped.habitState.allHabits.filter { it.workspaceId == workspaceId }.size
     var showSpacesMenu by remember { mutableStateOf(false) }
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
 
@@ -123,6 +145,7 @@ fun AnalyticScreen(
     ) { innerPadding ->
         when {
             selectedSpaces.isEmpty() -> EmptyAnalytics()
+            loading -> Loader(Modifier.fillMaxSize().padding(innerPadding))
             else -> {
                 LazyColumn(
                     Modifier
@@ -161,7 +184,7 @@ fun AnalyticScreen(
                     }
                     if (selectedSpaces.contains(3)) {
                         item {
-                            val eventState = states.eventState
+                            val eventState = scoped.eventState
                             val weeklyStats by produceState<WeeklyEventStats?>(
                                 initialValue = null,
                                 workspaceId,

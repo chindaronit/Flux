@@ -1,6 +1,7 @@
 package com.flux.data.model
 
 import androidx.room.Entity
+import androidx.room.Index
 import androidx.room.PrimaryKey
 import java.util.UUID
 import kotlinx.serialization.Serializable
@@ -10,7 +11,7 @@ import java.time.ZoneId
 import java.time.temporal.ChronoUnit
 
 @Serializable
-@Entity
+@Entity(indices = [Index(value = ["workspaceId"])])
 data class EventModel(
     @PrimaryKey val id: String = UUID.randomUUID().toString(),
     val title: String = "",
@@ -23,7 +24,7 @@ data class EventModel(
 )
 
 @Serializable
-@Entity(primaryKeys = ["eventId", "instanceDate"])
+@Entity(indices = [Index(value = ["workspaceId", "instanceDate"])], primaryKeys = ["eventId", "instanceDate"])
 data class EventInstanceModel(
     val eventId: String = "",
     val workspaceId: String = "",

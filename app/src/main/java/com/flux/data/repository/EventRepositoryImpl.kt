@@ -1,5 +1,6 @@
 package com.flux.data.repository
 
+import kotlinx.coroutines.flow.first
 import androidx.room.withTransaction
 import com.flux.data.repository.CalendarLegacyBridge
 import com.flux.data.model.ImportedCalendarSeries
@@ -46,11 +47,6 @@ class EventRepositoryImpl @Inject constructor(
         }
     }
 
-    override fun observeCalendarSeries(): Flow<List<ImportedCalendarSeries>> =
-        db.calendarEventDao.observeSeries().map { rows ->
-            rows.map { ImportedCalendarSeries(it.event, it.overrides) }
-        }
-
     override suspend fun saveCalendarDocument(
         workspaceId: String, eventId: String?, document: String
     ): String = db.withTransaction {
@@ -88,9 +84,6 @@ class EventRepositoryImpl @Inject constructor(
         db.calendarEventDao.upsertOverrides(series.overrides.map { it.copy(eventId = id) })
     }
 
-    override fun observeCalendarCompletions(): Flow<List<EventCompletionEntity>> =
-        db.calendarEventDao.observeCompletions()
-
     override suspend fun setCalendarCompletion(eventId: String, occurrenceKey: String, day: Long, done: Boolean) =
         db.withTransaction {
             val event = db.calendarEventDao.find(eventId) ?: return@withTransaction
@@ -101,11 +94,6 @@ class EventRepositoryImpl @Inject constructor(
             }
 
         }
-
-    override fun loadEventData(): Flow<List<EventModel>> = db.eventDao.loadEventData()
-
-    override fun loadEventInstanceData(): Flow<List<EventInstanceModel>> =
-        db.eventInstanceDao.loadEventInstanceData()
 
     override suspend fun deleteEvent(eventId: String) = db.withTransaction {
         db.eventInstanceDao.deleteAllEventInstance(eventId)
@@ -120,7 +108,7 @@ class EventRepositoryImpl @Inject constructor(
             val targets = destinations.distinct().filter { it != source.event.workspaceId }
             require(targets.isNotEmpty())
             val completions = if (move) db.calendarEventDao.completions(eventId) else emptyList()
-            val archived = if (move) db.calendarEventDao.archivedCompletions().filter { it.eventId == eventId } else emptyList()
+            val archived = if (move) db.calendarEventDao.archivedCompletionsForEvent(eventId) else emptyList()
             val ids = targets.map { workspaceId ->
                 require(db.calendarEventDao.findByUid(workspaceId, source.event.uid) == null)
                 val id = UUID.randomUUID().toString()
@@ -139,4 +127,24 @@ class EventRepositoryImpl @Inject constructor(
         db.calendarEventDao.deleteWorkspace(workspaceId)
         db.calendarEventDao.deleteWorkspaceArchive(workspaceId)
     }
+
+    override fun observeScopedSeries(workspaceIds: List<String>, itemId: String?) =
+        db.calendarEventDao.observeScoped(workspaceIds, itemId).map { rows ->
+            rows.map { ImportedCalendarSeries(it.event, it.overrides) }
+        }
+
+    override fun observeScopedCompletions(workspaceIds: List<String>, itemId: String?) =
+        db.calendarEventDao.observeScopedCompletions(workspaceIds, itemId)
+
+    override fun observeLegacyEvents(workspaceIds: List<String>) =
+        db.eventDao.observeLegacyOnly(workspaceIds)
+
+    override fun observeLegacyInstances(workspaceIds: List<String>, from: Long, until: Long) =
+        db.eventInstanceDao.observeLegacyOnly(workspaceIds, from, until)
+
+    override suspend fun loadWorkspaceEvents(workspaceId: String) =
+        db.eventDao.loadWorkspaceEvents(workspaceId)
+
+    override suspend fun loadWorkspaceSeries(workspaceId: String) =
+        observeScopedSeries(listOf(workspaceId), null).first()
 }

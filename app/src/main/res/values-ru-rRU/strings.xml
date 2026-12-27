@@ -403,7 +403,7 @@
     <string name="increment">Увеличить</string>
     <string name="log_time">Записать время</string>
 
-    <string name="current_streak">Текущий %1$d</string>
+    <string name="current_streak">Текущая серия: %1$d</string>
 
     <string name="habit_type_simple">Простой</string>
     <string name="habit_type_timed">С таймером</string>
@@ -731,4 +731,43 @@
     <string name="event_validation_interval">Укажите интервал повтора не менее 1.</string>
     <string name="event_validation_count">Укажите хотя бы 1 повторение.</string>
     <string name="event_validation_until">Окончание повтора не может быть раньше начала.</string>
+    <string name="notes_new_folder">Новая папка</string>
+    <string name="notes_rename_folder">Переименовать папку</string>
+    <string name="notes_move_folder">Переместить папку</string>
+    <string name="notes_delete_folder">Удалить папку</string>
+    <string name="notes_folder_name">Название папки</string>
+    <string name="notes_choose_folder">Выберите папку</string>
+    <string name="notes_root">Корень заметок</string>
+    <string name="notes_delete_folder_description">Удалить «%1$s»?</string>
+    <string name="notes_delete_folder_warning">Все заметки и папки внутри будут удалены.</string>
+    <string name="notes_move_contents_up">Переместить содержимое в родительскую папку</string>
+    <string name="notes_delete_contents">Удалить папку и содержимое</string>
+    <string name="notes_move_selected">Переместить выбранное</string>
+    <string name="notes_create_note">Создать заметку</string>
+    <string name="notes_import_note">Импортировать заметку</string>
+    <plurals name="notes_folder_count">
+        <item quantity="one">%d заметка</item>
+        <item quantity="few">%d заметки</item>
+        <item quantity="many">%d заметок</item>
+        <item quantity="other">%d заметки</item>
+    </plurals>
+    <string name="habit_timer_title">Таймер привычки</string>
+    <string name="habit_timer_daily_goal">Дневная цель по времени</string>
+    <string name="habit_timer_start">Начать</string>
+    <string name="habit_timer_pause">Приостановить</string>
+    <string name="habit_timer_resume">Продолжить</string>
+    <string name="habit_timer_stop">Остановить и записать</string>
+    <string name="habit_timer_paused">На паузе</string>
+    <string name="habit_timer_paused_time">На паузе · прошло %1$s</string>
+    <string name="habit_timer_remaining">Осталось времени</string>
+    <string name="habit_timer_goal_reached">Цель достигнута</string>
+    <string name="habit_timer_target">Цель сеанса · %1$s</string>
+    <string name="habit_timer_progress">Сегодня записано: %1$s · Цель: %2$s</string>
+    <string name="habit_timer_session_date">Сеанс начат %1$s</string>
+    <string name="habit_timer_open">Открыть таймер</string>
+    <string name="habit_timer_open_active">Открыть активный таймер</string>
+    <string name="habit_timer_notifications_off">Включите уведомления, чтобы видеть таймер и управлять им вне Flux.</string>
+    <string name="habit_timer_notification_settings">Включить уведомления</string>
+    <string name="habit_timer_focus">Фокус</string>
+    <string name="habit_timer_add_time">Добавить время</string>
 </resources>

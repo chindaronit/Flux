@@ -1,12 +1,13 @@
 package com.flux.data.model
 
 import androidx.room.Entity
+import androidx.room.Index
 import androidx.room.PrimaryKey
 import kotlinx.serialization.Serializable
 import java.util.UUID
 
 @Serializable
-@Entity
+@Entity(indices = [Index(value = ["workspaceId"])])
 data class ProgressBoardModel(
     @PrimaryKey
     val itemId: String = UUID.randomUUID().toString(),

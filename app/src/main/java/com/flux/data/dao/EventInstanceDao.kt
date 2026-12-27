@@ -26,8 +26,8 @@ interface EventInstanceDao {
     suspend fun deleteAllWorkspaceInstance(workspaceId: String)
 
     @Query("SELECT * FROM EventInstanceModel")
-    fun loadEventInstanceData(): Flow<List<EventInstanceModel>>
-
-    @Query("SELECT * FROM EventInstanceModel")
     suspend fun getAll(): List<EventInstanceModel>
+
+    @Query("SELECT instance.* FROM EventInstanceModel instance JOIN EventModel legacy ON legacy.id = instance.eventId WHERE legacy.workspaceId IN (:workspaceIds) AND instance.instanceDate >= :from AND instance.instanceDate < :until AND NOT EXISTS (SELECT 1 FROM CalendarEventEntity event WHERE event.id = legacy.id)")
+    fun observeLegacyOnly(workspaceIds: List<String>, from: Long, until: Long): Flow<List<EventInstanceModel>>
 }

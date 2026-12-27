@@ -11,7 +11,7 @@ import java.time.LocalDate
 import java.time.ZoneId
 
 @Serializable
-@Entity
+@Entity(indices = [Index(value = ["workspaceId", "order"])])
 data class TodoModel(
     @PrimaryKey
     val id: String = UUID.randomUUID().toString(),
@@ -39,6 +39,7 @@ data class TodoItem(
         onDelete = ForeignKey.CASCADE
     )],
     indices = [
+        Index(value = ["workspaceId", "instanceDate"]),
         Index(
             value = ["todoId", "instanceDate"],
             unique = true

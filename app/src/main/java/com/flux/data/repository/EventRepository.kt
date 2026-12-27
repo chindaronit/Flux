@@ -17,11 +17,14 @@ interface EventRepository {
     suspend fun loadAllEvents(): List<EventModel>
     suspend fun loadCalendarSeries(id: String): ImportedCalendarSeries?
     suspend fun loadCalendarSeriesForReminders(): List<ImportedCalendarSeries>
-    fun observeCalendarSeries(): Flow<List<ImportedCalendarSeries>>
     suspend fun saveCalendarDocument(workspaceId: String, eventId: String?, document: String): String
     suspend fun importCalendarSeries(series: List<ImportedCalendarSeries>, replaceExisting: Boolean = false): Int
-    fun observeCalendarCompletions(): Flow<List<EventCompletionEntity>>
     suspend fun setCalendarCompletion(eventId: String, occurrenceKey: String, day: Long, done: Boolean)
-    fun loadEventData(): Flow<List<EventModel>>
-    fun loadEventInstanceData(): Flow<List<EventInstanceModel>>
+
+    fun observeScopedSeries(workspaceIds: List<String>, itemId: String?): Flow<List<ImportedCalendarSeries>>
+    fun observeScopedCompletions(workspaceIds: List<String>, itemId: String?): Flow<List<EventCompletionEntity>>
+    fun observeLegacyEvents(workspaceIds: List<String>): Flow<List<EventModel>>
+    fun observeLegacyInstances(workspaceIds: List<String>, from: Long, until: Long): Flow<List<EventInstanceModel>>
+    suspend fun loadWorkspaceEvents(workspaceId: String): List<EventModel>
+    suspend fun loadWorkspaceSeries(workspaceId: String): List<ImportedCalendarSeries>
 }

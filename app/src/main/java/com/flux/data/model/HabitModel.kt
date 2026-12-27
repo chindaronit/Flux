@@ -1,5 +1,6 @@
 package com.flux.data.model
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
@@ -10,7 +11,7 @@ import java.time.Instant
 import java.time.ZoneId
 
 @Serializable
-@Entity(indices = [Index("workspaceId"), Index("endDateTime")])
+@Entity(indices = [Index(value = ["workspaceId", "order"]), Index("workspaceId"), Index("endDateTime")])
 data class HabitModel(
     @PrimaryKey val id: String = UUID.randomUUID().toString(),
     val title: String = "",
@@ -25,7 +26,7 @@ data class HabitModel(
 )
 
 @Serializable
-@Entity(primaryKeys = ["habitId", "instanceDate"], indices = [Index("instanceDate")])
+@Entity(primaryKeys = ["habitId", "instanceDate"], indices = [Index(value = ["workspaceId", "instanceDate"]), Index("instanceDate")])
 data class HabitInstanceModel(
     val habitId: String = "",
     val workspaceId: String = "",
@@ -36,7 +37,8 @@ data class HabitInstanceModel(
     val isRunning: Boolean = false,
 
     // counted
-    val count: Int = 0
+    val count: Int = 0,
+    @ColumnInfo(defaultValue = "0") val extraTimerMillis: Long = 0L
 )
 
 data class HabitDataItem(

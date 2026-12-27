@@ -19,7 +19,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.filled.AcUnit
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.CheckCircleOutline
-import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.EventAvailable
 import androidx.compose.material.icons.filled.HourglassTop
 import androidx.compose.material.icons.filled.LocalFireDepartment
@@ -342,139 +341,6 @@ fun CountedHabitStatus(
 }
 
 @Composable
-fun TimedHabitStatus (
-    radius: Int,
-    habit: HabitModel,
-    instance: HabitInstanceModel?,
-    onHabitEvents: (HabitEvents) -> Unit
-) {
-    val goal = (habit.habitConfig as HabitConfig.Timed).durationMillis
-    var timeSpent by remember { mutableLongStateOf(instance?.timeSpent?: 0L) }
-    val completion = (timeSpent.toDouble()/goal.toDouble()).toFloat()
-    val completionPercentage = (completion*100).toInt()
-    val todayEpoch = LocalDate.now().toEpochDay()
-    var hours by remember { mutableIntStateOf(0) }
-    var minutes by remember { mutableIntStateOf(0) }
-
-    // Prevent invalid state
-    LaunchedEffect(hours, minutes) {
-        if (hours == 0 && minutes == 0) {
-            minutes = 1
-        }
-    }
-
-    var selectedIndex by remember { mutableIntStateOf(0) }
-    val options = listOf("Countdown", "Manual")
-    val icons = listOf(Icons.Default.HourglassTop, Icons.Default.Edit)
-
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = shapeManager(radius = radius * 2),
-        colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surfaceColorAtElevation(6.dp)),
-        onClick = {}
-    ) {
-        Column(
-            Modifier
-                .fillMaxWidth()
-                .padding(vertical = 12.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Text(
-                stringResource(R.string.current_habit_status),
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-                modifier = Modifier.fillMaxWidth(),
-                textAlign = TextAlign.Center,
-                color = MaterialTheme.colorScheme.primary
-            )
-
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .padding(top = 8.dp),
-                horizontalArrangement = Arrangement.Center,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                CircularProgressIndicator(
-                    progress = { completion },
-                    modifier = Modifier.size(120.dp),
-                    color = MaterialTheme.colorScheme.primary,
-                    strokeWidth = 12.dp,
-                    trackColor = MaterialTheme.colorScheme.primary.copy(0.35f),
-                    strokeCap = StrokeCap.Round,
-                )
-                Spacer(modifier = Modifier.width(12.dp))
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    HabitInfoComponent(
-                        Icons.Outlined.IncompleteCircle,
-                        stringResource(R.string.current),
-                        formatDuration(timeSpent)
-                    )
-                    HabitInfoComponent(
-                        Icons.Default.TrackChanges,
-                        stringResource(R.string.goal),
-                        formatDuration(goal)
-                    )
-                    HabitInfoComponent(
-                        Icons.Default.Percent,
-                        stringResource(R.string.completion),
-                        completionPercentage.toString()
-                    )
-                }
-            }
-
-            SingleChoiceSegmentedButtonRow(modifier = Modifier.padding(vertical = 6.dp)) {
-                options.forEachIndexed { index, label ->
-                    SegmentedButton(
-                        shape = SegmentedButtonDefaults.itemShape(
-                            index = index,
-                            count = options.size
-                        ),
-                        onClick = { selectedIndex = index },
-                        selected = index == selectedIndex,
-                        label = { Text(label) },
-                        icon = { Icon(icons[index], null) }
-                    )
-                }
-            }
-
-            NumberPickerRow(Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 32.dp), hours, minutes, {hours=it}) { minutes=it }
-
-            FilledTonalButton(
-                {
-                    timeSpent += toMillis(hours, minutes)
-
-                    val newInstance = HabitInstanceModel(
-                        instanceDate = todayEpoch,
-                        habitId = habit.id,
-                        workspaceId = habit.workspaceId,
-                        timeSpent = timeSpent
-                    )
-                    onHabitEvents(HabitEvents.UpdateInstance(newInstance, habit.habitConfig))
-                },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 32.dp),
-                colors = ButtonDefaults.filledTonalButtonColors(
-                    containerColor = MaterialTheme.colorScheme.primaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer
-                )
-            ) {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ){
-                    Icon(Icons.Default.Add, null)
-                    Text(stringResource(R.string.log_time))
-                }
-            }
-        }
-    }
-}
-
-@Composable
 fun NumberPickerRow(
     modifier: Modifier = Modifier,
     hours: Int,
@@ -765,7 +631,7 @@ fun HabitDetailedInfo(
                 item {
                     HabitInfoComponent(
                         Icons.Default.LocalFireDepartment,
-                        "Current ${streakData.currentStreak}",
+                        stringResource(R.string.current_streak, streakData.currentStreak),
                         "${stringResource(R.string.Best_Streak)} ${streakData.bestStreak}"
                     )
                 }
@@ -1420,6 +1286,8 @@ fun HabitCalendarCard(
                                         Toast.LENGTH_SHORT
                                     ).show()
 
+                                    habit.isTimed -> onHabitEvents(HabitEvents.ToggleTimedDate(habit.id, epochDay))
+
                                     else -> {
                                         val oldInstance =
                                             habitInstances.find { it.instanceDate == epochDay }
@@ -1747,7 +1615,8 @@ private fun getCompletedDates(
                 .toSet()
         }
 
-        is HabitConfig.Timed -> { instances.map { it.instanceDate }.toSet() }
+        is HabitConfig.Timed -> instances.filter { it.timeSpent >= habitConfig.durationMillis }
+            .map { it.instanceDate }.toSet()
     }
 }
 
@@ -1843,7 +1712,7 @@ fun HabitConfigRow(
     ) {
         HabitConfigCard(isExpanded = config is HabitConfig.Simple, config = HabitConfig.Simple) { onChangeConfig(HabitConfig.Simple) }
         HabitConfigCard(isExpanded = config is HabitConfig.Counted, config = HabitConfig.Counted()) { onChangeConfig(HabitConfig.Counted()) }
-        // HabitConfigCard(isExpanded = config is HabitConfig.Timed, config = HabitConfig.Timed()) { onChangeConfig(HabitConfig.Timed()) }
+        HabitConfigCard(isExpanded = config is HabitConfig.Timed, config = HabitConfig.Timed()) { onChangeConfig(HabitConfig.Timed()) }
     }
 }
 

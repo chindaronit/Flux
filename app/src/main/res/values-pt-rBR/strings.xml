@@ -403,7 +403,7 @@
     <string name="increment">Incrementar</string>
     <string name="log_time">Registrar tempo</string>
 
-    <string name="current_streak">Atual %1$d</string>
+    <string name="current_streak">Sequência atual: %1$d</string>
 
     <string name="habit_type_simple">Simples</string>
     <string name="habit_type_timed">Temporizado</string>
@@ -725,4 +725,41 @@
     <string name="event_validation_interval">Informe um intervalo de repetição de pelo menos 1.</string>
     <string name="event_validation_count">Informe pelo menos 1 ocorrência.</string>
     <string name="event_validation_until">O fim da repetição não pode ser anterior ao início.</string>
+    <string name="notes_new_folder">Nova pasta</string>
+    <string name="notes_rename_folder">Renomear pasta</string>
+    <string name="notes_move_folder">Mover pasta</string>
+    <string name="notes_delete_folder">Excluir pasta</string>
+    <string name="notes_folder_name">Nome da pasta</string>
+    <string name="notes_choose_folder">Escolher pasta</string>
+    <string name="notes_root">Raiz das notas</string>
+    <string name="notes_delete_folder_description">Excluir “%1$s”?</string>
+    <string name="notes_delete_folder_warning">Todas as notas e pastas internas serão excluídas.</string>
+    <string name="notes_move_contents_up">Mover conteúdo para a pasta superior</string>
+    <string name="notes_delete_contents">Excluir pasta e conteúdo</string>
+    <string name="notes_move_selected">Mover seleção</string>
+    <string name="notes_create_note">Criar nota</string>
+    <string name="notes_import_note">Importar nota</string>
+    <plurals name="notes_folder_count">
+        <item quantity="one">%d nota</item>
+        <item quantity="other">%d notas</item>
+    </plurals>
+    <string name="habit_timer_title">Temporizador de hábitos</string>
+    <string name="habit_timer_daily_goal">Meta diária de tempo</string>
+    <string name="habit_timer_start">Iniciar</string>
+    <string name="habit_timer_pause">Pausar</string>
+    <string name="habit_timer_resume">Retomar</string>
+    <string name="habit_timer_stop">Parar e registrar</string>
+    <string name="habit_timer_paused">Pausado</string>
+    <string name="habit_timer_paused_time">Pausado · %1$s decorridos</string>
+    <string name="habit_timer_remaining">Tempo restante</string>
+    <string name="habit_timer_goal_reached">Meta atingida</string>
+    <string name="habit_timer_target">Meta da sessão · %1$s</string>
+    <string name="habit_timer_progress">Hoje: %1$s registrados · Meta: %2$s</string>
+    <string name="habit_timer_session_date">Sessão iniciada em %1$s</string>
+    <string name="habit_timer_open">Abrir temporizador</string>
+    <string name="habit_timer_open_active">Abrir temporizador ativo</string>
+    <string name="habit_timer_notifications_off">Ative as notificações para ver o temporizador e seus controles fora do Flux.</string>
+    <string name="habit_timer_notification_settings">Ativar notificações</string>
+    <string name="habit_timer_focus">Foco</string>
+    <string name="habit_timer_add_time">Adicionar tempo</string>
 </resources>

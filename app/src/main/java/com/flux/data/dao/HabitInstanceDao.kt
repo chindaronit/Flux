@@ -39,8 +39,8 @@ interface HabitInstanceDao {
     suspend fun deleteAllWorkspaceInstance(workspaceId: String)
 
     @Query("SELECT * FROM HabitInstanceModel")
-    fun loadHabitInstanceData(): Flow<List<HabitInstanceModel>>
-
-    @Query("SELECT * FROM HabitInstanceModel")
     suspend fun loadAllInstances(): List<HabitInstanceModel>
+
+    @Query("SELECT * FROM HabitInstanceModel WHERE workspaceId IN (:workspaceIds) AND (:itemId IS NULL OR habitId = :itemId) AND instanceDate >= :from AND instanceDate < :until")
+    fun observeScoped(workspaceIds: List<String>, itemId: String?, from: Long, until: Long): Flow<List<HabitInstanceModel>>
 }

@@ -1,5 +1,7 @@
 package com.flux.ui.viewModel
 
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.Flow
 import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -8,6 +10,12 @@ import com.flux.data.model.HabitInstanceModel
 import com.flux.data.model.HabitModel
 import com.flux.data.model.toScheduleRequest
 import com.flux.data.repository.HabitRepository
+import com.flux.data.repository.HabitTimerRepository
+import com.flux.data.model.HabitTimerSession
+import com.flux.other.HabitTimerNotifications
+import com.flux.other.habitDetailsIntent
+import android.content.Intent
+import dagger.hilt.android.qualifiers.ApplicationContext
 import com.flux.other.cancelReminder
 import com.flux.other.scheduleNextReminder
 import com.flux.ui.events.HabitEvents
@@ -26,10 +34,49 @@ import javax.inject.Inject
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
-class HabitViewModel @Inject constructor(private val repository: HabitRepository) : ViewModel() {
+class HabitViewModel @Inject constructor(
+    private val repository: HabitRepository,
+    private val timerRepository: HabitTimerRepository,
+    private val timer: HabitTimerNotifications,
+    @ApplicationContext private val context: Context
+) : ViewModel() {
+    val timerSession = timer.session
+
+    fun startTimer(habitId: String) {
+        viewModelScope.launch { timer.start(habitId) }
+    }
+
+    fun updateTimer(session: HabitTimerSession, action: HabitTimerRepository.Action) {
+        viewModelScope.launch { timer.update(session.sessionId, session.revision, action) }
+    }
+
+    fun addTimerTime(habitId: String, date: Long, millis: Long) {
+        viewModelScope.launch { timer.addTime(habitId, date, millis) }
+    }
+
+    fun logHabitTime(habitId: String, date: Long, millis: Long) {
+        viewModelScope.launch { timerRepository.logManually(habitId, date, millis) }
+    }
+
+    fun openActiveTimer(session: HabitTimerSession) {
+        viewModelScope.launch {
+            val habit = timerRepository.observeHabit(session.habitId).first() ?: return@launch
+            context.startActivity(habitDetailsIntent(context, habit.workspaceId, habit.id)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        }
+    }
+
+    fun timerNotificationsEnabled() = timer.notificationsEnabled()
+    fun refreshTimerNotification() = timer.refresh()
+
     private val _state: MutableStateFlow<HabitState> = MutableStateFlow(HabitState())
     val state: StateFlow<HabitState> = _state.asStateFlow()
     private val mutex = Mutex()
+
+    fun observeScoped(workspaceIds: List<String>, itemId: String? = null, from: Long = Long.MIN_VALUE, until: Long = Long.MAX_VALUE): Flow<HabitState> =
+        combine(state, repository.observeScoped(workspaceIds, itemId), repository.observeScopedInstances(workspaceIds, itemId, from, until)) { current, rows, instances ->
+            current.copy(isLoading = false, allHabits = rows, allInstances = instances)
+        }
 
     fun onEvent(event: HabitEvents) {
         viewModelScope.launch { reduce(event = event) }
@@ -44,27 +91,11 @@ class HabitViewModel @Inject constructor(private val repository: HabitRepository
             is HabitEvents.DeleteHabit -> deleteHabit(event.habit, event.context)
             is HabitEvents.UpsertHabit -> upsertHabit(event.context, event.habit)
             is HabitEvents.UpdateInstance -> updateInstance(event.habitInstance, event.config)
+            is HabitEvents.ToggleTimedDate -> viewModelScope.launch(Dispatchers.IO) {
+                timerRepository.toggleDate(event.habitId, event.date)
+            }
             is HabitEvents.DeleteAllWorkspaceHabits -> deleteWorkspaceHabits(event.workspaceId, event.context)
             is HabitEvents.UpdateOrder -> updateOrder(event.habitIds)
-        }
-    }
-
-    init {
-        viewModelScope.launch {
-            combine(
-                repository.loadHabitData(),
-                repository.loadHabitInstanceData()
-            ) { habits, instances ->
-                habits to instances
-            }.collect { (habits, instances) ->
-                    updateState {
-                        it.copy(
-                            isLoading = false,
-                            allHabits = habits,
-                            allInstances = instances
-                        )
-                    }
-                }
         }
     }
 
@@ -72,13 +103,9 @@ class HabitViewModel @Inject constructor(private val repository: HabitRepository
         viewModelScope.launch(Dispatchers.IO) { repository.updateOrder(habitIds) }
     }
 
-    private fun deleteInstance(instance: HabitInstanceModel) {
-        viewModelScope.launch(Dispatchers.IO) { repository.deleteInstance(instance) }
-    }
-
     private fun deleteWorkspaceHabits(workspaceId: String, context: Context) {
         viewModelScope.launch(Dispatchers.IO) {
-            _state.value.allHabits.forEach { habit ->
+            repository.observeScoped(listOf(workspaceId), null).first().forEach { habit ->
                 cancelReminder(context, habit.toScheduleRequest())
             }
             repository.deleteAllWorkspaceHabit(workspaceId)
@@ -86,11 +113,14 @@ class HabitViewModel @Inject constructor(private val repository: HabitRepository
     }
 
     private fun updateInstance(instance: HabitInstanceModel, config: HabitConfig) {
-        if(_state.value.allInstances.filter { it.habitId == instance.habitId }.any { it.instanceDate == instance.instanceDate } && config is HabitConfig.Simple){
-            deleteInstance(instance)
-            return
+        if (config is HabitConfig.Timed) return
+        viewModelScope.launch(Dispatchers.IO) {
+            if (config is HabitConfig.Simple && repository.getHabitInstance(instance.habitId, instance.instanceDate) != null) {
+                repository.deleteInstance(instance)
+            } else {
+                repository.upsertHabitInstance(instance)
+            }
         }
-        viewModelScope.launch(Dispatchers.IO) { repository.upsertHabitInstance(instance) }
     }
 
     private fun deleteHabit(data: HabitModel, context: Context) {

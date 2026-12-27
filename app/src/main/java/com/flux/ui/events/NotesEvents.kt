@@ -23,5 +23,5 @@ sealed class NotesEvents {
     data class CalculateOutline(val content: CharSequence): NotesEvents()
     data class CalculateTextState(val content: CharSequence): NotesEvents()
     data object ClearSelection : NotesEvents()
-    data object SelectAllNotes : NotesEvents()
+    data class SelectAllNotes(val noteIds: List<String>) : NotesEvents()
 }

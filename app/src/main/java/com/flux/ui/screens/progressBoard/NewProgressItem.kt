@@ -31,7 +31,8 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.SheetValue
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.material3.surfaceColorAtElevation
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -86,7 +87,7 @@ fun NewProgressItem(
     var title by remember(boardItem) { mutableStateOf(boardItem.title) }
     var description by remember(boardItem) { mutableStateOf(boardItem.description ) }
     var isChangeIcon by remember { mutableStateOf(false) }
-    val iconSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val iconSheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden, enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded))
     var newIcon by remember(boardItem) { mutableIntStateOf(boardItem.icon) }
     val startDateString = stringResource(R.string.start_date_after_target_error)
     val targetDateString = stringResource(R.string.target_date_before_start_error)

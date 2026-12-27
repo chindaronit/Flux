@@ -17,6 +17,7 @@ interface TodoRepository {
     suspend fun updateTodoOrder(todoIds: List<String>)
     fun observePublicTodos(): Flow<List<TodoModel>>
     fun observeTodoList(todoId: String): Flow<TodoDisplayItem?>
-    fun loadAllTodoInstance(): Flow<List<TodoInstance>>
-    fun loadTodoData(): Flow<List<TodoModel>>
+
+    fun observeScoped(workspaceIds: List<String>, itemId: String?): Flow<List<TodoModel>>
+    fun observeScopedInstances(workspaceIds: List<String>, itemId: String?, from: Long, until: Long): Flow<List<TodoInstance>>
 }

@@ -1,5 +1,7 @@
 package com.flux.data.repository
 
+import androidx.room.withTransaction
+import com.flux.data.database.FluxDatabase
 import com.flux.data.dao.HabitInstanceDao
 import com.flux.data.dao.HabitsDao
 import com.flux.data.dao.WorkspaceDao
@@ -28,7 +30,8 @@ class HabitRepositoryImpl @Inject constructor(
     private val dao: HabitsDao,
     private val instanceDao: HabitInstanceDao,
     private val workspaceDao: WorkspaceDao,
-    private val widgetUpdater: HabitWidgetUpdater
+    private val widgetUpdater: HabitWidgetUpdater,
+    private val db: FluxDatabase
 ) : HabitRepository {
 
     override suspend fun getHabitInstance(habitId: String, instanceDate: Long): HabitInstanceModel? {
@@ -36,7 +39,7 @@ class HabitRepositoryImpl @Inject constructor(
     }
 
     override suspend fun upsertHabit(habit: HabitModel) {
-        withContext(Dispatchers.IO){
+        db.withTransaction {
             val existing = dao.getHabitById(habit.id)
             val habitToSave = if (existing == null) {
                 val nextOrder = dao.getMaxOrder(habit.workspaceId) + 1
@@ -45,6 +48,7 @@ class HabitRepositoryImpl @Inject constructor(
                 habit
             }
 
+            if (habitToSave.habitConfig !is HabitConfig.Timed) db.habitTimerDao.deleteForHabit(habit.id)
             dao.upsertHabit(habitToSave)
         }
         widgetUpdater.refreshAll()
@@ -175,16 +179,8 @@ class HabitRepositoryImpl @Inject constructor(
         }.flowOn(Dispatchers.Default)
     }
 
-    override fun loadHabitInstanceData(): Flow<List<HabitInstanceModel>> {
-        return instanceDao.loadHabitInstanceData()
-    }
-
-    override fun loadHabitData(): Flow<List<HabitModel>> {
-        return dao.loadHabitData()
-    }
-
     override suspend fun deleteHabit(habit: HabitModel) {
-        withContext(Dispatchers.IO) {
+        db.withTransaction {
             instanceDao.deleteAllInstances(habit.id)
             dao.deleteHabit(habit)
         }
@@ -192,10 +188,16 @@ class HabitRepositoryImpl @Inject constructor(
     }
 
     override suspend fun deleteAllWorkspaceHabit(workspaceId: String) {
-        withContext(Dispatchers.IO) {
+        db.withTransaction {
             dao.deleteAllWorkspaceHabit(workspaceId)
             instanceDao.deleteAllWorkspaceInstance(workspaceId)
         }
         widgetUpdater.refreshAll()
     }
+
+    override fun observeScoped(workspaceIds: List<String>, itemId: String?): Flow<List<HabitModel>> =
+        dao.observeScoped(workspaceIds, itemId)
+
+    override fun observeScopedInstances(workspaceIds: List<String>, itemId: String?, from: Long, until: Long): Flow<List<HabitInstanceModel>> =
+        instanceDao.observeScoped(workspaceIds, itemId, from, until)
 }

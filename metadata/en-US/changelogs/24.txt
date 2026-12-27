@@ -1,0 +1,10 @@
+feat:
+    - Added notification deep links that open the correct habit, event, or to-do in its workspace.
+    - Added timed habits with a Pomodoro-style timer.
+    - Added folders to Notes for organizing notes in a hierarchy.
+
+fix:
+    - Replaced broad data loading with workspace-scoped database queries.
+
+chore:
+    - Updated app version to 3.2.7 (24) and upgraded dependencies.

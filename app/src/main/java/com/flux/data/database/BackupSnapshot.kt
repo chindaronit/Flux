@@ -7,6 +7,7 @@ internal suspend fun FluxDatabase.backupSnapshot(): FluxBackup = withTransaction
     FluxBackup(
         workspaces = workspaceDao.getAll(),
         notes = notesDao.loadAllNotes(),
+        noteFolders = notesDao.loadAllFolders(),
         todos = todoDao.loadAllLists(),
         todoInstances = todoInstanceDao.loadAllInstances(),
         habits = habitDao.loadAllHabits(),

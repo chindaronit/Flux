@@ -7,5 +7,6 @@ interface JournalRepository {
     suspend fun upsertEntry(entry: JournalModel)
     suspend fun deleteEntry(entry: JournalModel)
     suspend fun deleteAllWorkspaceEntry(workspaceId: String)
-    fun loadJournalData(): Flow<List<JournalModel>>
+
+    fun observeScoped(workspaceIds: List<String>, itemId: String?, from: Long, until: Long): Flow<List<JournalModel>>
 }

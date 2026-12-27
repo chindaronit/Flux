@@ -1,6 +1,7 @@
 package com.flux.data.model
 
 import androidx.room.Entity
+import androidx.room.Index
 import androidx.room.PrimaryKey
 import java.util.UUID
 import kotlinx.serialization.Serializable
@@ -9,7 +10,7 @@ import java.time.LocalDate
 import java.time.ZoneId
 
 @Serializable
-@Entity
+@Entity(indices = [Index(value = ["workspaceId", "dateTime"])])
 data class JournalModel(
     @PrimaryKey
     val journalId: String = UUID.randomUUID().toString(),

@@ -403,7 +403,7 @@
     <string name="increment">Verhogen</string>
     <string name="log_time">Tijd registreren</string>
 
-    <string name="current_streak">Huidig %1$d</string>
+    <string name="current_streak">Huidige reeks: %1$d</string>
 
     <string name="habit_type_simple">Eenvoudig</string>
     <string name="habit_type_timed">Getimed</string>
@@ -725,4 +725,41 @@
     <string name="event_validation_interval">Voer een herhaalinterval van minimaal 1 in.</string>
     <string name="event_validation_count">Voer minimaal 1 keer in.</string>
     <string name="event_validation_until">Het einde van de herhaling mag niet vóór het begin liggen.</string>
+    <string name="notes_new_folder">Nieuwe map</string>
+    <string name="notes_rename_folder">Map hernoemen</string>
+    <string name="notes_move_folder">Map verplaatsen</string>
+    <string name="notes_delete_folder">Map verwijderen</string>
+    <string name="notes_folder_name">Mapnaam</string>
+    <string name="notes_choose_folder">Map kiezen</string>
+    <string name="notes_root">Hoofdmap notities</string>
+    <string name="notes_delete_folder_description">‘%1$s’ verwijderen?</string>
+    <string name="notes_delete_folder_warning">Alle notities en mappen hierin worden verwijderd.</string>
+    <string name="notes_move_contents_up">Inhoud naar bovenliggende map verplaatsen</string>
+    <string name="notes_delete_contents">Map en inhoud verwijderen</string>
+    <string name="notes_move_selected">Selectie verplaatsen</string>
+    <string name="notes_create_note">Notitie maken</string>
+    <string name="notes_import_note">Notitie importeren</string>
+    <plurals name="notes_folder_count">
+        <item quantity="one">%d notitie</item>
+        <item quantity="other">%d notities</item>
+    </plurals>
+    <string name="habit_timer_title">Gewoontetimer</string>
+    <string name="habit_timer_daily_goal">Dagelijks tijdsdoel</string>
+    <string name="habit_timer_start">Starten</string>
+    <string name="habit_timer_pause">Pauzeren</string>
+    <string name="habit_timer_resume">Hervatten</string>
+    <string name="habit_timer_stop">Stoppen en registreren</string>
+    <string name="habit_timer_paused">Gepauzeerd</string>
+    <string name="habit_timer_paused_time">Gepauzeerd · %1$s verstreken</string>
+    <string name="habit_timer_remaining">Resterende tijd</string>
+    <string name="habit_timer_goal_reached">Doel bereikt</string>
+    <string name="habit_timer_target">Sessiedoel · %1$s</string>
+    <string name="habit_timer_progress">Vandaag geregistreerd: %1$s · Doel: %2$s</string>
+    <string name="habit_timer_session_date">Sessie gestart op %1$s</string>
+    <string name="habit_timer_open">Timer openen</string>
+    <string name="habit_timer_open_active">Actieve timer openen</string>
+    <string name="habit_timer_notifications_off">Schakel meldingen in om de timer buiten Flux te zien en te bedienen.</string>
+    <string name="habit_timer_notification_settings">Meldingen inschakelen</string>
+    <string name="habit_timer_focus">Focus</string>
+    <string name="habit_timer_add_time">Tijd toevoegen</string>
 </resources>

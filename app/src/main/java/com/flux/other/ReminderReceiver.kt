@@ -11,6 +11,8 @@ import android.content.ActivityNotFoundException
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
+import com.flux.MainActivity
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.SystemClock
@@ -25,6 +27,9 @@ import com.flux.R
 import com.flux.other.ImportedEventReminders
 import com.flux.data.model.HabitConfig
 import com.flux.data.model.HabitInstanceModel
+import com.flux.data.model.isCompleted
+import com.flux.data.model.toScheduleRequest
+import kotlinx.coroutines.flow.first
 import com.flux.data.model.RecurrenceRule
 import com.flux.data.model.ReminderType
 import com.flux.data.model.ScheduleRequest
@@ -78,8 +83,52 @@ class ReminderReceiver : BroadcastReceiver() {
         // An alarm registered by an older build can still fire after the upgrade.
         if (request.itemType == ReminderType.EVENT && intent.action != ACTION_DELIVER_SNOOZE) return
 
-        NotificationDispatcher.notify(context, request)
+        if (request.itemType == ReminderType.HABIT) {
+            val pending = goAsync()
+            CoroutineScope(Dispatchers.IO).launch {
+                try {
+                    val entryPoint = EntryPointAccessors.fromApplication(context, ReceiverEntryPoint::class.java)
+                    val repository = entryPoint.habitRepository()
+                    val habit = repository.observeScoped(listOf(request.workspaceId), request.itemId).first().singleOrNull()
+                        ?: return@launch
+                    val currentRequest = habit.toScheduleRequest()
+                    val today = LocalDate.now(zone)
+                    val instance = repository.getHabitInstance(habit.id, today.toEpochDay())
+                    val complete = instance?.isCompleted(habit) == true
 
+                    if (!complete) {
+                        if (habit.habitConfig is HabitConfig.Timed) {
+                            if (!entryPoint.habitTimerNotifications().startScheduled(habit.id)) {
+                                val latest = repository.getHabitInstance(habit.id, today.toEpochDay())
+                                if (latest?.isCompleted(habit) != true) {
+                                    NotificationDispatcher.notify(context, currentRequest)
+                                }
+                            }
+                        } else {
+                            NotificationDispatcher.notify(context, currentRequest)
+                        }
+                    } else {
+                        context.getSystemService(NotificationManager::class.java)
+                            .cancel((habit.id + ReminderType.HABIT.name).hashCode())
+                    }
+
+                    if (intent.action != ACTION_DELIVER_SNOOZE && habit.recurrence !is RecurrenceRule.Once) {
+                        if (complete && habit.habitConfig is HabitConfig.Counted) {
+                            scheduleNextCountedReminder(context, currentRequest, habit.habitConfig, today.plusDays(1))
+                        } else {
+                            scheduleNextReminder(context, currentRequest)
+                        }
+                    }
+                } catch (e: Exception) {
+                    android.util.Log.w("HabitReminder", "Could not process habit reminder", e)
+                } finally {
+                    pending.finish()
+                }
+            }
+            return
+        }
+
+        NotificationDispatcher.notify(context, request)
         if (intent.action != ACTION_DELIVER_SNOOZE && request.recurrence !is RecurrenceRule.Once) {
             scheduleNextReminder(context, request)
         }
@@ -191,7 +240,20 @@ object NotificationDispatcher {
             request.toIntent(context).setAction(ACTION_SNOOZE),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
+        val contentIntent = Intent(context, MainActivity::class.java).apply {
+            action = Intent.ACTION_VIEW
+            data = Uri.Builder().scheme("flux").authority("reminder")
+                .appendPath(request.itemType.name).appendPath(request.workspaceId)
+                .appendPath(request.itemId).build()
+            flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+        }
+        val timed = isHabit && request.habitConfig is HabitConfig.Timed
+        val contentPendingIntent = PendingIntent.getActivity(
+            context, 0, if (timed) habitDetailsIntent(context, request.workspaceId, request.itemId) else contentIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
         val builder = NotificationCompat.Builder(context, CHANNEL_ID)
+            .setContentIntent(contentPendingIntent)
             .addAction(0, context.getString(R.string.reminder_snooze), snoozeAction)
             .setContentTitle(request.title)
             .setContentText(request.description)
@@ -202,9 +264,8 @@ object NotificationDispatcher {
             )
             .setPriority(NotificationCompat.PRIORITY_HIGH)
 
-        // persistent notification
-        builder.setOngoing(true).setAutoCancel(false)
-        if (request.itemType != ReminderType.TODO) {
+        builder.setOngoing(!timed).setAutoCancel(timed)
+        if (!timed && request.itemType != ReminderType.TODO) {
             builder.addAction(
                 R.drawable.check_list,
                 "Done",
@@ -326,10 +387,11 @@ private fun scheduleStandardReminder(
 private fun scheduleNextCountedReminder(
     context: Context,
     request: ScheduleRequest,
-    config: HabitConfig.Counted
+    config: HabitConfig.Counted,
+    earliestDate: LocalDate = LocalDate.now(zone)
 ) {
     val now = ZonedDateTime.now(zone)
-    val nextTrigger = calculateNextCountedTrigger(now, request, config) ?: run { return }
+    val nextTrigger = calculateNextCountedTrigger(now, request, config, earliestDate) ?: run { return }
 
     if (request.endDateTime != -1L) {
         val endDate = Instant.ofEpochMilli(request.endDateTime).atZone(zone).toLocalDate()
@@ -344,11 +406,12 @@ private fun scheduleNextCountedReminder(
 private fun calculateNextCountedTrigger(
     now: ZonedDateTime,
     request: ScheduleRequest,
-    config: HabitConfig.Counted
+    config: HabitConfig.Counted,
+    earliestDate: LocalDate
 ): ZonedDateTime? {
     val recurrence = request.recurrence as? RecurrenceRule.Weekly ?: run { return null }
 
-    var currentDate = now.toLocalDate()
+    var currentDate = maxOf(now.toLocalDate(), earliestDate)
 
     repeat(14) {
         // Monday=0 ... Sunday=6

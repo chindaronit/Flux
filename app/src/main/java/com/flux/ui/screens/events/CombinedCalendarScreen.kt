@@ -1,5 +1,8 @@
 package com.flux.ui.screens.events
 
+import com.flux.ui.viewModel.ViewModels
+import com.flux.ui.state.collectScopedStates
+import com.flux.ui.state.States
 import com.flux.navigation.Loader
 import android.net.Uri
 import androidx.compose.foundation.layout.*
@@ -28,11 +31,6 @@ import com.flux.ui.common.EmptyData
 import com.flux.ui.common.SpaceSearchBar
 import com.flux.ui.common.WorkspaceFloatingToolbar
 import com.flux.ui.events.TaskEvents
-import com.flux.ui.state.EventState
-import com.flux.ui.state.HabitState
-import com.flux.ui.state.TodoState
-import com.flux.ui.state.JournalState
-import com.flux.ui.state.LabelState
 import com.flux.ui.state.Settings
 import java.time.LocalDate
 import java.time.YearMonth
@@ -51,11 +49,8 @@ private enum class CombinedCalendarMode(val label: Int) {
 @Composable
 fun CombinedCalendarScreen(
     navController: NavController,
-    state: EventState,
-    habitState: HabitState,
-    todoState: TodoState,
-    journalState: JournalState,
-    labels: LabelState,
+    states: States,
+    viewModels: ViewModels,
     settings: Settings,
     workspaces: List<WorkspaceModel>,
     workspaceLoading: Boolean,
@@ -69,15 +64,56 @@ fun CombinedCalendarScreen(
     var chooseContent by remember { mutableStateOf(false) }
     var showSearch by rememberSaveable { mutableStateOf(false) }
     var query by rememberSaveable { mutableStateOf("") }
+    val date = LocalDate.ofEpochDay(selectedDay)
+    val month = YearMonth.parse(selectedMonth)
+    val zone = ZoneId.systemDefault()
+    val weekStart = date.minusDays((date.dayOfWeek.value % 7).toLong())
+    val from = when (mode) {
+        CombinedCalendarMode.MONTH -> month.atDay(1)
+        CombinedCalendarMode.WEEK -> weekStart
+        else -> date
+    }
+    val until = when (mode) {
+        CombinedCalendarMode.MONTH -> month.plusMonths(1).atDay(1)
+        CombinedCalendarMode.WEEK -> weekStart.plusDays(7)
+        else -> date.plusDays(1)
+    }
+    val today = LocalDate.now()
+    val scoped = states.collectScopedStates(
+        viewModels,
+        workspaces.filterNot { it.isLocked }.map { it.workspaceId },
+        setOf(when (content) {
+            CalendarContent.EVENTS -> 3
+            CalendarContent.HABITS -> 5
+            CalendarContent.TODOS -> 2
+            CalendarContent.JOURNALS -> 4
+        }),
+        loadLabels = content == CalendarContent.JOURNALS,
+        loadTodoInstances = content == CalendarContent.TODOS,
+        instanceFrom = when (content) {
+            CalendarContent.TODOS -> minOf(from, today).toEpochDay()
+            CalendarContent.HABITS -> from.toEpochDay()
+            else -> Long.MIN_VALUE
+        },
+        instanceUntil = when (content) {
+            CalendarContent.TODOS -> maxOf(until, today.plusDays(1)).toEpochDay()
+            CalendarContent.HABITS -> until.toEpochDay()
+            else -> Long.MAX_VALUE
+        },
+        journalFrom = if (content == CalendarContent.JOURNALS) from.atStartOfDay(zone).toInstant().toEpochMilli() else Long.MIN_VALUE,
+        journalUntil = if (content == CalendarContent.JOURNALS) until.atStartOfDay(zone).toInstant().toEpochMilli() else Long.MAX_VALUE
+    )
+    val state = scoped.eventState
+    val habitState = scoped.habitState
+    val todoState = scoped.todoState
+    val journalState = scoped.journalState
+    val labels = scoped.labelState
     val isLoading = workspaceLoading || when (content) {
         CalendarContent.EVENTS -> state.isAllEventsLoading
         CalendarContent.HABITS -> habitState.isLoading
         CalendarContent.TODOS -> todoState.isLoading
         CalendarContent.JOURNALS -> journalState.isLoading || labels.isLoading
     }
-    val date = LocalDate.ofEpochDay(selectedDay)
-    val month = YearMonth.parse(selectedMonth)
-    val zone = ZoneId.systemDefault()
     val visibleSeries = remember(workspaces, state.calendarSeries) {
         val publicIds = workspaces.filterNot { it.isLocked }.map { it.workspaceId }.toSet()
         state.calendarSeries.filter { it.event.workspaceId in publicIds }

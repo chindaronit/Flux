@@ -409,7 +409,7 @@
     <string name="increment">增加</string>
     <string name="log_time">记录时间</string>
 
-    <string name="current_streak">当前 %1$d</string>
+    <string name="current_streak">当前连续天数：%1$d</string>
 
     <string name="habit_type_simple">简单</string>
     <string name="habit_type_timed">计时</string>
@@ -727,4 +727,40 @@
     <string name="event_validation_interval">请输入至少为 1 的重复间隔。</string>
     <string name="event_validation_count">请输入至少 1 次。</string>
     <string name="event_validation_until">重复结束时间不能早于活动开始时间。</string>
+    <string name="notes_new_folder">新建文件夹</string>
+    <string name="notes_rename_folder">重命名文件夹</string>
+    <string name="notes_move_folder">移动文件夹</string>
+    <string name="notes_delete_folder">删除文件夹</string>
+    <string name="notes_folder_name">文件夹名称</string>
+    <string name="notes_choose_folder">选择文件夹</string>
+    <string name="notes_root">笔记根目录</string>
+    <string name="notes_delete_folder_description">删除“%1$s”？</string>
+    <string name="notes_delete_folder_warning">其中的所有笔记和文件夹都将被删除。</string>
+    <string name="notes_move_contents_up">将内容移至上级文件夹</string>
+    <string name="notes_delete_contents">删除文件夹及其内容</string>
+    <string name="notes_move_selected">移动所选内容</string>
+    <string name="notes_create_note">新建笔记</string>
+    <string name="notes_import_note">导入笔记</string>
+    <plurals name="notes_folder_count">
+        <item quantity="other">%d 条笔记</item>
+    </plurals>
+    <string name="habit_timer_title">习惯计时器</string>
+    <string name="habit_timer_daily_goal">每日时长目标</string>
+    <string name="habit_timer_start">开始</string>
+    <string name="habit_timer_pause">暂停</string>
+    <string name="habit_timer_resume">继续</string>
+    <string name="habit_timer_stop">停止并记录</string>
+    <string name="habit_timer_paused">已暂停</string>
+    <string name="habit_timer_paused_time">已暂停 · 已用时 %1$s</string>
+    <string name="habit_timer_remaining">剩余时间</string>
+    <string name="habit_timer_goal_reached">已达成目标</string>
+    <string name="habit_timer_target">本次目标 · %1$s</string>
+    <string name="habit_timer_progress">今日已记录 %1$s · 目标 %2$s</string>
+    <string name="habit_timer_session_date">本次计时开始于 %1$s</string>
+    <string name="habit_timer_open">打开计时器</string>
+    <string name="habit_timer_open_active">打开正在使用的计时器</string>
+    <string name="habit_timer_notifications_off">启用通知即可在 Flux 之外查看和控制计时器。</string>
+    <string name="habit_timer_notification_settings">启用通知</string>
+    <string name="habit_timer_focus">专注</string>
+    <string name="habit_timer_add_time">增加时间</string>
 </resources>

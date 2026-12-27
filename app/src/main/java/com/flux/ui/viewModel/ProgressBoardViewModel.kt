@@ -1,5 +1,7 @@
 package com.flux.ui.viewModel
 
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.Flow
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.flux.data.model.ProgressBoardModel
@@ -23,20 +25,17 @@ class ProgressBoardViewModel @Inject constructor(
     private val _state: MutableStateFlow<ProgressBoardState> = MutableStateFlow(ProgressBoardState())
     val state: StateFlow<ProgressBoardState> = _state.asStateFlow()
 
+    fun observeScoped(workspaceIds: List<String>, itemId: String? = null): Flow<ProgressBoardState> =
+        combine(state, repository.observeScoped(workspaceIds, itemId)) { current, rows ->
+            current.copy(isLoading = false, allItems = rows)
+        }
+
     fun onEvent(event: ProgressBoardEvents) {
         viewModelScope.launch { reduce(event = event) }
     }
 
     private fun updateState(reducer: (ProgressBoardState) -> ProgressBoardState) {
         _state.value = reducer(_state.value)
-    }
-
-    init {
-        viewModelScope.launch {
-            repository.getProgressBoardData().collect { items ->
-                    updateState { it.copy(isLoading = false, allItems  = items) }
-            }
-        }
     }
 
     private fun reduce(event: ProgressBoardEvents) {

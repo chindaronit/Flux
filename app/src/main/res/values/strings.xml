@@ -407,7 +407,7 @@
     <string name="increment">Increment</string>
     <string name="log_time">Log time</string>
 
-    <string name="current_streak">Current %1$d</string>
+    <string name="current_streak">Current streak: %1$d</string>
 
     <string name="habit_type_simple">Simple</string>
     <string name="habit_type_timed">Timed</string>
@@ -724,4 +724,41 @@
     <string name="event_validation_interval">Enter a repeat interval of at least 1.</string>
     <string name="event_validation_count">Enter at least 1 occurrence.</string>
     <string name="event_validation_until">Repeat end must be on or after the event starts.</string>
+    <string name="notes_new_folder">New folder</string>
+    <string name="notes_rename_folder">Rename folder</string>
+    <string name="notes_move_folder">Move folder</string>
+    <string name="notes_delete_folder">Delete folder</string>
+    <string name="notes_folder_name">Folder name</string>
+    <string name="notes_choose_folder">Choose folder</string>
+    <string name="notes_root">Notes root</string>
+    <string name="notes_delete_folder_description">Delete “%1$s”?</string>
+    <string name="notes_delete_folder_warning">All notes and folders inside will be deleted.</string>
+    <string name="notes_move_contents_up">Move contents to parent</string>
+    <string name="notes_delete_contents">Delete folder and contents</string>
+    <string name="notes_move_selected">Move selected</string>
+    <string name="notes_create_note">Create note</string>
+    <string name="notes_import_note">Import note</string>
+    <plurals name="notes_folder_count">
+        <item quantity="one">%d note</item>
+        <item quantity="other">%d notes</item>
+    </plurals>
+    <string name="habit_timer_title">Habit timer</string>
+    <string name="habit_timer_daily_goal">Daily time goal</string>
+    <string name="habit_timer_start">Start</string>
+    <string name="habit_timer_pause">Pause</string>
+    <string name="habit_timer_resume">Resume</string>
+    <string name="habit_timer_stop">Stop and log</string>
+    <string name="habit_timer_paused">Paused</string>
+    <string name="habit_timer_paused_time">Paused · %1$s elapsed</string>
+    <string name="habit_timer_remaining">Time remaining</string>
+    <string name="habit_timer_goal_reached">Goal reached</string>
+    <string name="habit_timer_target">Session goal · %1$s</string>
+    <string name="habit_timer_progress">%1$s logged today · %2$s goal</string>
+    <string name="habit_timer_session_date">Session started on %1$s</string>
+    <string name="habit_timer_open">Open timer</string>
+    <string name="habit_timer_open_active">Open active timer</string>
+    <string name="habit_timer_notifications_off">Enable notifications to see the timer and its controls outside Flux.</string>
+    <string name="habit_timer_notification_settings">Enable notifications</string>
+    <string name="habit_timer_focus">Focus</string>
+    <string name="habit_timer_add_time">Add time</string>
 </resources>

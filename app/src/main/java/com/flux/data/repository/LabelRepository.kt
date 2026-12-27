@@ -7,5 +7,6 @@ interface LabelRepository {
     suspend fun upsertLabel(label: LabelModel)
     suspend fun deleteLabel(label: LabelModel)
     suspend fun deleteAllWorkspaceLabels(workspaceId: String)
-    fun loadAllLabels(): Flow<List<LabelModel>>
+
+    fun observeScoped(workspaceIds: List<String>, itemId: String?): Flow<List<LabelModel>>
 }

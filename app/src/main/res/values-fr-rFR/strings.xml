@@ -404,7 +404,7 @@
     <string name="increment">Augmenter</string>
     <string name="log_time">Enregistrer le temps</string>
 
-    <string name="current_streak">Actuel %1$d</string>
+    <string name="current_streak">Série actuelle : %1$d</string>
 
     <string name="habit_type_simple">Simple</string>
     <string name="habit_type_timed">Minuté</string>
@@ -726,4 +726,41 @@
     <string name="event_validation_interval">Saisissez un intervalle de répétition supérieur ou égal à 1.</string>
     <string name="event_validation_count">Saisissez au moins 1 occurrence.</string>
     <string name="event_validation_until">La fin de la répétition ne peut pas précéder le début.</string>
+    <string name="notes_new_folder">Nouveau dossier</string>
+    <string name="notes_rename_folder">Renommer le dossier</string>
+    <string name="notes_move_folder">Déplacer le dossier</string>
+    <string name="notes_delete_folder">Supprimer le dossier</string>
+    <string name="notes_folder_name">Nom du dossier</string>
+    <string name="notes_choose_folder">Choisir un dossier</string>
+    <string name="notes_root">Racine des notes</string>
+    <string name="notes_delete_folder_description">Supprimer « %1$s » ?</string>
+    <string name="notes_delete_folder_warning">Toutes les notes et tous les dossiers contenus seront supprimés.</string>
+    <string name="notes_move_contents_up">Déplacer le contenu vers le dossier parent</string>
+    <string name="notes_delete_contents">Supprimer le dossier et son contenu</string>
+    <string name="notes_move_selected">Déplacer la sélection</string>
+    <string name="notes_create_note">Créer une note</string>
+    <string name="notes_import_note">Importer une note</string>
+    <plurals name="notes_folder_count">
+        <item quantity="one">%d note</item>
+        <item quantity="other">%d notes</item>
+    </plurals>
+    <string name="habit_timer_title">Minuteur des habitudes</string>
+    <string name="habit_timer_daily_goal">Objectif quotidien de durée</string>
+    <string name="habit_timer_start">Démarrer</string>
+    <string name="habit_timer_pause">Mettre en pause</string>
+    <string name="habit_timer_resume">Reprendre</string>
+    <string name="habit_timer_stop">Arrêter et enregistrer</string>
+    <string name="habit_timer_paused">En pause</string>
+    <string name="habit_timer_paused_time">En pause · %1$s écoulé</string>
+    <string name="habit_timer_remaining">Temps restant</string>
+    <string name="habit_timer_goal_reached">Objectif atteint</string>
+    <string name="habit_timer_target">Objectif de la session · %1$s</string>
+    <string name="habit_timer_progress">%1$s aujourd’hui · Objectif : %2$s</string>
+    <string name="habit_timer_session_date">Session démarrée le %1$s</string>
+    <string name="habit_timer_open">Ouvrir le minuteur</string>
+    <string name="habit_timer_open_active">Ouvrir le minuteur actif</string>
+    <string name="habit_timer_notifications_off">Activez les notifications pour voir et contrôler le minuteur en dehors de Flux.</string>
+    <string name="habit_timer_notification_settings">Activer les notifications</string>
+    <string name="habit_timer_focus">Concentration</string>
+    <string name="habit_timer_add_time">Ajouter du temps</string>
 </resources>

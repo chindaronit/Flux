@@ -43,7 +43,8 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.SheetValue
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -162,7 +163,7 @@ fun EditJournal(
     val contentState = rememberSaveable(saver = textFieldStateSaver) { TextFieldState(journal.text) }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val sheetState = rememberModalBottomSheetState()
+    val sheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden)
     val hasContent = remember(journal.journalId) { journal.text.isNotBlank() }
     val currentWorkspace = workspaces.find { it.workspaceId == workspaceId }
     val pagerState = rememberPagerState(

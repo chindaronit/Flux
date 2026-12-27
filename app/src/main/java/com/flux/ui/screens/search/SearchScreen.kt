@@ -1,5 +1,12 @@
 package com.flux.ui.screens.search
 
+import androidx.compose.material3.ListItem
+import androidx.compose.foundation.clickable
+import androidx.compose.material.icons.filled.Folder
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.flux.data.model.NoteFolder
+import com.flux.ui.screens.notes.folderPath
+import com.flux.ui.state.collectScopedStates
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import android.content.Context
@@ -44,7 +51,8 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SheetState
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.SheetValue
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.key
@@ -82,6 +90,7 @@ import com.flux.data.model.TodoModel
 import com.flux.data.model.WorkspaceModel
 import com.flux.data.model.getSpacesList
 import com.flux.data.model.isCounted
+import com.flux.data.model.isTimed
 import com.flux.data.model.isLive
 import com.flux.navigation.Loader
 import com.flux.navigation.NavRoutes
@@ -132,15 +141,15 @@ import kotlin.collections.plus
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SearchScreen(navController: NavController, states: States, viewModels: ViewModels){
+fun SearchScreen(navController: NavController, baseStates: States, viewModels: ViewModels){
     val context = LocalContext.current
     var query by rememberSaveable { mutableStateOf("") }
     val allSpaces = getSpacesList().filter { it.id!=6 }
-    val lockedWorkspace = states.workspaceState.allWorkspaces.filter { it.isLocked }.map { it.workspaceId }
-    var filterState by remember {
+    val lockedWorkspace = baseStates.workspaceState.allWorkspaces.filter { it.isLocked }.map { it.workspaceId }
+    var filterState by remember(baseStates.workspaceState.isLoading) {
         mutableStateOf(
             FilterState(
-                selectedWorkspaceIds = states.workspaceState.allWorkspaces
+                selectedWorkspaceIds = baseStates.workspaceState.allWorkspaces
                     .filterNot { lockedWorkspace.contains(it.workspaceId) }
                     .map { it.workspaceId }
                     .toSet(),
@@ -151,21 +160,32 @@ fun SearchScreen(navController: NavController, states: States, viewModels: ViewM
             )
         )
     }
+    val sheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden, enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded))
+    val selectedWorkspaceIds = baseStates.workspaceState.allWorkspaces
+        .filterNot { lockedWorkspace.contains(it.workspaceId) }
+        .filter { it.workspaceId in filterState.selectedWorkspaceIds }.map { it.workspaceId }
+    val selectedSpaces = allSpaces.filter { it.id.toString() in filterState.selectedSpacesIds }
+
+    val selectedSpace = rememberSaveable { mutableIntStateOf(1) }
+    val activeSpace = selectedSpace.intValue.takeIf { id -> selectedSpaces.any { it.id == id } }
+        ?: selectedSpaces.firstOrNull()?.id
+    val states = baseStates.collectScopedStates(
+        viewModels, selectedWorkspaceIds, setOfNotNull(activeSpace),
+        loadLabels = activeSpace == 1 || activeSpace == 4
+    )
     val notesPreviewMode = states.settings.data.notesPreviewMode
     val radius = states.settings.data.cornerRadius
     val is24HourFormat = states.settings.data.is24HourFormat
     val isMonthlyView = states.settings.data.isCalendarMonthlyView
-    val isLoading =
-        states.notesState.isLoading || states.labelState.isLoading ||
-        states.journalState.isLoading || states.habitState.isLoading ||
-        states.eventState.isAllEventsLoading || states.progressBoardState.isLoading ||
-        states.todoState.isLoading
-
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    val selectedWorkspaceIds = states.workspaceState.allWorkspaces
-        .filterNot { lockedWorkspace.contains(it.workspaceId) }
-        .filter { it.workspaceId in filterState.selectedWorkspaceIds }.map { it.workspaceId }
-    val selectedSpaces = allSpaces.filter { it.id.toString() in filterState.selectedSpacesIds }
+    val isLoading = baseStates.workspaceState.isLoading || when (activeSpace) {
+        1 -> states.notesState.isLoading || states.labelState.isLoading
+        2 -> states.todoState.isLoading
+        3 -> states.eventState.isAllEventsLoading
+        4 -> states.journalState.isLoading || states.labelState.isLoading
+        5 -> states.habitState.isLoading
+        7 -> states.progressBoardState.isLoading
+        else -> false
+    }
 
     val labels = states.labelState.allLabels
         .filterNot { lockedWorkspace.contains(it.workspaceId) }
@@ -174,6 +194,13 @@ fun SearchScreen(navController: NavController, states: States, viewModels: ViewM
     val labelMap = remember(labels) { labels.associateBy { it.labelId } }
     var isToolsSheetVisible by remember { mutableStateOf(false) }
 
+    val folders = key(selectedWorkspaceIds, activeSpace) {
+        if (activeSpace == 1) {
+            remember(selectedWorkspaceIds) { viewModels.notesViewModel.observeFoldersForWorkspaces(selectedWorkspaceIds) }
+                .collectAsStateWithLifecycle(initialValue = emptyList()).value
+        } else emptyList()
+    }
+    val matchingFolders = if (query.isNotBlank()) folders.filter { it.name.contains(query, true) } else emptyList()
     val notes = states.notesState.allNotes
         .filter { selectedWorkspaceIds.contains(it.workspaceId) }
         .filter { note ->
@@ -226,7 +253,6 @@ fun SearchScreen(navController: NavController, states: States, viewModels: ViewM
     val inProgressItems = boardItems.filter { it.status == 1 }
     val completedItems = boardItems.filter { it.status == 2 }
     var selectedProgressBoardItem by remember { mutableStateOf<ProgressBoardModel?>(null) }
-    val selectedSpace = rememberSaveable { mutableIntStateOf(1) }
     val eventZone = ZoneId.systemDefault()
     val eventDay = LocalDate.ofEpochDay(selectedDate)
     val eventSeries = remember(states.eventState.calendarSeries, selectedWorkspaceIds, lockedWorkspace) {
@@ -280,7 +306,7 @@ fun SearchScreen(navController: NavController, states: States, viewModels: ViewM
     }
 
     fun hasOrAppendSpace(workspaceId: String, spaceId: Int){
-        val workspaces = states.workspaceState.allWorkspaces
+        val workspaces = baseStates.workspaceState.allWorkspaces
         val selectedWorkspace = workspaces.find { it.workspaceId == workspaceId }
         val currentSpaces = selectedWorkspace!!.selectedSpaces
 
@@ -327,7 +353,7 @@ fun SearchScreen(navController: NavController, states: States, viewModels: ViewM
 
     if(showWorkspaceSelectorDialog){
         SelectWorkspaceDialog(
-            workspaces = states.workspaceState.allWorkspaces,
+            workspaces = baseStates.workspaceState.allWorkspaces,
             onDismiss = { showWorkspaceSelectorDialog = false },
             onConfirm = {
                 navigateToCreateNewSpaceEntry(it)
@@ -393,7 +419,21 @@ fun SearchScreen(navController: NavController, states: States, viewModels: ViewM
                             }
 
                             when(selectedSpace.intValue) {
-                                1 -> searchedNotes(navController, notesPreviewMode, radius, notes, labels)
+                                1 -> {
+                                    items(matchingFolders, key = { "folder:" + it.id }) { folder ->
+                                        val path = folderPath(folders, folder.id).joinToString(" / ") { it.name }
+                                        ListItem(
+                                            headlineContent = { Text(path) },
+                                            leadingContent = { Icon(Icons.Default.Folder, null) },
+                                            modifier = Modifier.clickable {
+                                                navController.navigate(NavRoutes.WorkspaceHome.withArgs(folder.workspaceId) + "?spaceId=1")
+                                                navController.currentBackStackEntry?.savedStateHandle?.set("openNoteFolder:${folder.workspaceId}", folder.id)
+                                            }
+                                        )
+                                    }
+                                    if (notes.isEmpty() && matchingFolders.isEmpty()) item { EmptyData() }
+                                    searchedNotes(navController, notesPreviewMode, radius, notes, labels, folders)
+                                }
                                 2 -> searchedTodo(navController, radius, context, expandedTODOIds.value, todoLists, { id->
                                     val todoItem = todoLists.first { it.id == id }
                                     val workspaceId = todoItem.workspaceId
@@ -436,7 +476,7 @@ fun SearchScreen(navController: NavController, states: States, viewModels: ViewM
     if(isToolsSheetVisible){
         FilterSheet(
             filterState,
-            states.workspaceState.allWorkspaces.filterNot { lockedWorkspace.contains(it.workspaceId) },
+            baseStates.workspaceState.allWorkspaces.filterNot { lockedWorkspace.contains(it.workspaceId) },
             allSpaces,
             sheetState,
             { isToolsSheetVisible=false }
@@ -451,19 +491,32 @@ fun SearchScreen(navController: NavController, states: States, viewModels: ViewM
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
-fun LazyListScope.searchedNotes(navController: NavController, notesPreviewMode: Int, radius: Int, notes: List<NotesModel>, labels: List<LabelModel>){
-    if (notes.isEmpty()) item { EmptyData() }
+fun LazyListScope.searchedNotes(
+    navController: NavController,
+    notesPreviewMode: Int,
+    radius: Int,
+    notes: List<NotesModel>,
+    labels: List<LabelModel>,
+    folders: List<NoteFolder>
+) {
     items(notes, key = { it.notesId }) { note ->
-        NotesPreviewCard(
-            radius = radius,
-            isSelected = false,
-            note = note,
-            notesPreviewMode = notesPreviewMode,
-            labels = labels.filter { note.labels.contains(it.labelId) }.map { it.value },
-            onClick = { navController.navigate(NavRoutes.NoteDetails.withArgs(note.workspaceId, note.notesId)) },
-            onLongPressed = { navController.navigate(NavRoutes.WorkspaceHome.withArgs(note.workspaceId) + "?spaceId=1") },
-            modifier = Modifier.fillMaxWidth()
-        )
+        Column {
+            val path = folderPath(folders, note.folderId).joinToString(" / ") { it.name }
+            if (path.isNotEmpty()) Text(path, style = MaterialTheme.typography.labelSmall)
+            NotesPreviewCard(
+                radius = radius,
+                isSelected = false,
+                note = note,
+                notesPreviewMode = notesPreviewMode,
+                labels = labels.filter { note.labels.contains(it.labelId) }.map { it.value },
+                onClick = { navController.navigate(NavRoutes.NoteDetails.withArgs(note.workspaceId, note.notesId)) },
+                onLongPressed = {
+                    navController.navigate(NavRoutes.WorkspaceHome.withArgs(note.workspaceId) + "?spaceId=1")
+                    navController.currentBackStackEntry?.savedStateHandle?.set("openNoteFolder:${note.workspaceId}", note.folderId)
+                },
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
     }
 }
 
@@ -511,7 +564,9 @@ fun LazyListScope.searchedHabits(
             is24HourFormat = is24HourFormat,
             instances = habitInstances,
             onClick = { date ->
-                if (isDateAllowedForHabit(habit.recurrence, date)) {
+                if (habit.isTimed) {
+                    navController.navigate(NavRoutes.HabitDetails.withArgs(habit.workspaceId, habit.id))
+                } else if (isDateAllowedForHabit(habit.recurrence, date)) {
                     val oldInstance = habitInstances.find { it.instanceDate == date }
                     val count = if(habit.isCounted){
                         if(oldInstance!=null) oldInstance.count+1
