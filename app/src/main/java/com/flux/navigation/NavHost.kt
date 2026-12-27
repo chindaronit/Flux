@@ -72,7 +72,12 @@ fun AppNavHost(
             else Toast.makeText(context, wrongPasskey, Toast.LENGTH_SHORT).show()
         }, onDismissRequest = onReminderConsumed)
     }
-    NavHost(navController, startDestination = NavRoutes.AuthScreen.route) {
+    NavHost(
+        navController = navController,
+        startDestination = NavRoutes.AuthScreen.route,
+        predictivePopEnterTransition = { _ -> androidx.compose.animation.EnterTransition.None },
+        predictivePopExitTransition = { _ -> androidx.compose.animation.ExitTransition.None }
+    ) {
         NotesScreens.forEach { (route, screen) ->
             val arguments = mutableListOf<NamedNavArgument>()
 
