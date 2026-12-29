@@ -766,4 +766,12 @@
     <string name="diagram_zoom_in">Inzoomen</string>
     <string name="diagram_zoom_out">Uitzoomen</string>
     <string name="diagram_fit">Aanpassen aan weergave</string>
+    <string name="attach_document">Document bijvoegen</string>
+    <string name="note_document_unsupported">Kies een tekst-, DOCX-, ODT-, RTF- of PDF-bestand zonder wachtwoord.</string>
+    <string name="note_document_import_failed">Kan het document niet bijvoegen. Controleer toegang en opslagruimte.</string>
+    <string name="note_document_unavailable">Document niet beschikbaar</string>
+    <string name="note_document_expand">Op volledig scherm openen</string>
+    <string name="note_document_previous">Vorige pagina</string>
+    <string name="note_document_next">Volgende pagina</string>
+    <string name="note_document_back">Terug naar notitie</string>
 </resources>

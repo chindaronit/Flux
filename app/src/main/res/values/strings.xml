@@ -765,4 +765,12 @@
     <string name="diagram_zoom_in">Zoom in</string>
     <string name="diagram_zoom_out">Zoom out</string>
     <string name="diagram_fit">Fit to view</string>
+    <string name="attach_document">Attach document</string>
+    <string name="note_document_unsupported">Choose a text, DOCX, ODT, RTF or PDF file without password protection.</string>
+    <string name="note_document_import_failed">Could not attach this document. Check file access and storage.</string>
+    <string name="note_document_unavailable">Document unavailable</string>
+    <string name="note_document_expand">Open full screen</string>
+    <string name="note_document_previous">Previous page</string>
+    <string name="note_document_next">Next page</string>
+    <string name="note_document_back">Back to note</string>
 </resources>

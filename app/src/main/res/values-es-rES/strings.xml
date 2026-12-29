@@ -763,4 +763,12 @@
     <string name="diagram_zoom_in">Acercar</string>
     <string name="diagram_zoom_out">Alejar</string>
     <string name="diagram_fit">Ajustar a la vista</string>
+    <string name="attach_document">Adjuntar documento</string>
+    <string name="note_document_unsupported">Elige un archivo de texto, DOCX, ODT, RTF o PDF sin contraseña.</string>
+    <string name="note_document_import_failed">No se pudo adjuntar el documento. Comprueba el acceso y el almacenamiento.</string>
+    <string name="note_document_unavailable">Documento no disponible</string>
+    <string name="note_document_expand">Abrir en pantalla completa</string>
+    <string name="note_document_previous">Página anterior</string>
+    <string name="note_document_next">Página siguiente</string>
+    <string name="note_document_back">Volver a la nota</string>
 </resources>

@@ -75,6 +75,7 @@ import androidx.compose.material.icons.filled.TextFields
 import androidx.compose.material.icons.filled.Verified
 import androidx.compose.material.icons.outlined.AddChart
 import androidx.compose.material.icons.outlined.AlternateEmail
+import androidx.compose.material.icons.outlined.AttachFile
 import androidx.compose.material.icons.outlined.AudioFile
 import androidx.compose.material.icons.outlined.AutoStories
 import androidx.compose.material.icons.outlined.CheckBox
@@ -1955,7 +1956,8 @@ fun MarkdownEditorRow(
     onImageButtonClick: () -> Unit,
     onAudioButtonClick: () -> Unit,
     onRecordAudioClick: () -> Unit,
-    onVideoButtonClick: () -> Unit
+    onVideoButtonClick: () -> Unit,
+    onDocumentClick: (() -> Unit)? = null
 ) {
 
     var isExpanded by rememberSaveable { mutableStateOf(false) }
@@ -2251,6 +2253,14 @@ fun MarkdownEditorRow(
 
         // ── Media ─────────────────────────────────────────────────
         ToolbarSection {
+            onDocumentClick?.let { attach ->
+                CustomIconButton(
+                    imageVector = Icons.Outlined.AttachFile,
+                    contentDescription = stringResource(R.string.attach_document),
+                    onClick = attach
+                )
+            }
+
             CustomIconButton(
                 imageVector = Icons.Outlined.Image,
                 contentDescription = "Image",

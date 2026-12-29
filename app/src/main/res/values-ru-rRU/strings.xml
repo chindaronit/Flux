@@ -774,4 +774,12 @@
     <string name="diagram_zoom_in">Приблизить</string>
     <string name="diagram_zoom_out">Отдалить</string>
     <string name="diagram_fit">Вписать в область просмотра</string>
+    <string name="attach_document">Прикрепить документ</string>
+    <string name="note_document_unsupported">Выберите текстовый файл, DOCX, ODT, RTF или PDF без пароля.</string>
+    <string name="note_document_import_failed">Не удалось прикрепить документ. Проверьте доступ к файлу и свободное место.</string>
+    <string name="note_document_unavailable">Документ недоступен</string>
+    <string name="note_document_expand">Открыть на весь экран</string>
+    <string name="note_document_previous">Предыдущая страница</string>
+    <string name="note_document_next">Следующая страница</string>
+    <string name="note_document_back">Вернуться к заметке</string>
 </resources>

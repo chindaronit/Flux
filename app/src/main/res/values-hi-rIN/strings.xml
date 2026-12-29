@@ -766,4 +766,12 @@
     <string name="diagram_zoom_in">ज़ूम इन करें</string>
     <string name="diagram_zoom_out">ज़ूम आउट करें</string>
     <string name="diagram_fit">दृश्य में फ़िट करें</string>
+    <string name="attach_document">दस्तावेज़ जोड़ें</string>
+    <string name="note_document_unsupported">बिना पासवर्ड वाली टेक्स्ट, DOCX, ODT, RTF या PDF फ़ाइल चुनें।</string>
+    <string name="note_document_import_failed">दस्तावेज़ नहीं जोड़ा जा सका। फ़ाइल की अनुमति और स्टोरेज जाँचें।</string>
+    <string name="note_document_unavailable">दस्तावेज़ उपलब्ध नहीं है</string>
+    <string name="note_document_expand">पूरी स्क्रीन में खोलें</string>
+    <string name="note_document_previous">पिछला पेज</string>
+    <string name="note_document_next">अगला पेज</string>
+    <string name="note_document_back">नोट पर वापस जाएँ</string>
 </resources>

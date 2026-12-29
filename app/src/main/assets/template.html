@@ -32,6 +32,116 @@
             pointer-events: auto;
         }
         a { color: {{LINK_COLOR}}; }
+        .note-document {
+            position: relative;
+            display: block;
+            margin: 6px 0;
+            color: {{TEXT_COLOR}};
+        }
+        .note-document-header {
+            display: flex;
+            align-items: center;
+            padding-inline-start: 10px;
+            margin-bottom: 4px;
+            border: 1px solid {{BORDER_COLOR}};
+            border-color: color-mix(in srgb, {{BORDER_COLOR}} 40%, transparent);
+            border-radius: 8px;
+            font-size: .875rem;
+        }
+        .note-document-header strong {
+            flex: 1;
+            font-weight: 500;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .note-document button {
+            display: grid;
+            place-items: center;
+            min-width: 44px;
+            min-height: 44px;
+            padding: 0;
+            border: 0;
+            border-radius: 50%;
+            background: transparent;
+            color: {{LINK_COLOR}};
+        }
+        .note-document button:disabled { opacity: .4; }
+        .note-document button:active { opacity: .65; }
+        .note-document svg {
+            width: 20px;
+            height: 20px;
+            fill: none;
+            stroke: currentColor;
+            stroke-width: 2;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+        .note-document-content {
+            display: block;
+            border-radius: 8px;
+            overflow: hidden;
+            background: {{PRE_BACKGROUND}};
+            padding: 8px 10px;
+            font: .95rem/1.45 monospace;
+            white-space: pre-wrap;
+            overflow-wrap: anywhere;
+            max-height: 11.6em;
+        }
+        .note-document[data-pdf] .note-document-content {
+            max-height: none;
+            padding: 0;
+            background: transparent;
+        }
+        .note-document[data-office] .note-document-content {
+            background: white;
+            color: #202124;
+        }
+        .note-document-content iframe {
+            display: block;
+            width: 100%;
+            height: 10em;
+            border: 0;
+            pointer-events: none;
+        }
+        .note-document-content img {
+            display: block;
+            width: 100%;
+            height: auto;
+        }
+        .note-document-pages:not([hidden]) {
+            position: absolute;
+            bottom: 4px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            align-items: center;
+            color: white;
+            font-size: .8125rem;
+            font-variant-numeric: tabular-nums;
+            white-space: nowrap;
+            direction: ltr;
+        }
+        /* Keep the touch targets larger than the visible control strip. */
+        .note-document-pages::before {
+            content: "";
+            position: absolute;
+            inset: 5px 2px;
+            z-index: -1;
+            background: rgba(24, 26, 32, .8);
+            border-radius: 20px;
+        }
+        .note-document-pages button { color: inherit; }
+        .note-document[aria-busy="true"] .note-document-content { opacity: .55; }
+        .note-document[aria-busy="true"] .note-document-content:empty::after {
+            content: "…";
+            display: block;
+            text-align: center;
+        }
+        @media print {
+            .note-document button, .note-document-pages:not([hidden]) { display: none; }
+            .note-document { break-inside: avoid; }
+        }
         .diagram-reader {
             margin: 16px 0;
             border: 1px solid {{BORDER_COLOR}};
@@ -244,6 +354,7 @@
 
         processImages: () => {
             document.querySelectorAll('img').forEach((img, index) => {
+                if (img.closest('.note-document')) return;
                 const imageName = img.getAttribute('src');
                 const id = 'img_' + index;
                 img.setAttribute('data-id', id);
@@ -573,6 +684,7 @@
     });
 </script>
 
+<script src="file:///android_asset/note-documents.js"></script>
 <script src="file:///android_asset/mermaid.min.js"></script>
 <script src="file:///android_asset/katex/katex.min.js"></script>
 <script src="file:///android_asset/katex/auto-render.min.js"></script>

@@ -759,4 +759,12 @@
     <string name="diagram_zoom_in">Vergrößern</string>
     <string name="diagram_zoom_out">Verkleinern</string>
     <string name="diagram_fit">Ansicht anpassen</string>
+    <string name="attach_document">Dokument anhängen</string>
+    <string name="note_document_unsupported">Wähle eine Text-, DOCX-, ODT-, RTF- oder PDF-Datei ohne Passwortschutz.</string>
+    <string name="note_document_import_failed">Dokument konnte nicht angehängt werden. Prüfe Zugriff und Speicherplatz.</string>
+    <string name="note_document_unavailable">Dokument nicht verfügbar</string>
+    <string name="note_document_expand">Im Vollbild öffnen</string>
+    <string name="note_document_previous">Vorherige Seite</string>
+    <string name="note_document_next">Nächste Seite</string>
+    <string name="note_document_back">Zurück zur Notiz</string>
 </resources>

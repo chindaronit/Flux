@@ -767,4 +767,12 @@
     <string name="diagram_zoom_in">放大</string>
     <string name="diagram_zoom_out">缩小</string>
     <string name="diagram_fit">适应视图</string>
+    <string name="attach_document">添加文档</string>
+    <string name="note_document_unsupported">请选择未设置密码的文本、DOCX、ODT、RTF 或 PDF 文件。</string>
+    <string name="note_document_import_failed">无法添加文档。请检查文件访问权限和存储空间。</string>
+    <string name="note_document_unavailable">文档不可用</string>
+    <string name="note_document_expand">全屏打开</string>
+    <string name="note_document_previous">上一页</string>
+    <string name="note_document_next">下一页</string>
+    <string name="note_document_back">返回笔记</string>
 </resources>

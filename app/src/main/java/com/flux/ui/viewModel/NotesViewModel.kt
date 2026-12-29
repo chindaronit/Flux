@@ -4,6 +4,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.Flow
 import android.content.Context
 import android.graphics.Bitmap
+import android.net.Uri
 import android.webkit.WebView
 import android.widget.Toast
 import androidx.compose.ui.util.fastJoinToString
@@ -17,6 +18,7 @@ import com.flux.data.repository.SettingsRepository
 import com.flux.other.Constants
 import com.flux.other.ExportType
 import com.flux.other.HeaderNode
+import com.flux.other.NoteDocuments
 import com.flux.other.PARSER
 import com.flux.other.convertHtmlToBitmap
 import com.flux.other.getFileExtension
@@ -52,6 +54,7 @@ import org.commonmark.ext.task.list.items.TaskListItemMarker
 import org.commonmark.ext.task.list.items.TaskListItemsExtension
 import org.commonmark.node.AbstractVisitor
 import org.commonmark.node.Heading
+import org.commonmark.node.Link
 import org.commonmark.node.ListItem
 import org.commonmark.node.Paragraph
 import org.commonmark.node.Text
@@ -96,11 +99,23 @@ class NotesViewModel @Inject constructor(
         .includeSourceSpans(IncludeSourceSpans.BLOCKS_AND_INLINES).build()
     private var lastOutlineContentHash: Int? = null
 
-    data class ReaderMarkdown(val html: String, val token: String, val taskOffsets: Set<Int>)
+    suspend fun attachDocument(context: Context, source: Uri, selectedRoot: Uri?): String =
+        withContext(Dispatchers.IO) {
+            if (selectedRoot != null) settingsRepository.saveStorageRoot(selectedRoot)
+            NoteDocuments.attach(context, settingsRepository.getStorageRoot(), source)
+        }
+
+    data class ReaderMarkdown(
+        val html: String,
+        val token: String,
+        val taskOffsets: Set<Int>,
+        val documents: Map<String, String>
+    )
 
     fun renderReaderMarkdown(markdown: String): ReaderMarkdown {
         val token = UUID.randomUUID().toString()
         val taskOffsets = mutableSetOf<Int>()
+        val documents = mutableMapOf<String, String>()
         val document = readerParser.parse(markdown)
         document.accept(object : AbstractVisitor() {
             override fun visit(listItem: ListItem) {
@@ -123,6 +138,12 @@ class NotesViewModel @Inject constructor(
             .softbreak("<br>\n")
             .attributeProviderFactory {
                 AttributeProvider { node, tagName, attributes ->
+                    if (tagName == "a" && node is Link) {
+                        NoteDocuments.fileName(node.destination)?.let { file ->
+                            documents[file] = (node.firstChild as? Text)?.literal ?: file
+                            attributes["data-flux-document"] = "$token/$file"
+                        }
+                    }
                     if (tagName == "input" && node is TaskListItemMarker) {
                         val item = node.parent as? ListItem
                         val start = item?.firstChild?.next?.firstChild
@@ -140,7 +161,7 @@ class NotesViewModel @Inject constructor(
                 }
             }
             .build()
-        return ReaderMarkdown(readerRenderer.render(document), token, taskOffsets)
+        return ReaderMarkdown(readerRenderer.render(document), token, taskOffsets, documents)
     }
 
     fun renderMarkdown(markdown: String): String {

@@ -82,7 +82,9 @@ fun ReadView(
     scrollState: ScrollState,
     isAppInDarkMode: Boolean=false,
     onWebViewReady: (WebView)->Unit,
-    onTaskToggle: ((String, Int, Boolean) -> Unit)? = null
+    onTaskToggle: ((String, Int, Boolean) -> Unit)? = null,
+    documents: Map<String, String> = emptyMap(),
+    documentToken: String? = null
 ) {
     val context = LocalContext.current
     val colorScheme = MaterialTheme.colorScheme
@@ -93,6 +95,21 @@ fun ReadView(
     val load = remember { ReaderLoad() }
     val coroutineScope = rememberCoroutineScope()
     var webView by remember { mutableStateOf<WebView?>(null) }
+    val currentRoot by rememberUpdatedState(rootUri)
+    val currentDocuments by rememberUpdatedState(documents)
+    val currentToken by rememberUpdatedState(documentToken)
+    var expandedFile by rememberSaveable { mutableStateOf<String?>(null) }
+    var expandedPage by rememberSaveable { mutableStateOf(0) }
+
+    LaunchedEffect(documentToken, webView) {
+        if (documentToken != null && documents.isNotEmpty()) webView?.initializeDocuments()
+    }
+    expandedFile?.let { file ->
+        val title = documents[file]
+        if (title != null && rootUri != null && documentToken != null) {
+            DocumentReader(rootUri, file, title, expandedPage) { expandedFile = null }
+        }
+    }
     val diagramLabels = DiagramLabels(
         controls = stringResource(R.string.diagram_controls),
         zoomIn = stringResource(R.string.diagram_zoom_in),
@@ -201,6 +218,18 @@ fun ReadView(
                         request: WebResourceRequest
                     ): Boolean {
                         val uri = request.url
+                        if (uri.scheme == "flux-document") {
+                            val parts = uri.pathSegments
+                            val page = parts.getOrNull(2)?.toIntOrNull()
+                            if (request.isForMainFrame && request.hasGesture() && uri.host == "open" &&
+                                parts.size == 3 && parts[0] == currentToken && parts[1] in currentDocuments &&
+                                page != null && page >= 0
+                            ) {
+                                expandedFile = parts[1]
+                                expandedPage = page
+                            }
+                            return true
+                        }
                         if (uri.scheme == "flux-task") {
                             val parts = uri.pathSegments
                             val offset = parts.getOrNull(1)?.toIntOrNull()
@@ -221,6 +250,7 @@ fun ReadView(
                     }
 
                     override fun onPageFinished(view: WebView, url: String) {
+                        if (currentToken != null && currentDocuments.isNotEmpty()) view.initializeDocuments()
                         val position = load.scrollPosition ?: return
                         val page = load.data
                         view.postVisualStateCallback(0L, object : WebView.VisualStateCallback() {
@@ -254,6 +284,12 @@ fun ReadView(
                         return super.shouldInterceptRequest(view, request)
                     }
                 }
+                addJavascriptInterface(
+                    DocumentPreview(coroutineScope, { webView }, { currentRoot }) { token, file ->
+                        token == currentToken && file in currentDocuments
+                    },
+                    "noteDocuments"
+                )
                 addJavascriptInterface(
                     object {
                         @JavascriptInterface
@@ -379,7 +415,8 @@ fun ReadView(
         },
         update = {
             it.setBackgroundColor(markdownStyles.backgroundColor)
-            if (load.data == data) return@AndroidView
+            if (load.data == data && (documents.isEmpty() || load.root == rootUri)) return@AndroidView
+            load.root = rootUri
             if (load.data != null && load.scrollPosition == null) {
                 load.scrollPosition = it.scrollX to it.scrollY
             }
@@ -403,6 +440,7 @@ fun ReadView(
 }
 
 private class ReaderLoad {
+    var root: String? = null
     var data: String? = null
     var scrollPosition: Pair<Int, Int>? = null
 }
