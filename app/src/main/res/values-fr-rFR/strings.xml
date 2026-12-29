@@ -763,4 +763,8 @@
     <string name="habit_timer_notification_settings">Activer les notifications</string>
     <string name="habit_timer_focus">Concentration</string>
     <string name="habit_timer_add_time">Ajouter du temps</string>
+    <string name="diagram_controls">Commandes du diagramme</string>
+    <string name="diagram_zoom_in">Zoom avant</string>
+    <string name="diagram_zoom_out">Zoom arrière</string>
+    <string name="diagram_fit">Adapter à la vue</string>
 </resources>

@@ -32,6 +32,50 @@
             pointer-events: auto;
         }
         a { color: {{LINK_COLOR}}; }
+        .diagram-reader {
+            margin: 16px 0;
+            border: 1px solid {{BORDER_COLOR}};
+            border-radius: 8px;
+        }
+        .diagram-toolbar {
+            display: flex;
+            justify-content: flex-end;
+            gap: 4px;
+            padding: 4px;
+        }
+        .diagram-toolbar button {
+            min-width: 44px;
+            min-height: 44px;
+            border: 0;
+            border-radius: 6px;
+            background: transparent;
+            color: {{LINK_COLOR}};
+            font-size: 22px;
+        }
+        .diagram-toolbar button:disabled { opacity: .45; }
+        .diagram-viewport {
+            max-height: 55vh;
+            overflow: auto;
+        }
+        .diagram-viewport > svg {
+            display: block;
+            max-width: none !important;
+            margin: auto;
+            user-select: none;
+        }
+        @media (pointer: fine) {
+            .diagram-viewport { cursor: grab; }
+            .diagram-viewport:active { cursor: grabbing; }
+        }
+        @media print {
+            .diagram-toolbar { display: none; }
+            .diagram-reader { border: 0; break-inside: avoid; }
+            .diagram-viewport { max-height: none; overflow: visible; }
+            .diagram-viewport > svg {
+                width: 100% !important;
+                height: auto !important;
+            }
+        }
         p code, td code {
             background-color: {{CODE_BACKGROUND}};
             padding: 4px 4px 2px 4px;
@@ -361,8 +405,143 @@
         }
     };
 
-    // 执行初始化函数
+    function addDiagramControls(diagram, svg) {
+        const bounds = svg.viewBox.baseVal;
+        const width = bounds.width || svg.getBoundingClientRect().width;
+        const height = bounds.height || svg.getBoundingClientRect().height;
+        if (!width || !height) return;
+
+        const reader = document.createElement('div');
+        reader.className = 'diagram-reader';
+        const toolbar = document.createElement('div');
+        toolbar.className = 'diagram-toolbar';
+        toolbar.setAttribute('role', 'group');
+        toolbar.setAttribute('aria-label', '{{DIAGRAM_CONTROLS}}');
+        const viewport = document.createElement('div');
+        viewport.className = 'diagram-viewport';
+        viewport.tabIndex = 0;
+        viewport.setAttribute('role', 'region');
+        viewport.setAttribute('aria-label', '{{DIAGRAM_CONTROLS}}');
+        reader.append(toolbar, viewport);
+        diagram.replaceWith(reader);
+        viewport.append(svg);
+
+        function control(symbol, label, action) {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.textContent = symbol;
+            button.title = label;
+            button.setAttribute('aria-label', label);
+            button.addEventListener('click', action);
+            toolbar.append(button);
+            return button;
+        }
+
+        const minZoom = 0.5;
+        const maxZoom = 6;
+        let zoom = 1;
+        let scale = 1;
+        const zoomOut = control('−', '{{DIAGRAM_ZOOM_OUT}}', () => resize(zoom / 1.25));
+        const zoomIn = control('+', '{{DIAGRAM_ZOOM_IN}}', () => resize(zoom * 1.25));
+        control('⤢', '{{DIAGRAM_FIT}}', () => {
+            resize(1);
+            viewport.scrollTo(0, 0);
+        });
+
+        function center() {
+            return { x: viewport.clientWidth / 2, y: viewport.clientHeight / 2 };
+        }
+
+        function resize(nextZoom, from = center(), to = from) {
+            const oldRect = svg.getBoundingClientRect();
+            const viewportRect = viewport.getBoundingClientRect();
+            const x = (viewportRect.left + from.x - oldRect.left) / scale;
+            const y = (viewportRect.top + from.y - oldRect.top) / scale;
+            zoom = Math.max(minZoom, Math.min(maxZoom, nextZoom));
+            const fit = Math.min(1, reader.clientWidth / width, window.innerHeight * 0.55 / height);
+            scale = Math.max(fit, Number.EPSILON) * zoom;
+            svg.style.width = (width * scale) + 'px';
+            svg.style.height = (height * scale) + 'px';
+            const newRect = svg.getBoundingClientRect();
+            viewport.scrollLeft += newRect.left - viewportRect.left + x * scale - to.x;
+            viewport.scrollTop += newRect.top - viewportRect.top + y * scale - to.y;
+            zoomOut.disabled = zoom <= minZoom;
+            zoomIn.disabled = zoom >= maxZoom;
+        }
+
+        resize(1);
+        viewport.scrollTo(0, 0);
+        window.addEventListener('resize', () => resize(zoom));
+
+        function pinchPosition(touches) {
+            const [a, b] = touches;
+            const rect = viewport.getBoundingClientRect();
+            return {
+                x: (a.clientX + b.clientX) / 2 - rect.left,
+                y: (a.clientY + b.clientY) / 2 - rect.top,
+                distance: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY)
+            };
+        }
+
+        let pinch = null;
+        viewport.addEventListener('touchstart', event => {
+            if (event.touches.length === 2) {
+                pinch = pinchPosition(event.touches);
+                if (event.cancelable) event.preventDefault();
+            }
+        }, { passive: false });
+        viewport.addEventListener('touchmove', event => {
+            if (!pinch || event.touches.length !== 2) return;
+            if (event.cancelable) event.preventDefault();
+            const next = pinchPosition(event.touches);
+            if (pinch.distance > 0) resize(zoom * next.distance / pinch.distance, pinch, next);
+            pinch = next;
+        }, { passive: false });
+        viewport.addEventListener('touchend', () => pinch = null);
+        viewport.addEventListener('touchcancel', () => pinch = null);
+
+        viewport.addEventListener('pointerdown', event => {
+            if (event.pointerType !== 'mouse' || event.button !== 0 ||
+                !svg.contains(event.target) || event.target.closest('a')) return;
+            viewport.setPointerCapture(event.pointerId);
+            event.preventDefault();
+        });
+        viewport.addEventListener('pointermove', event => {
+            if (!viewport.hasPointerCapture(event.pointerId)) return;
+            viewport.scrollLeft -= event.movementX;
+            viewport.scrollTop -= event.movementY;
+        });
+    }
+
+    async function renderDiagrams() {
+        mermaid.initialize({
+            startOnLoad: false,
+            theme: '{{COLOR_SCHEME}}' === 'dark' ? 'dark' : 'default'
+        });
+        for (const diagram of document.querySelectorAll('pre.mermaid, div.mermaid, pre:has(> code.language-mermaid)')) {
+            try {
+                const code = diagram.firstElementChild;
+                if (code?.matches('code.language-mermaid')) diagram.textContent = code.textContent;
+                await mermaid.run({ nodes: [diagram] });
+                const svg = diagram.querySelector('svg');
+                if (svg) addDiagramControls(diagram, svg);
+            } catch (error) {
+                console.warn('Mermaid diagram could not be rendered', error);
+            }
+        }
+    }
+
     document.addEventListener('DOMContentLoaded', () => {
+        document.querySelectorAll('input[type="checkbox"][data-flux-task]').forEach(input => {
+            input.disabled = false;
+            input.addEventListener('click', event => {
+                event.preventDefault();
+                if (!event.isTrusted) return;
+
+                window.location.href = 'flux-task://toggle/' + input.dataset.fluxTask
+                    + '/' + input.checked;
+            });
+        });
         handlers.processMediaItems();
         const lightTheme = document.getElementById('prism-light-theme');
         const darkTheme = document.getElementById('prism-dark-theme');
@@ -372,13 +551,7 @@
         lightTheme.disabled = isDarkMode;
         darkTheme.disabled = !isDarkMode;
 
-        // 初始化 Mermaid（如果可用）
-        if (typeof mermaid !== 'undefined') {
-            mermaid.initialize({
-                startOnLoad: true,
-                theme: '{{COLOR_SCHEME}}' === 'dark' ? 'dark' : 'default'
-            });
-        }
+        if (typeof mermaid !== 'undefined') renderDiagrams();
 
         // 初始化KaTeX渲染
         if (typeof renderMathInElement !== 'undefined') {

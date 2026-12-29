@@ -761,4 +761,8 @@
     <string name="habit_timer_notification_settings">Enable notifications</string>
     <string name="habit_timer_focus">Focus</string>
     <string name="habit_timer_add_time">Add time</string>
+    <string name="diagram_controls">Diagram controls</string>
+    <string name="diagram_zoom_in">Zoom in</string>
+    <string name="diagram_zoom_out">Zoom out</string>
+    <string name="diagram_fit">Fit to view</string>
 </resources>

@@ -763,4 +763,8 @@
     <string name="habit_timer_notification_settings">启用通知</string>
     <string name="habit_timer_focus">专注</string>
     <string name="habit_timer_add_time">增加时间</string>
+    <string name="diagram_controls">图表控件</string>
+    <string name="diagram_zoom_in">放大</string>
+    <string name="diagram_zoom_out">缩小</string>
+    <string name="diagram_fit">适应视图</string>
 </resources>

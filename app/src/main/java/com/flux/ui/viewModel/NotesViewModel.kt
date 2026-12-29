@@ -48,12 +48,19 @@ import org.commonmark.ext.gfm.tables.TablesExtension
 import org.commonmark.ext.heading.anchor.HeadingAnchorExtension
 import org.commonmark.ext.image.attributes.ImageAttributesExtension
 import org.commonmark.ext.ins.InsExtension
+import org.commonmark.ext.task.list.items.TaskListItemMarker
 import org.commonmark.ext.task.list.items.TaskListItemsExtension
 import org.commonmark.node.AbstractVisitor
 import org.commonmark.node.Heading
+import org.commonmark.node.ListItem
+import org.commonmark.node.Paragraph
+import org.commonmark.node.Text
+import org.commonmark.parser.IncludeSourceSpans
 import org.commonmark.parser.Parser
+import org.commonmark.renderer.html.AttributeProvider
 import org.commonmark.renderer.html.HtmlRenderer
 import java.io.OutputStreamWriter
+import java.util.UUID
 import javax.inject.Inject
 import kotlin.collections.forEachIndexed
 
@@ -65,6 +72,7 @@ class NotesViewModel @Inject constructor(
 ) : ViewModel() {
 
     private val mutex = Mutex()
+    private val noteSaveMutex = Mutex()
     private val _state: MutableStateFlow<NotesState> = MutableStateFlow(NotesState())
     val state: StateFlow<NotesState> = _state.asStateFlow()
 
@@ -84,7 +92,56 @@ class NotesViewModel @Inject constructor(
 
     private var parser: Parser = Parser.builder().extensions(extensions).build()
     private var renderer: HtmlRenderer = HtmlRenderer.builder().extensions(extensions).softbreak("<br>\n").build()
+    private val readerParser = Parser.builder().extensions(extensions)
+        .includeSourceSpans(IncludeSourceSpans.BLOCKS_AND_INLINES).build()
     private var lastOutlineContentHash: Int? = null
+
+    data class ReaderMarkdown(val html: String, val token: String, val taskOffsets: Set<Int>)
+
+    fun renderReaderMarkdown(markdown: String): ReaderMarkdown {
+        val token = UUID.randomUUID().toString()
+        val taskOffsets = mutableSetOf<Int>()
+        val document = readerParser.parse(markdown)
+        document.accept(object : AbstractVisitor() {
+            override fun visit(listItem: ListItem) {
+                // CommonMark's task extension requires text after the marker.
+                val paragraph = listItem.firstChild as? Paragraph
+                val label = paragraph?.firstChild as? Text
+                val marker = label?.literal
+                if (label != null && label.next == null && marker in setOf("[ ]", "[x]", "[X]")) {
+                    val start = label.sourceSpans.firstOrNull()?.inputIndex
+                    if (start != null && markdown.startsWith(marker.orEmpty(), start)) {
+                        listItem.prependChild(TaskListItemMarker(marker != "[ ]"))
+                        label.literal = ""
+                    }
+                }
+                visitChildren(listItem)
+            }
+        })
+        val readerRenderer = HtmlRenderer.builder()
+            .extensions(extensions)
+            .softbreak("<br>\n")
+            .attributeProviderFactory {
+                AttributeProvider { node, tagName, attributes ->
+                    if (tagName == "input" && node is TaskListItemMarker) {
+                        val item = node.parent as? ListItem
+                        val start = item?.firstChild?.next?.firstChild
+                            ?.sourceSpans?.firstOrNull()?.inputIndex
+                        if (start != null && start + 2 < markdown.length &&
+                            markdown[start] == '[' && markdown[start + 1] in " xX" &&
+                            markdown[start + 2] == ']' &&
+                            markdown.getOrNull(start + 3)?.isWhitespace() != false
+                        ) {
+                            val offset = start + 1
+                            taskOffsets.add(offset)
+                            attributes["data-flux-task"] = "$token/$offset"
+                        }
+                    }
+                }
+            }
+            .build()
+        return ReaderMarkdown(readerRenderer.render(document), token, taskOffsets)
+    }
 
     fun renderMarkdown(markdown: String): String {
         return renderer.render(parser.parse(markdown))
@@ -462,10 +519,12 @@ class NotesViewModel @Inject constructor(
         }
     }
 
-    private fun updateNotes(data: NotesModel) {
+    private suspend fun updateNotes(data: NotesModel) {
         val isBlankNote = data.title.trim().isBlank() && data.labels.isEmpty() && data.description.trim().isBlank()
-        viewModelScope.launch(Dispatchers.IO) {
-            if (!isBlankNote || repository.exists(data.notesId)) repository.upsertNote(data)
+        noteSaveMutex.withLock {
+            withContext(Dispatchers.IO) {
+                if (!isBlankNote || repository.exists(data.notesId)) repository.upsertNote(data)
+            }
         }
     }
 

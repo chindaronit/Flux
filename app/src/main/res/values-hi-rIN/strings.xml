@@ -762,4 +762,8 @@
     <string name="habit_timer_notification_settings">सूचनाएँ चालू करें</string>
     <string name="habit_timer_focus">ध्यान</string>
     <string name="habit_timer_add_time">समय जोड़ें</string>
+    <string name="diagram_controls">आरेख के नियंत्रण</string>
+    <string name="diagram_zoom_in">ज़ूम इन करें</string>
+    <string name="diagram_zoom_out">ज़ूम आउट करें</string>
+    <string name="diagram_fit">दृश्य में फ़िट करें</string>
 </resources>

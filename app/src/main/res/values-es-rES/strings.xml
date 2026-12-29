@@ -759,4 +759,8 @@
     <string name="habit_timer_notification_settings">Activar notificaciones</string>
     <string name="habit_timer_focus">Enfoque</string>
     <string name="habit_timer_add_time">Añadir tiempo</string>
+    <string name="diagram_controls">Controles del diagrama</string>
+    <string name="diagram_zoom_in">Acercar</string>
+    <string name="diagram_zoom_out">Alejar</string>
+    <string name="diagram_fit">Ajustar a la vista</string>
 </resources>

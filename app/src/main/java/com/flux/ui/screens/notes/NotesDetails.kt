@@ -269,48 +269,43 @@ fun NoteDetails(
         }
     }
 
-    val renderedHtml by remember(contentState.text) {
-        derivedStateOf {
-            notesViewModel.renderMarkdown(contentState.text.toString())
-        }
+    val readerSource = contentState.text.toString()
+    val readerMarkdown = remember(readerSource) {
+        notesViewModel.renderReaderMarkdown(readerSource)
     }
 
     val keyboardController = LocalSoftwareKeyboardController.current
     val focusManager = LocalFocusManager.current
 
     LaunchedEffect(isReadView) {
+        if (!isReadView) showOutlineSheet = false
         keyboardController?.hide()
         focusManager.clearFocus()
         isSearching = false
     }
 
     val currentNote by rememberUpdatedState(note)
+    var lastQueuedNote by remember(note.notesId) { mutableStateOf<NotesModel?>(null) }
 
     fun onSaveNote() {
         val newTitle = titleState.text.toString()
         val newDescription = contentState.text.toString()
 
-        if (newTitle == currentNote.title &&
-            newDescription == currentNote.description &&
-            isPinned == currentNote.isPinned &&
-            noteLabelIds.toList() == currentNote.labels &&
-            socialLinks.toList() == currentNote.socialLinks &&
-            selectedFolderId == currentNote.folderId
-        ) return
-
-        onNotesEvents(
-            NotesEvents.UpsertNote(
-                currentNote.copy(
-                    folderId = selectedFolderId,
-                    title = newTitle,
-                    description = newDescription,
-                    isPinned = isPinned,
-                    lastEdited = System.currentTimeMillis(),
-                    labels = noteLabelIds.toList(),
-                    socialLinks = socialLinks.toList()
-                )
-            )
+        val previous = lastQueuedNote ?: currentNote
+        val updated = currentNote.copy(
+            folderId = selectedFolderId,
+            title = newTitle,
+            description = newDescription,
+            isPinned = isPinned,
+            lastEdited = previous.lastEdited,
+            labels = noteLabelIds.toList(),
+            socialLinks = socialLinks.toList()
         )
+        if (updated == previous) return
+
+        val queued = updated.copy(lastEdited = System.currentTimeMillis())
+        lastQueuedNote = queued
+        onNotesEvents(NotesEvents.UpsertNote(queued))
     }
 
     BackHandler { onSaveNote(); navController.popBackStack() }
@@ -546,7 +541,16 @@ fun NoteDetails(
                     1 -> {
                         ReadView(
                             modifier = Modifier.fillMaxSize(),
-                            html = renderedHtml,
+                            html = readerMarkdown.html,
+                            onTaskToggle = { token, offset, checked ->
+                                if (isReadView && token == readerMarkdown.token &&
+                                    offset in readerMarkdown.taskOffsets &&
+                                    contentState.text.toString() == readerSource
+                                ) {
+                                    contentState.edit { replace(offset, offset + 1, if (checked) "x" else " ") }
+                                    onSaveNote()
+                                }
+                            },
                             scrollState = scrollState,
                             rootUri = rootUri,
                             isAppInDarkMode = isDarkMode,

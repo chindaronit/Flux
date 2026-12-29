@@ -762,4 +762,8 @@
     <string name="habit_timer_notification_settings">Meldingen inschakelen</string>
     <string name="habit_timer_focus">Focus</string>
     <string name="habit_timer_add_time">Tijd toevoegen</string>
+    <string name="diagram_controls">Diagrambediening</string>
+    <string name="diagram_zoom_in">Inzoomen</string>
+    <string name="diagram_zoom_out">Uitzoomen</string>
+    <string name="diagram_fit">Aanpassen aan weergave</string>
 </resources>

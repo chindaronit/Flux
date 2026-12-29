@@ -755,4 +755,8 @@
     <string name="habit_timer_notification_settings">Benachrichtigungen aktivieren</string>
     <string name="habit_timer_focus">Fokus</string>
     <string name="habit_timer_add_time">Zeit hinzufügen</string>
+    <string name="diagram_controls">Diagrammsteuerung</string>
+    <string name="diagram_zoom_in">Vergrößern</string>
+    <string name="diagram_zoom_out">Verkleinern</string>
+    <string name="diagram_fit">Ansicht anpassen</string>
 </resources>

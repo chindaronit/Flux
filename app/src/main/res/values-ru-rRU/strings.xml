@@ -770,4 +770,8 @@
     <string name="habit_timer_notification_settings">Включить уведомления</string>
     <string name="habit_timer_focus">Фокус</string>
     <string name="habit_timer_add_time">Добавить время</string>
+    <string name="diagram_controls">Управление диаграммой</string>
+    <string name="diagram_zoom_in">Приблизить</string>
+    <string name="diagram_zoom_out">Отдалить</string>
+    <string name="diagram_fit">Вписать в область просмотра</string>
 </resources>

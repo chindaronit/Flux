@@ -146,7 +146,9 @@ fun NoteDetailsTopBar(
         actions = {
             if(!isReadView){ IconButton({onSearchClick()}) { Icon(if(isSearching) Icons.Default.SearchOff else Icons.Default.Search, null) } }
             IconButton(onClick = onFolderClicked) { Icon(Icons.Default.Folder, stringResource(R.string.notes_choose_folder)) }
-            IconButton({onOutlineClicked()}) { Icon(Icons.Default.Summarize, null) }
+            if (isReadView) {
+                IconButton(onClick = onOutlineClicked) { Icon(Icons.Default.Summarize, null) }
+            }
             DropdownMenuWithDetails(isPinned, onTogglePinned, onAddLabel, onAboutClicked, onShareNote, onSaveNote, onPrintNote, onConvertNote, onCopyNote, onCloneNote, onDelete) }
     )
 }
