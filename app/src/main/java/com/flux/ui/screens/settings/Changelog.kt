@@ -716,7 +716,7 @@ val CHANGELOG_DATA = listOf(
     ),
 
     ChangelogEntry(
-        version = "Upcoming",
+        version = "3.2.6",
         versionCode = 23,
         date = "25 Dec, 2026",
         changes = listOf(
@@ -757,6 +757,28 @@ val CHANGELOG_DATA = listOf(
             ),
             chore(
                 "Updated app version to 3.2.7 (24) and upgraded dependencies."
+            )
+        )
+    ),
+
+    ChangelogEntry(
+        version = "3.2.8",
+        versionCode = 25,
+        date = "30 Dec, 2026",
+        changes = listOf(
+            feat(
+                "Attach and preview PDF, Word, OpenDocument, RTF, and text files offline in Notes.",
+                "Open attachments in a full-screen reader and navigate PDF pages.",
+                "Toggle Markdown checkboxes in read mode and zoom and pan Mermaid diagrams.",
+                "Expand recurring to-do previews to check off today's items."
+            ),
+            fix(
+                "Hide unscheduled to-dos from the Calendar and clarify when a recurring to-do is not scheduled.",
+                "Fixed navigation and dependency issues."
+            ),
+            src(
+                "Separated to-do checklists from details and analytics, with an expandable date selector.",
+                "Show the Notes folder button only in edit mode."
             )
         )
     ),

@@ -537,6 +537,10 @@
     <string name="pick_a_todo">Выбрать задачу</string>
 
     <string name="list_items">Элементы списка</string>
+    <string name="todo_details_tab">Сведения и статистика</string>
+    <string name="todo_not_scheduled_today">Эта задача не запланирована на сегодня.</string>
+    <string name="todo_not_scheduled_date">Эта задача не запланирована на выбранную дату.</string>
+    <string name="todo_change_date">Изменить дату</string>
     <string name="no_checklist_for_date">Для этой даты нет контрольного списка.</string>
     <string name="tracking_starts_later">Отслеживание начнётся позже!</string>
     <string name="removed_items">Удалённые элементы</string>
@@ -770,4 +774,16 @@
     <string name="habit_timer_notification_settings">Включить уведомления</string>
     <string name="habit_timer_focus">Фокус</string>
     <string name="habit_timer_add_time">Добавить время</string>
+    <string name="diagram_controls">Управление диаграммой</string>
+    <string name="diagram_zoom_in">Приблизить</string>
+    <string name="diagram_zoom_out">Отдалить</string>
+    <string name="diagram_fit">Вписать в область просмотра</string>
+    <string name="attach_document">Прикрепить документ</string>
+    <string name="note_document_unsupported">Выберите текстовый файл, DOC, DOCX, ODT, RTF или PDF без пароля.</string>
+    <string name="note_document_import_failed">Не удалось прикрепить документ. Проверьте доступ к файлу и свободное место.</string>
+    <string name="note_document_unavailable">Документ недоступен</string>
+    <string name="note_document_expand">Открыть на весь экран</string>
+    <string name="note_document_previous">Предыдущая страница</string>
+    <string name="note_document_next">Следующая страница</string>
+    <string name="note_document_back">Вернуться к заметке</string>
 </resources>

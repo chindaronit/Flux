@@ -542,6 +542,10 @@
     <string name="pick_a_todo">选择待办事项</string>
 
     <string name="list_items">列表项</string>
+    <string name="todo_details_tab">详情与统计</string>
+    <string name="todo_not_scheduled_today">今天没有安排此待办事项。</string>
+    <string name="todo_not_scheduled_date">所选日期没有安排此待办事项。</string>
+    <string name="todo_change_date">更改日期</string>
     <string name="no_checklist_for_date">此日期没有清单。</string>
     <string name="tracking_starts_later">你的追踪将在稍后开始！</string>
     <string name="removed_items">已移除项目</string>
@@ -763,4 +767,16 @@
     <string name="habit_timer_notification_settings">启用通知</string>
     <string name="habit_timer_focus">专注</string>
     <string name="habit_timer_add_time">增加时间</string>
+    <string name="diagram_controls">图表控件</string>
+    <string name="diagram_zoom_in">放大</string>
+    <string name="diagram_zoom_out">缩小</string>
+    <string name="diagram_fit">适应视图</string>
+    <string name="attach_document">添加文档</string>
+    <string name="note_document_unsupported">请选择未设置密码的文本、DOC、DOCX、ODT、RTF 或 PDF 文件。</string>
+    <string name="note_document_import_failed">无法添加文档。请检查文件访问权限和存储空间。</string>
+    <string name="note_document_unavailable">文档不可用</string>
+    <string name="note_document_expand">全屏打开</string>
+    <string name="note_document_previous">上一页</string>
+    <string name="note_document_next">下一页</string>
+    <string name="note_document_back">返回笔记</string>
 </resources>

@@ -1,0 +1,13 @@
+feat:
+    - Attach and preview PDF, Word, OpenDocument, RTF, and text files offline in Notes.
+    - Open attachments in a full-screen reader and navigate PDF pages.
+    - Toggle Markdown checkboxes in read mode and zoom and pan Mermaid diagrams.
+    - Expand recurring to-do previews to check off today's items.
+
+fix:
+    - Hide unscheduled to-dos from the Calendar and clarify when a recurring to-do is not scheduled.
+    - Fixed navigation and dependency issues.
+
+ui:
+    - Separated to-do checklists from details and analytics, with an expandable date selector.
+    - Show the Notes folder button only in edit mode.

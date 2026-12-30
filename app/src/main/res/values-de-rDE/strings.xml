@@ -530,6 +530,10 @@
     <string name="pick_a_todo">Todo auswählen</string>
 
     <string name="list_items">Listenelemente</string>
+    <string name="todo_details_tab">Details und Statistiken</string>
+    <string name="todo_not_scheduled_today">Diese Aufgabe ist für heute nicht geplant.</string>
+    <string name="todo_not_scheduled_date">Diese Aufgabe ist für diesen Tag nicht geplant.</string>
+    <string name="todo_change_date">Datum ändern</string>
     <string name="no_checklist_for_date">Für dieses Datum gibt es keine Checkliste.</string>
     <string name="tracking_starts_later">Die Nachverfolgung beginnt später!</string>
     <string name="removed_items">Entfernte Elemente</string>
@@ -755,4 +759,16 @@
     <string name="habit_timer_notification_settings">Benachrichtigungen aktivieren</string>
     <string name="habit_timer_focus">Fokus</string>
     <string name="habit_timer_add_time">Zeit hinzufügen</string>
+    <string name="diagram_controls">Diagrammsteuerung</string>
+    <string name="diagram_zoom_in">Vergrößern</string>
+    <string name="diagram_zoom_out">Verkleinern</string>
+    <string name="diagram_fit">Ansicht anpassen</string>
+    <string name="attach_document">Dokument anhängen</string>
+    <string name="note_document_unsupported">Wähle eine Text-, DOC-, DOCX-, ODT-, RTF- oder PDF-Datei ohne Passwortschutz.</string>
+    <string name="note_document_import_failed">Dokument konnte nicht angehängt werden. Prüfe Zugriff und Speicherplatz.</string>
+    <string name="note_document_unavailable">Dokument nicht verfügbar</string>
+    <string name="note_document_expand">Im Vollbild öffnen</string>
+    <string name="note_document_previous">Vorherige Seite</string>
+    <string name="note_document_next">Nächste Seite</string>
+    <string name="note_document_back">Zurück zur Notiz</string>
 </resources>

@@ -18,15 +18,18 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.net.toUri
 import androidx.documentfile.provider.DocumentFile
+import com.flux.R
 import com.flux.other.Constants
 import com.flux.other.MediaCache
 import com.flux.other.rememberCustomTabsIntent
@@ -37,6 +40,7 @@ import com.flux.ui.theme.toFontFaceCss
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.json.JSONObject
 
 data class MarkdownStyles(
     val hexTextColor: String,
@@ -77,17 +81,43 @@ fun ReadView(
     rootUri: String?,
     scrollState: ScrollState,
     isAppInDarkMode: Boolean=false,
-    onWebViewReady: (WebView)->Unit
+    onWebViewReady: (WebView)->Unit,
+    onTaskToggle: ((String, Int, Boolean) -> Unit)? = null,
+    documents: Map<String, String> = emptyMap(),
+    documentToken: String? = null
 ) {
     val context = LocalContext.current
     val colorScheme = MaterialTheme.colorScheme
     val markdownStyles = remember(colorScheme, fontNumber) { MarkdownStyles.fromColorScheme(colorScheme, fontNumber) }
     var template by rememberSaveable { mutableStateOf("") }
     val customTabsIntent = rememberCustomTabsIntent()
+    val taskToggle by rememberUpdatedState(onTaskToggle)
+    val load = remember { ReaderLoad() }
     val coroutineScope = rememberCoroutineScope()
     var webView by remember { mutableStateOf<WebView?>(null) }
-    val data by remember(html, markdownStyles, isAppInDarkMode, template) {
-        mutableStateOf(processHtml(html, markdownStyles, isAppInDarkMode, template))
+    val currentRoot by rememberUpdatedState(rootUri)
+    val currentDocuments by rememberUpdatedState(documents)
+    val currentToken by rememberUpdatedState(documentToken)
+    var expandedFile by rememberSaveable { mutableStateOf<String?>(null) }
+    var expandedPage by rememberSaveable { mutableStateOf(0) }
+
+    LaunchedEffect(documentToken, webView) {
+        if (documentToken != null && documents.isNotEmpty()) webView?.initializeDocuments()
+    }
+    expandedFile?.let { file ->
+        val title = documents[file]
+        if (title != null && rootUri != null && documentToken != null) {
+            DocumentReader(rootUri, file, title, expandedPage) { expandedFile = null }
+        }
+    }
+    val diagramLabels = DiagramLabels(
+        controls = stringResource(R.string.diagram_controls),
+        zoomIn = stringResource(R.string.diagram_zoom_in),
+        zoomOut = stringResource(R.string.diagram_zoom_out),
+        fit = stringResource(R.string.diagram_fit)
+    )
+    val data = remember(html, markdownStyles, isAppInDarkMode, template, diagramLabels) {
+        processHtml(html, markdownStyles, isAppInDarkMode, template, diagramLabels)
     }
     var imagesDir by remember { mutableStateOf<DocumentFile?>(null) }
     var audioDir by remember { mutableStateOf<DocumentFile?>(null) }
@@ -188,12 +218,49 @@ fun ReadView(
                         request: WebResourceRequest
                     ): Boolean {
                         val uri = request.url
+                        if (uri.scheme == "flux-document") {
+                            val parts = uri.pathSegments
+                            val page = parts.getOrNull(2)?.toIntOrNull()
+                            if (request.isForMainFrame && request.hasGesture() && uri.host == "open" &&
+                                parts.size == 3 && parts[0] == currentToken && parts[1] in currentDocuments &&
+                                page != null && page >= 0
+                            ) {
+                                expandedFile = parts[1]
+                                expandedPage = page
+                            }
+                            return true
+                        }
+                        if (uri.scheme == "flux-task") {
+                            val parts = uri.pathSegments
+                            val offset = parts.getOrNull(1)?.toIntOrNull()
+                            val checked = parts.getOrNull(2)?.toBooleanStrictOrNull()
+                            if (request.isForMainFrame && request.hasGesture() &&
+                                uri.host == "toggle" && parts.size == 3 && offset != null && checked != null
+                            ) {
+                                taskToggle?.invoke(parts[0], offset, checked)
+                            }
+                            return true
+                        }
                         return if (uri.scheme == "http" || uri.scheme == "https" && uri.host != "appassets.flux") {
                             customTabsIntent.launchUrl(it, uri)
                             true
                         } else {
                             false
                         }
+                    }
+
+                    override fun onPageFinished(view: WebView, url: String) {
+                        if (currentToken != null && currentDocuments.isNotEmpty()) view.initializeDocuments()
+                        val position = load.scrollPosition ?: return
+                        val page = load.data
+                        view.postVisualStateCallback(0L, object : WebView.VisualStateCallback() {
+                            override fun onComplete(requestId: Long) {
+                                if (load.data == page && load.scrollPosition == position) {
+                                    view.scrollTo(position.first, position.second)
+                                    load.scrollPosition = null
+                                }
+                            }
+                        })
                     }
 
                     override fun shouldInterceptRequest(
@@ -217,6 +284,12 @@ fun ReadView(
                         return super.shouldInterceptRequest(view, request)
                     }
                 }
+                addJavascriptInterface(
+                    DocumentPreview(coroutineScope, { webView }, { currentRoot }) { token, file ->
+                        token == currentToken && file in currentDocuments
+                    },
+                    "noteDocuments"
+                )
                 addJavascriptInterface(
                     object {
                         @JavascriptInterface
@@ -342,6 +415,12 @@ fun ReadView(
         },
         update = {
             it.setBackgroundColor(markdownStyles.backgroundColor)
+            if (load.data == data && (documents.isEmpty() || load.root == rootUri)) return@AndroidView
+            load.root = rootUri
+            if (load.data != null && load.scrollPosition == null) {
+                load.scrollPosition = it.scrollX to it.scrollY
+            }
+            load.data = data
             it.loadDataWithBaseURL(
                 "file:///android_asset/",
                 data,
@@ -351,6 +430,8 @@ fun ReadView(
             )
         },
         onReset = {
+            load.data = null
+            load.scrollPosition = null
             it.clearHistory()
             it.stopLoading()
             it.destroy()
@@ -358,13 +439,26 @@ fun ReadView(
         })
 }
 
+private class ReaderLoad {
+    var root: String? = null
+    var data: String? = null
+    var scrollPosition: Pair<Int, Int>? = null
+}
+
+private data class DiagramLabels(val controls: String, val zoomIn: String, val zoomOut: String, val fit: String)
+
 private fun processHtml(
     html: String,
     markdownStyles: MarkdownStyles,
     isAppInDarkMode: Boolean,
-    template: String
+    template: String,
+    diagramLabels: DiagramLabels
 ): String {
     return template
+        .replace("'{{DIAGRAM_CONTROLS}}'", JSONObject.quote(diagramLabels.controls))
+        .replace("'{{DIAGRAM_ZOOM_IN}}'", JSONObject.quote(diagramLabels.zoomIn))
+        .replace("'{{DIAGRAM_ZOOM_OUT}}'", JSONObject.quote(diagramLabels.zoomOut))
+        .replace("'{{DIAGRAM_FIT}}'", JSONObject.quote(diagramLabels.fit))
         .replace("{{CONTENT}}", html)
         .replace("{{TEXT_COLOR}}", markdownStyles.hexTextColor)
         .replace("{{BACKGROUND_COLOR}}", markdownStyles.backgroundColor.toHexColor())

@@ -16,6 +16,7 @@ import androidx.compose.ui.unit.sp
 object Constants {
     object File {
         const val FLUX = "Flux"
+        const val FLUX_DOCUMENTS = "Documents"
         const val FLUX_IMAGES = "Images"
         const val FLUX_AUDIO = "Audio"
         const val FLUX_VIDEOS = "Videos"

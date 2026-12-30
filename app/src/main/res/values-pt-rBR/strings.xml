@@ -537,6 +537,10 @@
     <string name="pick_a_todo">Escolher uma tarefa</string>
 
     <string name="list_items">Itens da lista</string>
+    <string name="todo_details_tab">Detalhes e estatísticas</string>
+    <string name="todo_not_scheduled_today">Esta tarefa não está agendada para hoje.</string>
+    <string name="todo_not_scheduled_date">Esta tarefa não está agendada para esta data.</string>
+    <string name="todo_change_date">Alterar data</string>
     <string name="no_checklist_for_date">Nenhuma lista de verificação para esta data.</string>
     <string name="tracking_starts_later">Seu acompanhamento começa mais tarde!</string>
     <string name="removed_items">Itens removidos</string>
@@ -762,4 +766,16 @@
     <string name="habit_timer_notification_settings">Ativar notificações</string>
     <string name="habit_timer_focus">Foco</string>
     <string name="habit_timer_add_time">Adicionar tempo</string>
+    <string name="diagram_controls">Controles do diagrama</string>
+    <string name="diagram_zoom_in">Ampliar</string>
+    <string name="diagram_zoom_out">Reduzir</string>
+    <string name="diagram_fit">Ajustar à visualização</string>
+    <string name="attach_document">Anexar documento</string>
+    <string name="note_document_unsupported">Escolha um arquivo de texto, DOC, DOCX, ODT, RTF ou PDF sem senha.</string>
+    <string name="note_document_import_failed">Não foi possível anexar o documento. Verifique o acesso e o armazenamento.</string>
+    <string name="note_document_unavailable">Documento indisponível</string>
+    <string name="note_document_expand">Abrir em tela cheia</string>
+    <string name="note_document_previous">Página anterior</string>
+    <string name="note_document_next">Próxima página</string>
+    <string name="note_document_back">Voltar à nota</string>
 </resources>

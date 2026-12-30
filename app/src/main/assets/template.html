@@ -32,6 +32,205 @@
             pointer-events: auto;
         }
         a { color: {{LINK_COLOR}}; }
+        .note-document {
+            position: relative;
+            display: block;
+            margin: 6px 0;
+            color: {{TEXT_COLOR}};
+            --document-line: {{BORDER_COLOR}};
+            border: 1px solid var(--document-line);
+            border-radius: 10px;
+            overflow: hidden;
+        }
+        @supports (color: color-mix(in srgb, black 40%, transparent)) {
+            .note-document {
+                --document-line: color-mix(in srgb, {{BORDER_COLOR}} 40%, transparent);
+            }
+        }
+        .note-document-header {
+            display: flex;
+            align-items: center;
+            padding-inline-start: 10px;
+            border-bottom: 1px solid var(--document-line);
+            background: {{BACKGROUND_COLOR}};
+            font-size: .875rem;
+        }
+        .note-document-type {
+            position: relative;
+            flex: 0 0 28px;
+            height: 26px;
+            margin-inline-end: 9px;
+            color: #53657a;
+        }
+        .note-document-type[data-kind="pdf"] { color: #c23532; }
+        .note-document-type[data-kind="word"] { color: #245bc2; }
+        .note-document-type[data-kind="odt"] { color: #047889; }
+        .note-document-type[data-kind="rtf"] { color: #7650b0; }
+        .note-document-type[data-kind="code"] { color: #14745a; }
+        .note-document-type::before {
+            content: "";
+            position: absolute;
+            inset: 0 4px;
+            background: currentColor;
+            opacity: .22;
+            border-radius: 3px;
+            clip-path: polygon(0 0, 65% 0, 100% 27%, 100% 100%, 0 100%);
+        }
+        .note-document-type::after {
+            content: attr(data-label);
+            position: absolute;
+            inset: auto 0 3px;
+            background: currentColor;
+            border-radius: 3px;
+            text-align: center;
+            font: 700 9px/13px sans-serif;
+            -webkit-text-fill-color: white;
+        }
+        .note-document-header strong {
+            flex: 1;
+            font-weight: 500;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .note-document button {
+            display: grid;
+            place-items: center;
+            min-width: 44px;
+            min-height: 44px;
+            padding: 0;
+            border: 0;
+            border-radius: 50%;
+            background: transparent;
+            color: {{LINK_COLOR}};
+        }
+        .note-document button:disabled { opacity: .4; }
+        .note-document button:active { opacity: .65; }
+        .note-document svg {
+            width: 20px;
+            height: 20px;
+            fill: none;
+            stroke: currentColor;
+            stroke-width: 2;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+        .note-document-content {
+            display: block;
+            overflow: hidden;
+            background: {{PRE_BACKGROUND}};
+            padding: 8px 10px;
+            font: .95rem/1.45 monospace;
+            white-space: pre-wrap;
+            overflow-wrap: anywhere;
+            max-height: 11.6em;
+        }
+        .note-document[data-pdf] .note-document-content {
+            max-height: none;
+            padding: 0;
+            background: transparent;
+        }
+        .note-document[data-office] .note-document-content {
+            background: white;
+            color: #202124;
+        }
+        .note-document-content iframe {
+            display: block;
+            width: 100%;
+            height: 10em;
+            border: 0;
+            pointer-events: none;
+        }
+        .note-document[data-word] .note-document-content {
+            aspect-ratio: 210 / 297;
+            max-height: none;
+            padding: 0;
+        }
+        .note-document[data-word] iframe {
+            height: 100%;
+        }
+        .note-document-content img {
+            display: block;
+            width: 100%;
+            height: auto;
+        }
+        .note-document-pages:not([hidden]) {
+            position: absolute;
+            bottom: 4px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            align-items: center;
+            color: white;
+            font-size: .8125rem;
+            font-variant-numeric: tabular-nums;
+            white-space: nowrap;
+            direction: ltr;
+        }
+        /* Keep the touch targets larger than the visible control strip. */
+        .note-document-pages::before {
+            content: "";
+            position: absolute;
+            inset: 5px 2px;
+            z-index: -1;
+            background: rgba(24, 26, 32, .8);
+            border-radius: 20px;
+        }
+        .note-document-pages button { color: inherit; }
+        .note-document[aria-busy="true"] .note-document-content { opacity: .55; }
+        .note-document[aria-busy="true"] .note-document-content:empty::after {
+            content: "…";
+            display: block;
+            text-align: center;
+        }
+        @media print {
+            .note-document button, .note-document-pages:not([hidden]) { display: none; }
+            .note-document { break-inside: avoid; }
+        }
+        .diagram-reader {
+            margin: 16px 0;
+            border: 1px solid {{BORDER_COLOR}};
+            border-radius: 8px;
+        }
+        .diagram-toolbar {
+            display: flex;
+            justify-content: flex-end;
+            gap: 4px;
+            padding: 4px;
+        }
+        .diagram-toolbar button {
+            min-width: 44px;
+            min-height: 44px;
+            border: 0;
+            border-radius: 6px;
+            background: transparent;
+            color: {{LINK_COLOR}};
+            font-size: 22px;
+        }
+        .diagram-toolbar button:disabled { opacity: .45; }
+        .diagram-viewport {
+            max-height: 55vh;
+            overflow: auto;
+        }
+        .diagram-viewport > svg {
+            display: block;
+            max-width: none !important;
+            margin: auto;
+            user-select: none;
+        }
+        @media (pointer: fine) {
+            .diagram-viewport { cursor: grab; }
+            .diagram-viewport:active { cursor: grabbing; }
+        }
+        @media print {
+            .diagram-toolbar { display: none; }
+            .diagram-reader { border: 0; break-inside: avoid; }
+            .diagram-viewport { max-height: none; overflow: visible; }
+            .diagram-viewport > svg {
+                width: 100% !important;
+                height: auto !important;
+            }
+        }
         p code, td code {
             background-color: {{CODE_BACKGROUND}};
             padding: 4px 4px 2px 4px;
@@ -200,6 +399,7 @@
 
         processImages: () => {
             document.querySelectorAll('img').forEach((img, index) => {
+                if (img.closest('.note-document')) return;
                 const imageName = img.getAttribute('src');
                 const id = 'img_' + index;
                 img.setAttribute('data-id', id);
@@ -361,8 +561,143 @@
         }
     };
 
-    // 执行初始化函数
+    function addDiagramControls(diagram, svg) {
+        const bounds = svg.viewBox.baseVal;
+        const width = bounds.width || svg.getBoundingClientRect().width;
+        const height = bounds.height || svg.getBoundingClientRect().height;
+        if (!width || !height) return;
+
+        const reader = document.createElement('div');
+        reader.className = 'diagram-reader';
+        const toolbar = document.createElement('div');
+        toolbar.className = 'diagram-toolbar';
+        toolbar.setAttribute('role', 'group');
+        toolbar.setAttribute('aria-label', '{{DIAGRAM_CONTROLS}}');
+        const viewport = document.createElement('div');
+        viewport.className = 'diagram-viewport';
+        viewport.tabIndex = 0;
+        viewport.setAttribute('role', 'region');
+        viewport.setAttribute('aria-label', '{{DIAGRAM_CONTROLS}}');
+        reader.append(toolbar, viewport);
+        diagram.replaceWith(reader);
+        viewport.append(svg);
+
+        function control(symbol, label, action) {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.textContent = symbol;
+            button.title = label;
+            button.setAttribute('aria-label', label);
+            button.addEventListener('click', action);
+            toolbar.append(button);
+            return button;
+        }
+
+        const minZoom = 0.5;
+        const maxZoom = 6;
+        let zoom = 1;
+        let scale = 1;
+        const zoomOut = control('−', '{{DIAGRAM_ZOOM_OUT}}', () => resize(zoom / 1.25));
+        const zoomIn = control('+', '{{DIAGRAM_ZOOM_IN}}', () => resize(zoom * 1.25));
+        control('⤢', '{{DIAGRAM_FIT}}', () => {
+            resize(1);
+            viewport.scrollTo(0, 0);
+        });
+
+        function center() {
+            return { x: viewport.clientWidth / 2, y: viewport.clientHeight / 2 };
+        }
+
+        function resize(nextZoom, from = center(), to = from) {
+            const oldRect = svg.getBoundingClientRect();
+            const viewportRect = viewport.getBoundingClientRect();
+            const x = (viewportRect.left + from.x - oldRect.left) / scale;
+            const y = (viewportRect.top + from.y - oldRect.top) / scale;
+            zoom = Math.max(minZoom, Math.min(maxZoom, nextZoom));
+            const fit = Math.min(1, reader.clientWidth / width, window.innerHeight * 0.55 / height);
+            scale = Math.max(fit, Number.EPSILON) * zoom;
+            svg.style.width = (width * scale) + 'px';
+            svg.style.height = (height * scale) + 'px';
+            const newRect = svg.getBoundingClientRect();
+            viewport.scrollLeft += newRect.left - viewportRect.left + x * scale - to.x;
+            viewport.scrollTop += newRect.top - viewportRect.top + y * scale - to.y;
+            zoomOut.disabled = zoom <= minZoom;
+            zoomIn.disabled = zoom >= maxZoom;
+        }
+
+        resize(1);
+        viewport.scrollTo(0, 0);
+        window.addEventListener('resize', () => resize(zoom));
+
+        function pinchPosition(touches) {
+            const [a, b] = touches;
+            const rect = viewport.getBoundingClientRect();
+            return {
+                x: (a.clientX + b.clientX) / 2 - rect.left,
+                y: (a.clientY + b.clientY) / 2 - rect.top,
+                distance: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY)
+            };
+        }
+
+        let pinch = null;
+        viewport.addEventListener('touchstart', event => {
+            if (event.touches.length === 2) {
+                pinch = pinchPosition(event.touches);
+                if (event.cancelable) event.preventDefault();
+            }
+        }, { passive: false });
+        viewport.addEventListener('touchmove', event => {
+            if (!pinch || event.touches.length !== 2) return;
+            if (event.cancelable) event.preventDefault();
+            const next = pinchPosition(event.touches);
+            if (pinch.distance > 0) resize(zoom * next.distance / pinch.distance, pinch, next);
+            pinch = next;
+        }, { passive: false });
+        viewport.addEventListener('touchend', () => pinch = null);
+        viewport.addEventListener('touchcancel', () => pinch = null);
+
+        viewport.addEventListener('pointerdown', event => {
+            if (event.pointerType !== 'mouse' || event.button !== 0 ||
+                !svg.contains(event.target) || event.target.closest('a')) return;
+            viewport.setPointerCapture(event.pointerId);
+            event.preventDefault();
+        });
+        viewport.addEventListener('pointermove', event => {
+            if (!viewport.hasPointerCapture(event.pointerId)) return;
+            viewport.scrollLeft -= event.movementX;
+            viewport.scrollTop -= event.movementY;
+        });
+    }
+
+    async function renderDiagrams() {
+        mermaid.initialize({
+            startOnLoad: false,
+            theme: '{{COLOR_SCHEME}}' === 'dark' ? 'dark' : 'default'
+        });
+        for (const diagram of document.querySelectorAll('pre.mermaid, div.mermaid, pre:has(> code.language-mermaid)')) {
+            try {
+                const code = diagram.firstElementChild;
+                if (code?.matches('code.language-mermaid')) diagram.textContent = code.textContent;
+                await mermaid.run({ nodes: [diagram] });
+                const svg = diagram.querySelector('svg');
+                if (svg) addDiagramControls(diagram, svg);
+            } catch (error) {
+                console.warn('Mermaid diagram could not be rendered', error);
+            }
+        }
+    }
+
     document.addEventListener('DOMContentLoaded', () => {
+        document.querySelectorAll('input[type="checkbox"][data-flux-task]').forEach(input => {
+            input.disabled = false;
+            input.addEventListener('click', event => {
+                event.preventDefault();
+                if (!event.isTrusted) return;
+
+                window.location.href = 'flux-task://toggle/' + input.dataset.fluxTask
+                    + '/' + input.checked;
+            });
+        });
         handlers.processMediaItems();
         const lightTheme = document.getElementById('prism-light-theme');
         const darkTheme = document.getElementById('prism-dark-theme');
@@ -372,13 +707,7 @@
         lightTheme.disabled = isDarkMode;
         darkTheme.disabled = !isDarkMode;
 
-        // 初始化 Mermaid（如果可用）
-        if (typeof mermaid !== 'undefined') {
-            mermaid.initialize({
-                startOnLoad: true,
-                theme: '{{COLOR_SCHEME}}' === 'dark' ? 'dark' : 'default'
-            });
-        }
+        if (typeof mermaid !== 'undefined') renderDiagrams();
 
         // 初始化KaTeX渲染
         if (typeof renderMathInElement !== 'undefined') {
@@ -400,6 +729,7 @@
     });
 </script>
 
+<script src="file:///android_asset/note-documents.js"></script>
 <script src="file:///android_asset/mermaid.min.js"></script>
 <script src="file:///android_asset/katex/katex.min.js"></script>
 <script src="file:///android_asset/katex/auto-render.min.js"></script>

@@ -535,6 +535,10 @@
     <string name="pick_a_todo">Pick a Todo</string>
 
     <string name="list_items">List Items</string>
+    <string name="todo_details_tab">Details and analytics</string>
+    <string name="todo_not_scheduled_today">This to-do isn’t scheduled for today.</string>
+    <string name="todo_not_scheduled_date">This to-do isn’t scheduled for this date.</string>
+    <string name="todo_change_date">Change date</string>
     <string name="no_checklist_for_date">No checklist for this date.</string>
     <string name="tracking_starts_later">Your tracking starts later!</string>
     <string name="removed_items">Removed Items</string>
@@ -761,4 +765,16 @@
     <string name="habit_timer_notification_settings">Enable notifications</string>
     <string name="habit_timer_focus">Focus</string>
     <string name="habit_timer_add_time">Add time</string>
+    <string name="diagram_controls">Diagram controls</string>
+    <string name="diagram_zoom_in">Zoom in</string>
+    <string name="diagram_zoom_out">Zoom out</string>
+    <string name="diagram_fit">Fit to view</string>
+    <string name="attach_document">Attach document</string>
+    <string name="note_document_unsupported">Choose a text, DOC, DOCX, ODT, RTF or PDF file without password protection.</string>
+    <string name="note_document_import_failed">Could not attach this document. Check file access and storage.</string>
+    <string name="note_document_unavailable">Document unavailable</string>
+    <string name="note_document_expand">Open full screen</string>
+    <string name="note_document_previous">Previous page</string>
+    <string name="note_document_next">Next page</string>
+    <string name="note_document_back">Back to note</string>
 </resources>

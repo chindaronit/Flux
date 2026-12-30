@@ -537,6 +537,10 @@
     <string name="pick_a_todo">Kies een taak</string>
 
     <string name="list_items">Lijstitems</string>
+    <string name="todo_details_tab">Details en statistieken</string>
+    <string name="todo_not_scheduled_today">Deze taak staat niet gepland voor vandaag.</string>
+    <string name="todo_not_scheduled_date">Deze taak staat niet gepland voor deze datum.</string>
+    <string name="todo_change_date">Datum wijzigen</string>
     <string name="no_checklist_for_date">Geen checklist voor deze datum.</string>
     <string name="tracking_starts_later">Je tracking begint later!</string>
     <string name="removed_items">Verwijderde items</string>
@@ -762,4 +766,16 @@
     <string name="habit_timer_notification_settings">Meldingen inschakelen</string>
     <string name="habit_timer_focus">Focus</string>
     <string name="habit_timer_add_time">Tijd toevoegen</string>
+    <string name="diagram_controls">Diagrambediening</string>
+    <string name="diagram_zoom_in">Inzoomen</string>
+    <string name="diagram_zoom_out">Uitzoomen</string>
+    <string name="diagram_fit">Aanpassen aan weergave</string>
+    <string name="attach_document">Document bijvoegen</string>
+    <string name="note_document_unsupported">Kies een tekst-, DOC-, DOCX-, ODT-, RTF- of PDF-bestand zonder wachtwoord.</string>
+    <string name="note_document_import_failed">Kan het document niet bijvoegen. Controleer toegang en opslagruimte.</string>
+    <string name="note_document_unavailable">Document niet beschikbaar</string>
+    <string name="note_document_expand">Op volledig scherm openen</string>
+    <string name="note_document_previous">Vorige pagina</string>
+    <string name="note_document_next">Volgende pagina</string>
+    <string name="note_document_back">Terug naar notitie</string>
 </resources>

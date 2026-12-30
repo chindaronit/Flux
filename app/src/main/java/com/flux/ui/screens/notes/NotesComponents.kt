@@ -100,6 +100,7 @@ import androidx.compose.material.icons.outlined.TableChart
 import androidx.compose.material.icons.outlined.Title
 import androidx.compose.material.icons.outlined.UnfoldLess
 import androidx.compose.material.icons.outlined.UnfoldMore
+import androidx.compose.material.icons.outlined.FilePresent
 import androidx.compose.material.icons.outlined.VideoFile
 import androidx.compose.material.icons.outlined.Warning
 import androidx.compose.material3.AlertDialog
@@ -1955,7 +1956,8 @@ fun MarkdownEditorRow(
     onImageButtonClick: () -> Unit,
     onAudioButtonClick: () -> Unit,
     onRecordAudioClick: () -> Unit,
-    onVideoButtonClick: () -> Unit
+    onVideoButtonClick: () -> Unit,
+    onDocumentClick: (() -> Unit)? = null
 ) {
 
     var isExpanded by rememberSaveable { mutableStateOf(false) }
@@ -2251,6 +2253,14 @@ fun MarkdownEditorRow(
 
         // ── Media ─────────────────────────────────────────────────
         ToolbarSection {
+            onDocumentClick?.let { attach ->
+                CustomIconButton(
+                    imageVector = Icons.Outlined.FilePresent,
+                    contentDescription = stringResource(R.string.attach_document),
+                    onClick = attach
+                )
+            }
+
             CustomIconButton(
                 imageVector = Icons.Outlined.Image,
                 contentDescription = "Image",
