@@ -9,14 +9,17 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Analytics
+import androidx.compose.material.icons.filled.Checklist
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.CenterAlignedTopAppBar
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -24,11 +27,13 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.navigation.NavController
 import com.flux.data.model.TodoModel
 import com.flux.ui.common.DeleteAlert
+import com.flux.ui.common.DetailTabs
 import com.flux.ui.events.TodoEvents
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -53,9 +58,10 @@ import com.flux.ui.events.JournalEvents
 import com.flux.ui.events.NotesEvents
 import com.flux.ui.events.WorkspaceEvents
 import java.time.LocalDate
+import java.time.Instant
+import java.time.ZoneId
 import com.flux.ui.screens.notes.ShareDialog
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TodoDetail(
     navController: NavController,
@@ -69,10 +75,18 @@ fun TodoDetail(
     onJournalEvents: (JournalEvents) -> Unit,
     onWorkspaceEvents: (WorkspaceEvents) -> Unit
 ) {
-    val todayEpoch = LocalDate.now().toEpochDay()
+    val today = LocalDate.now()
+    val todayEpoch = today.toEpochDay()
+    val startDate = Instant.ofEpochMilli(list.startDateTime).atZone(ZoneId.systemDefault()).toLocalDate()
+    var selectedEpoch by rememberSaveable(list.id) { mutableStateOf(todayEpoch) }
+    val selectedDate = LocalDate.ofEpochDay(selectedEpoch)
+    var calendarExpanded by rememberSaveable(list.id) { mutableStateOf(false) }
     val context = LocalContext.current
     val currentWorkspace = workspaces.find { it.workspaceId == workspaceId }
     val isReminderOn = list.recurrence is RecurrenceRule.Weekly
+    var showDetails by rememberSaveable(list.id) { mutableStateOf(false) }
+    val checklistScroll = rememberLazyListState()
+    val detailsScroll = rememberLazyListState()
     var showShareDialog by remember { mutableStateOf(false) }
     var showConvertDialog by remember { mutableStateOf(false) }
     var showDeleteDialog by remember { mutableStateOf(false) }
@@ -109,7 +123,7 @@ fun TodoDetail(
         val localDate = LocalDate.ofEpochDay(epochDay)
         // Convert to Monday=0, Tuesday=1, ..., Sunday=6 format
         val dayOfWeek = (localDate.dayOfWeek.value + 6) % 7
-        return dayOfWeek in (list.recurrence as RecurrenceRule.Weekly).daysOfWeek
+        return localDate >= startDate && dayOfWeek in (list.recurrence as RecurrenceRule.Weekly).daysOfWeek
     }
 
     LaunchedEffect(list.id, list.recurrence, todayInstance) {
@@ -124,7 +138,16 @@ fun TodoDetail(
         topBar = {
             CenterAlignedTopAppBar(
                 colors = TopAppBarDefaults.topAppBarColors(MaterialTheme.colorScheme.surfaceContainerLow),
-                title = { },
+                title = {
+                    DetailTabs(
+                        firstIcon = Icons.Default.Checklist,
+                        firstLabel = stringResource(R.string.list_items),
+                        secondIcon = Icons.Default.Analytics,
+                        secondLabel = stringResource(R.string.todo_details_tab),
+                        secondSelected = showDetails,
+                        onSelect = { showDetails = it }
+                    )
+                },
                 navigationIcon = {
                     IconButton({ navController.popBackStack() }) {
                         Icon(Icons.AutoMirrored.Default.ArrowBack, null)
@@ -153,42 +176,56 @@ fun TodoDetail(
     ) { innerPadding ->
         LazyColumn(
             Modifier.padding(innerPadding).padding(16.dp).fillMaxWidth(),
+            state = if (showDetails) detailsScroll else checklistScroll,
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            if(!isReminderOn){
-                item{ TodoDetailedInfo(radius, list) }
-
-                items(list.items) { todoItem ->
-                    MaterialListItem(true, todoItem){
-                        val updatedItems = list.items.map {
-                            if (it.id == todoItem.id) it.copy(isChecked = !it.isChecked)
-                            else it
-                        }
-
-                        if (updatedItems != list.items) {
-                            onTodoEvents(
-                                TodoEvents.UpsertList(
-                                    context,
-                                    false,
-                                    list.copy(
-                                        items = updatedItems,
-                                        workspaceId = workspaceId
-                                    )
-                                )
-                            )
+            if (showDetails) {
+                item { TodoDetailedInfo(radius, list, isReminderOn, isReminderOn && isAllowed(todayEpoch), todayInstance) }
+                if (isReminderOn) {
+                    item { ItemConsistencyCard(radius, list, instances) }
+                    item { WeeklyTodoAnalytics(radius, instances) }
+                    item { TodoWeeklyProgressChart(radius, instances) }
+                    item { MonthlyHabitAnalyticsCard(radius, list, instances) }
+                    item { TodoHeatMap(radius, list, instances) }
+                }
+            } else if (isReminderOn) {
+                val selectedInstance = instances.find { it.instanceDate == selectedEpoch }
+                item {
+                    TodoCalendarCard(radius, selectedDate, today, startDate, instances,
+                        isScheduled = { isAllowed(it.toEpochDay()) },
+                        expanded = calendarExpanded,
+                        onExpand = { calendarExpanded = !calendarExpanded },
+                        onSelect = { selectedEpoch = it.toEpochDay(); calendarExpanded = false })
+                }
+                if (!isAllowed(selectedEpoch)) {
+                    item { TodoNotScheduled(selectedDate == today, calendarExpanded) { calendarExpanded = true } }
+                } else if (selectedInstance == null) {
+                    item {
+                        Text(
+                            stringResource(R.string.no_checklist_for_date),
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                    }
+                } else {
+                    items(selectedInstance.items, key = { it.id }) { todoItem ->
+                        MaterialListItem(todoItem = todoItem) {
+                            onTodoEvents(TodoEvents.UpsertInstance(selectedInstance.copy(
+                                items = selectedInstance.items.map {
+                                    if (it.id == todoItem.id) it.copy(isChecked = !it.isChecked) else it
+                                }
+                            )))
                         }
                     }
                 }
-            }
-
-            else {
-                item { TodoDetailedInfo(radius, list, isReminderOn = true, isAllowedToday = isAllowed(todayEpoch), todayInstance) }
-                item { TodoCalendarCard(radius, list, instances, onTodoEvents) }
-                item { ItemConsistencyCard(radius, list, instances) }
-                item { WeeklyTodoAnalytics(radius, instances) }
-                item { TodoWeeklyProgressChart(radius,  instances) }
-                item { MonthlyHabitAnalyticsCard(radius, list, instances) }
-                item { TodoHeatMap(radius, list, instances) }
+            } else {
+                items(list.items, key = { it.id }) { todoItem ->
+                    MaterialListItem(todoItem = todoItem) {
+                        val updatedItems = list.items.map {
+                            if (it.id == todoItem.id) it.copy(isChecked = !it.isChecked) else it
+                        }
+                        onTodoEvents(TodoEvents.UpsertList(context, false, list.copy(items = updatedItems)))
+                    }
+                }
             }
         }
     }

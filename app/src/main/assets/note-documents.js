@@ -17,6 +17,29 @@
         return element;
     }
 
+    function fileIcon(file, title) {
+        const icon = document.createElement('span');
+        icon.className = 'note-document-type';
+        icon.setAttribute('aria-hidden', 'true');
+
+        const format = file.split('.').pop();
+        let label = format.toUpperCase();
+        let kind = format;
+        if (format === 'doc' || format === 'docx') {
+            kind = 'word';
+        } else if (format === 'txt') {
+            // Flux stores scripts and other plain text under a generated .txt name.
+            const extension = title.trim().match(/\.([a-z0-9]{1,8})$/i)?.[1]?.toLowerCase();
+            if (extension && !['txt', 'text', 'log'].includes(extension)) {
+                kind = 'code';
+                label = extension.length <= 4 ? extension.toUpperCase() : '</>';
+            }
+        }
+        icon.dataset.kind = kind;
+        icon.dataset.label = label;
+        return icon;
+    }
+
     function createCard(link, labels) {
         const key = link.dataset.fluxDocument;
         const [token, file] = key.split('/');
@@ -24,7 +47,8 @@
         const card = document.createElement('span');
         card.className = 'note-document';
         if (file.endsWith('.pdf')) card.dataset.pdf = '';
-        if (/\.(docx|odt|rtf)$/.test(file)) card.dataset.office = '';
+        if (/\.(docx?|odt|rtf)$/.test(file)) card.dataset.office = '';
+        if (/\.docx?$/.test(file)) card.dataset.word = '';
         const header = document.createElement('span');
         header.className = 'note-document-header';
         const name = document.createElement('strong');
@@ -44,7 +68,7 @@
         const next = button(labels.next, 'M9 6l6 6-6 6', () => load(page + 1));
         footer.append(previous, position, next);
         footer.hidden = true;
-        header.append(name, expand);
+        header.append(fileIcon(file, name.textContent), name, expand);
         card.append(header, preview, footer);
         link.replaceWith(card);
 

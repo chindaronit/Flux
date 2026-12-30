@@ -21,6 +21,8 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -75,6 +77,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -86,6 +89,39 @@ import coil.compose.AsyncImage
 import com.flux.R
 import com.flux.navigation.NavRoutes
 import com.flux.other.icons
+
+@Composable
+internal fun DetailTabs(
+    firstIcon: ImageVector,
+    firstLabel: String,
+    secondIcon: ImageVector,
+    secondLabel: String,
+    secondSelected: Boolean,
+    onSelect: (Boolean) -> Unit
+) {
+    Row(Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(1.dp)) {
+        repeat(2) { index ->
+            val second = index == 1
+            val selected = secondSelected == second
+            val colors = MaterialTheme.colorScheme
+            val shape = if (second) RoundedCornerShape(topEnd = 32.dp, bottomEnd = 32.dp)
+                else RoundedCornerShape(topStart = 32.dp, bottomStart = 32.dp)
+            Box(
+                modifier = Modifier
+                    .clip(shape)
+                    .background(if (selected) colors.primary else colors.surfaceColorAtElevation(6.dp))
+                    .selectable(selected, role = Role.Tab, onClick = { onSelect(second) })
+                    .padding(8.dp)
+            ) {
+                Icon(
+                    imageVector = if (second) secondIcon else firstIcon,
+                    contentDescription = if (second) secondLabel else firstLabel,
+                    tint = if (selected) colors.onPrimary else colors.primary
+                )
+            }
+        }
+    }
+}
 
 @Composable
 fun NoteDetailsTopBar(
@@ -111,43 +147,26 @@ fun NoteDetailsTopBar(
 ) {
     CenterAlignedTopAppBar(
         title = {
-            Row {
-                Box(
-                    modifier = Modifier
-                        .background(
-                            if (!isReadView) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceColorAtElevation(
-                                6.dp
-                            ),
-                            RoundedCornerShape(bottomStart = 32.dp, topStart = 32.dp)
-                        )
-                        .clip(RoundedCornerShape(bottomStart = 32.dp, topStart = 32.dp))
-                        .clickable { onEditClick() }
-                        .padding(8.dp)
-                ) {
-                    Icon(Icons.Default.Edit, null, tint= if(!isReadView) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.primary)
-                }
-                Spacer(Modifier.width(1.dp))
-                Box(
-                    modifier = Modifier
-                        .background(
-                            if (isReadView) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceColorAtElevation(
-                                6.dp
-                            ),
-                            RoundedCornerShape(bottomEnd = 32.dp, topEnd = 32.dp)
-                        )
-                        .clip(RoundedCornerShape(bottomEnd = 32.dp, topEnd = 32.dp))
-                        .clickable { onReadClick() }
-                        .padding(8.dp)
-                ) { Icon(Icons.Default.RemoveRedEye, null, tint=if(isReadView) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.primary) }
-            }
+            DetailTabs(
+                firstIcon = Icons.Default.Edit,
+                firstLabel = stringResource(R.string.editing_view),
+                secondIcon = Icons.Default.RemoveRedEye,
+                secondLabel = stringResource(R.string.reading_view),
+                secondSelected = isReadView
+            ) { read -> if (read) onReadClick() else onEditClick() }
         },
         colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
         navigationIcon = { IconButton(onClick = onBackPressed) { Icon(Icons.AutoMirrored.Default.ArrowBack, null) } },
         actions = {
-            if(!isReadView){ IconButton({onSearchClick()}) { Icon(if(isSearching) Icons.Default.SearchOff else Icons.Default.Search, null) } }
-            IconButton(onClick = onFolderClicked) { Icon(Icons.Default.Folder, stringResource(R.string.notes_choose_folder)) }
             if (isReadView) {
                 IconButton(onClick = onOutlineClicked) { Icon(Icons.Default.Summarize, null) }
+            } else {
+                IconButton(onClick = onSearchClick) {
+                    Icon(if (isSearching) Icons.Default.SearchOff else Icons.Default.Search, null)
+                }
+                IconButton(onClick = onFolderClicked) {
+                    Icon(Icons.Default.Folder, stringResource(R.string.notes_choose_folder))
+                }
             }
             DropdownMenuWithDetails(isPinned, onTogglePinned, onAddLabel, onAboutClicked, onShareNote, onSaveNote, onPrintNote, onConvertNote, onCopyNote, onCloneNote, onDelete) }
     )

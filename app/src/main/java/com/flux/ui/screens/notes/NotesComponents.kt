@@ -75,7 +75,6 @@ import androidx.compose.material.icons.filled.TextFields
 import androidx.compose.material.icons.filled.Verified
 import androidx.compose.material.icons.outlined.AddChart
 import androidx.compose.material.icons.outlined.AlternateEmail
-import androidx.compose.material.icons.outlined.AttachFile
 import androidx.compose.material.icons.outlined.AudioFile
 import androidx.compose.material.icons.outlined.AutoStories
 import androidx.compose.material.icons.outlined.CheckBox
@@ -101,6 +100,7 @@ import androidx.compose.material.icons.outlined.TableChart
 import androidx.compose.material.icons.outlined.Title
 import androidx.compose.material.icons.outlined.UnfoldLess
 import androidx.compose.material.icons.outlined.UnfoldMore
+import androidx.compose.material.icons.outlined.FilePresent
 import androidx.compose.material.icons.outlined.VideoFile
 import androidx.compose.material.icons.outlined.Warning
 import androidx.compose.material3.AlertDialog
@@ -2255,7 +2255,7 @@ fun MarkdownEditorRow(
         ToolbarSection {
             onDocumentClick?.let { attach ->
                 CustomIconButton(
-                    imageVector = Icons.Outlined.AttachFile,
+                    imageVector = Icons.Outlined.FilePresent,
                     contentDescription = stringResource(R.string.attach_document),
                     onClick = attach
                 )

@@ -104,7 +104,7 @@ internal fun OtherCalendarContent(
                         RecurrenceRule.NONE -> day == start.toLocalDate()
                         else -> runCatching { todo.recurrence.isActiveOn(day, start.toLocalDate()) }.getOrDefault(false)
                     }
-                    if (!scheduled && instance == null) continue
+                    if (!scheduled) continue
                     items += CalendarEntry(todo.id, todo.workspaceId, todo.title,
                         day.atTime(start.toLocalTime()).atZone(zone).toInstant(),
                         if (todo.recurrence is RecurrenceRule.NONE) {

@@ -538,6 +538,10 @@
     <string name="pick_a_todo">Choisir une tâche</string>
 
     <string name="list_items">Éléments de la liste</string>
+    <string name="todo_details_tab">Détails et statistiques</string>
+    <string name="todo_not_scheduled_today">Cette tâche n’est pas prévue pour aujourd’hui.</string>
+    <string name="todo_not_scheduled_date">Cette tâche n’est pas prévue à cette date.</string>
+    <string name="todo_change_date">Changer de date</string>
     <string name="no_checklist_for_date">Aucune liste de contrôle pour cette date.</string>
     <string name="tracking_starts_later">Le suivi commence plus tard !</string>
     <string name="removed_items">Éléments supprimés</string>
@@ -768,7 +772,7 @@
     <string name="diagram_zoom_out">Zoom arrière</string>
     <string name="diagram_fit">Adapter à la vue</string>
     <string name="attach_document">Joindre un document</string>
-    <string name="note_document_unsupported">Choisissez un fichier texte, DOCX, ODT, RTF ou PDF sans mot de passe.</string>
+    <string name="note_document_unsupported">Choisissez un fichier texte, DOC, DOCX, ODT, RTF ou PDF sans mot de passe.</string>
     <string name="note_document_import_failed">Impossible de joindre le document. Vérifiez les droits d’accès et le stockage.</string>
     <string name="note_document_unavailable">Document indisponible</string>
     <string name="note_document_expand">Ouvrir en plein écran</string>

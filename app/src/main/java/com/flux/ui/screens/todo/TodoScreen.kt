@@ -1,4 +1,5 @@
 package com.flux.ui.screens.todo
+import java.time.LocalDate
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -223,19 +224,15 @@ fun TodoScreen(
                                 navController = navController,
                                 radius = radius,
                                 item = todoItem,
+                                todayInstance = state.allInstances.firstOrNull { it.todoId == todoItem.id && it.instanceDate == LocalDate.now().toEpochDay() },
                                 context = context,
                                 workspaceId = workspaceId,
                                 isReordering = reorderEnabled,
                                 isExpanded = todoItem.id in expandedTODOIds.value,
                                 onExpandToggle = { id->
-                                    if(todoItem.recurrence is RecurrenceRule.NONE){
-                                        expandedTODOIds.value =
-                                            if (id in expandedTODOIds.value) expandedTODOIds.value - id
-                                            else expandedTODOIds.value + id
-                                    }
-                                    else{
-                                        navController.navigate(NavRoutes.TodoDetail.withArgs(workspaceId, id))
-                                    }
+                                    expandedTODOIds.value =
+                                        if (id in expandedTODOIds.value) expandedTODOIds.value - id
+                                        else expandedTODOIds.value + id
                                 },
                                 onTodoEvents = onEvent,
                                 onLongPressed = {}

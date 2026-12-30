@@ -1,6 +1,7 @@
 package com.flux.ui.screens.workspaces
 
 import com.flux.ui.state.collectScopedStates
+import java.time.LocalDate
 import android.content.Context
 import android.net.Uri
 import android.os.Build
@@ -304,7 +305,10 @@ fun SpaceMapper(
 ) {
     val scoped = states.collectScopedStates(
         viewModels, listOf(workspace.workspaceId), if (spaceId == 1) emptySet() else setOf(spaceId),
-        loadLabels = spaceId == 1 || spaceId == 4
+        loadLabels = spaceId == 1 || spaceId == 4,
+        loadTodoInstances = spaceId == 2,
+        instanceFrom = if (spaceId == 2) LocalDate.now().toEpochDay() else Long.MIN_VALUE,
+        instanceUntil = if (spaceId == 2) LocalDate.now().toEpochDay() + 1 else Long.MAX_VALUE
     )
     when (spaceId) {
         1 -> NotesScreen(

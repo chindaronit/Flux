@@ -22,7 +22,7 @@ import kotlin.math.roundToInt
 internal class UnsupportedDocument : IOException()
 
 internal object NoteDocuments {
-    private val filePattern = Regex("""[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}\.(pdf|txt|docx|odt|rtf)""")
+    private val filePattern = Regex("""[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}\.(pdf|txt|doc|docx|odt|rtf)""")
 
     fun fileName(destination: String): String? {
         val prefix = Constants.File.FLUX_DOCUMENTS + "/"

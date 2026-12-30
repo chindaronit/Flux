@@ -40,6 +40,8 @@ import androidx.compose.material.icons.filled.Circle
 import androidx.compose.material.icons.filled.Create
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.DragIndicator
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Repeat
 import androidx.compose.material.icons.filled.Verified
 import androidx.compose.material.icons.outlined.AutoStories
@@ -57,6 +59,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.surfaceColorAtElevation
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -65,6 +68,7 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -79,6 +83,8 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -98,6 +104,7 @@ import com.flux.navigation.NavRoutes
 import com.flux.other.ConvertType
 import com.flux.ui.common.BarChart
 import com.flux.ui.common.HeatMapCard
+import com.flux.ui.common.SearchCancelIllustration
 import com.flux.ui.common.TimePicker
 import com.flux.ui.common.WeeklyAnalytics
 import com.flux.ui.common.WeeklyProgressChart
@@ -106,15 +113,15 @@ import com.flux.ui.common.convertMillisToTime
 import com.flux.ui.events.TodoEvents
 import com.flux.ui.screens.events.toFormattedTime
 import com.flux.ui.screens.habits.HabitInfoComponent
-import com.flux.ui.screens.habits.isDateAllowedForHabit
 import com.flux.ui.screens.notes.ExportCard
 import com.flux.ui.screens.settings.shapeManager
 import java.time.DayOfWeek
 import java.time.Instant
+import java.time.ZoneId
 import java.time.LocalDate
 import java.time.YearMonth
-import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 import java.time.format.TextStyle
 import java.time.temporal.ChronoUnit
 import kotlin.math.roundToInt
@@ -126,6 +133,7 @@ fun TodoExpandableCard(
     radius: Int,
     context: Context,
     item: TodoModel,
+    todayInstance: TodoInstance? = null,
     isReordering: Boolean,
     dragHandleModifier: Modifier = Modifier,
     isExpanded: Boolean,
@@ -162,7 +170,25 @@ fun TodoExpandableCard(
             )
 
             if (isExpanded) {
-                TodoItems(
+                val today = LocalDate.now()
+                val start = Instant.ofEpochMilli(item.startDateTime).atZone(ZoneId.systemDefault()).toLocalDate()
+                val recurrence = item.recurrence as? RecurrenceRule.Weekly
+                val scheduled = recurrence == null || (today >= start &&
+                    (today.dayOfWeek.value + 6) % 7 in recurrence.daysOfWeek)
+                LaunchedEffect(item.id, isExpanded, scheduled, todayInstance) {
+                    if (recurrence != null && scheduled && todayInstance == null) {
+                        onTodoEvents(TodoEvents.CreateInstance(item.id, workspaceId))
+                    }
+                }
+                if (!scheduled) {
+                    Text(
+                        stringResource(R.string.todo_not_scheduled_today),
+                        modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                } else if (recurrence == null || todayInstance != null) TodoItems(
+                    instance = todayInstance,
                     context = context,
                     todoList = item,
                     workspaceId = workspaceId,
@@ -227,19 +253,23 @@ private fun TodoHeaderRow(
 
 @Composable
 private fun TodoItems(
+    instance: TodoInstance?,
     context: Context,
     todoList: TodoModel,
     workspaceId: String,
     onTodoEvents: (TodoEvents) -> Unit
 ) {
     fun onToggleCheck (todoItem: TodoItem) {
-        val updatedItems = todoList.items.map {
+        val sourceItems = instance?.items ?: todoList.items
+        val updatedItems = sourceItems.map {
             if (it.id == todoItem.id)
                 it.copy(isChecked = !it.isChecked)
             else it
         }
 
-        if (updatedItems != todoList.items) {
+        if (instance != null) {
+            onTodoEvents(TodoEvents.UpsertInstance(instance.copy(items = updatedItems)))
+        } else if (updatedItems != todoList.items) {
             onTodoEvents(
                 TodoEvents.UpsertList(
                     context,
@@ -252,8 +282,9 @@ private fun TodoItems(
             )
         }
     }
-    val checkedItems = todoList.items.filter { it.isChecked }
-    val unCheckedItems = todoList.items.filter { !it.isChecked }
+    val items = instance?.items ?: todoList.items
+    val checkedItems = items.filter { it.isChecked }
+    val unCheckedItems = items.filter { !it.isChecked }
     val allSortedItems = unCheckedItems + checkedItems
 
     LazyColumn(
@@ -623,7 +654,7 @@ fun TodoHeatMap(radius: Int, todoModel: TodoModel, instances: List<TodoInstance>
     val heatMap = remember(instances, todoModel) {
         instances
             .groupBy { LocalDate.ofEpochDay(it.instanceDate) }
-            .mapValues { (_, instancesForDay) ->
+            .mapValues { [_, instancesForDay] ->
                 instancesForDay.count { instance ->
                     instance.isCompleted()
                 }
@@ -862,7 +893,7 @@ fun ItemConsistencyCard(
     val consistencyList = remember(list.items, instances) {
         list.calculateItemConsistency(instances)
     }
-    val (activeItems, removedItems) = remember(consistencyList) {
+    val [activeItems, removedItems] = remember(consistencyList) {
         consistencyList.partition { !it.isRemoved }
     }
     val primaryColor = MaterialTheme.colorScheme.primary
@@ -965,57 +996,60 @@ private fun ConsistencyRow(item: ItemConsistency, primaryColor: Color) {
 }
 
 @Composable
-fun TodoCalendarCard(
+internal fun TodoCalendarCard(
     radius: Int,
-    list: TodoModel,
+    selectedDate: LocalDate,
+    today: LocalDate,
+    startDate: LocalDate,
     instances: List<TodoInstance>,
-    onTodoEvents: (TodoEvents) -> Unit
+    isScheduled: (LocalDate) -> Boolean,
+    expanded: Boolean,
+    onExpand: () -> Unit,
+    onSelect: (LocalDate) -> Unit
 ) {
-    val context = LocalContext.current
-    val startDateTime = list.startDateTime
-    val recurrence = list.recurrence
-
-    val todoStartMonth =
-        Instant.ofEpochMilli(startDateTime).atZone(ZoneId.systemDefault()).toLocalDate()
-            .let { YearMonth.of(it.year, it.month) }
-
-    var currentMonth by remember { mutableStateOf(YearMonth.now()) }
-    val currentYearMonth = YearMonth.now()
-    val endOfYear = YearMonth.of(currentYearMonth.year, 12)
-
-    val canGoBack = currentMonth > todoStartMonth
-    val canGoForward = currentMonth < endOfYear
-
-    val daysInMonth = currentMonth.lengthOfMonth()
-    val firstDayOfWeek = currentMonth.atDay(1).dayOfWeek.value % 7
-    val dates = (1..daysInMonth).map { currentMonth.atDay(it) }
-
-    val daysOfWeek = listOf(
-        stringResource(R.string.sunday_short),
-        stringResource(R.string.monday_short),
-        stringResource(R.string.tuesday_short),
-        stringResource(R.string.wednesday_short),
-        stringResource(R.string.thursday_short),
-        stringResource(R.string.friday_short),
-        stringResource(R.string.saturday_short)
-    )
-    val today = LocalDate.now()
-    val todoStartDate = Instant.ofEpochMilli(startDateTime).atZone(ZoneId.systemDefault()).toLocalDate()
     val locale = LocalLocale.current.platformLocale
-    var selectedDate by remember { mutableStateOf(today) }
-    val selectedInstance = remember(selectedDate, instances) {
-        instances.find { it.instanceDate == selectedDate.toEpochDay() }
+    val formatter = remember(locale) {
+        DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale)
     }
-
     Card(
         modifier = Modifier.fillMaxWidth(),
-        onClick = {},
         shape = shapeManager(radius = radius * 2),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceColorAtElevation(6.dp)
-        )
+        colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surfaceColorAtElevation(6.dp))
     ) {
-        Column(Modifier.padding(16.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth().clickable(onClick = onExpand)
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Icon(Icons.Default.DateRange, null, tint = MaterialTheme.colorScheme.primary)
+            val date = formatter.format(selectedDate)
+            Text(
+                text = if (selectedDate == today) "${stringResource(R.string.Today)} · $date" else date,
+                modifier = Modifier.weight(1f),
+                style = MaterialTheme.typography.titleMedium
+            )
+            Icon(
+                if (expanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                stringResource(R.string.todo_change_date),
+                tint = MaterialTheme.colorScheme.primary
+            )
+        }
+        if (!expanded) return@Card
+
+        val context = LocalContext.current
+        var currentMonth by rememberSaveable(selectedDate) { mutableStateOf(YearMonth.from(selectedDate)) }
+        val canGoBack = currentMonth > YearMonth.from(startDate)
+        val canGoForward = currentMonth < YearMonth.from(today)
+        val firstDayOfWeek = currentMonth.atDay(1).dayOfWeek.value % 7
+        val dates = remember(currentMonth) { (1..currentMonth.lengthOfMonth()).map { currentMonth.atDay(it) } }
+        val daysOfWeek = listOf(
+            R.string.sunday_short, R.string.monday_short, R.string.tuesday_short,
+            R.string.wednesday_short, R.string.thursday_short, R.string.friday_short, R.string.saturday_short
+        ).map { stringResource(it) }
+        val byDate = remember(instances) { instances.associateBy { it.instanceDate } }
+
+        Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp)) {
             // Month navigation
             Row(
                 modifier = Modifier
@@ -1036,7 +1070,7 @@ fun TodoCalendarCard(
                     ) {
                         Icon(
                             Icons.AutoMirrored.Default.ArrowBackIos,
-                            contentDescription = "Previous Month",
+                            contentDescription = stringResource(R.string.calendar_previous),
                             modifier = Modifier
                                 .alpha(if (canGoBack) 0.8f else 0.3f)
                                 .size(16.dp)
@@ -1048,7 +1082,7 @@ fun TodoCalendarCard(
                     ) {
                         Icon(
                             Icons.AutoMirrored.Default.ArrowForwardIos,
-                            contentDescription = "Next Month",
+                            contentDescription = stringResource(R.string.calendar_next),
                             modifier = Modifier
                                 .alpha(if (canGoForward) 0.8f else 0.3f)
                                 .size(16.dp)
@@ -1082,114 +1116,66 @@ fun TodoCalendarCard(
                 items(firstDayOfWeek) { Box(modifier = Modifier.size(32.dp)) }
 
                 items(dates) { date ->
-                    val epochDay = date.toEpochDay()
-                    val instance = instances.find { it.instanceDate == epochDay }
-                    val isMarked = instance?.isCompleted() ?: false
-                    val isBeforeStart = epochDay < todoStartDate.toEpochDay()
-                    val isAfterToday = epochDay > today.toEpochDay()
-                    val isAllowedByRecurrence = isDateAllowedForHabit(recurrence, epochDay)
-
-                    val backgroundColor = when {
-                        isMarked -> MaterialTheme.colorScheme.primary.copy(alpha = 0.8f)
-                        isAllowedByRecurrence && !isBeforeStart -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.3f)
+                    val isSelected = date == selectedDate
+                    val isMarked = byDate[date.toEpochDay()]?.isCompleted() == true
+                    val scheduled = isScheduled(date)
+                    val colors = MaterialTheme.colorScheme
+                    val background = when {
+                        isSelected -> colors.primary
+                        isMarked -> colors.primary.copy(alpha = 0.8f)
+                        scheduled -> colors.primaryContainer.copy(alpha = 0.3f)
                         else -> Color.Transparent
                     }
-
-                    val textColor = when {
-                        isMarked -> MaterialTheme.colorScheme.onPrimary
-                        isAllowedByRecurrence && !isBeforeStart -> MaterialTheme.colorScheme.onSurface
-                        else -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.4f)
-                    }
-
-                    val dateAlpha = when {
-                        isBeforeStart -> 0.2f
-                        isAfterToday -> 0.4f
-                        !isAllowedByRecurrence -> 0.4f
-                        else -> 1f
-                    }
-
-                    val cantMarkFutureDate = stringResource(R.string.cannot_mark_future_dates)
-                    val habitStartsLater = stringResource(R.string.tracking_starts_later)
-                    val notInSchedule = stringResource(R.string.date_not_in_schedule)
-
                     Box(
                         modifier = Modifier
                             .size(32.dp)
+                            .semantics { selected = isSelected }
+                            .alpha(if (date !in startDate..today) 0.35f else 1f)
                             .clip(RoundedCornerShape(8.dp))
-                            .background(backgroundColor)
-                            .alpha(dateAlpha)
+                            .background(background)
                             .clickable {
                                 when {
-                                    isAfterToday -> Toast.makeText(
-                                        context,
-                                        cantMarkFutureDate,
-                                        Toast.LENGTH_SHORT
-                                    ).show()
-
-                                    isBeforeStart -> Toast.makeText(
-                                        context,
-                                        habitStartsLater,
-                                        Toast.LENGTH_SHORT
-                                    ).show()
-
-                                    !isAllowedByRecurrence -> {
-                                        selectedDate=date
-                                        Toast.makeText(
-                                            context,
-                                            notInSchedule,
-                                            Toast.LENGTH_SHORT
-                                        ).show()
-                                    }
-
-                                    else -> {
-                                        selectedDate = date
-                                    }
+                                    date > today -> Toast.makeText(context, R.string.cannot_mark_future_dates, Toast.LENGTH_SHORT).show()
+                                    date < startDate -> Toast.makeText(context, R.string.tracking_starts_later, Toast.LENGTH_SHORT).show()
+                                    else -> onSelect(date)
                                 }
                             },
                         contentAlignment = Alignment.Center
                     ) {
-                        Text(date.dayOfMonth.toString(), color = textColor)
-                    }
-                }
-            }
-
-            Row(Modifier.fillMaxWidth().padding(vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Default.Checklist, null, tint = MaterialTheme.colorScheme.primary)
-                Text(stringResource(R.string.list_items), color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodyMedium)
-                Spacer(Modifier.weight(1f))
-                Text(DateTimeFormatter.ofPattern("d MMM").format(selectedDate), style = MaterialTheme.typography.bodyMedium)
-            }
-
-            LazyColumn(
-                Modifier.fillMaxWidth().heightIn(max = 400.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                if (selectedInstance == null) {
-                    item {
                         Text(
-                            stringResource(R.string.no_checklist_for_date),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            date.dayOfMonth.toString(),
+                            color = when {
+                                isSelected || isMarked -> colors.onPrimary
+                                scheduled -> colors.onSurface
+                                else -> colors.onSurface.copy(alpha = 0.45f)
+                            }
                         )
                     }
-                } else {
-                    items(selectedInstance.items) { todoItem ->
-                        MaterialListItem(true, todoItem) {
-                            val updatedItems = selectedInstance.items.map {
-                                if (it.id == todoItem.id)
-                                    it.copy(isChecked = !it.isChecked)
-                                else
-                                    it
-                            }
-
-                            onTodoEvents(
-                                TodoEvents.UpsertInstance(
-                                    selectedInstance.copy(items = updatedItems)
-                                )
-                            )
-                        }
-                    }
                 }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun TodoNotScheduled(isToday: Boolean, expanded: Boolean, onChangeDate: () -> Unit) {
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        SearchCancelIllustration(Modifier.size(160.dp))
+        Text(
+            text = stringResource(if (isToday) R.string.todo_not_scheduled_today else R.string.todo_not_scheduled_date),
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center
+        )
+        if (!expanded) {
+            TextButton(onClick = onChangeDate) {
+                Icon(Icons.Default.DateRange, null, Modifier.size(18.dp))
+                Spacer(Modifier.width(8.dp))
+                Text(stringResource(R.string.todo_change_date))
             }
         }
     }

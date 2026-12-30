@@ -534,6 +534,10 @@
     <string name="pick_a_todo">Elegir una tarea</string>
 
     <string name="list_items">Elementos de la lista</string>
+    <string name="todo_details_tab">Detalles y estadísticas</string>
+    <string name="todo_not_scheduled_today">Esta tarea no está programada para hoy.</string>
+    <string name="todo_not_scheduled_date">Esta tarea no está programada para esta fecha.</string>
+    <string name="todo_change_date">Cambiar fecha</string>
     <string name="no_checklist_for_date">No hay una lista de verificación para esta fecha.</string>
     <string name="tracking_starts_later">¡El seguimiento comienza más tarde!</string>
     <string name="removed_items">Elementos eliminados</string>
@@ -764,7 +768,7 @@
     <string name="diagram_zoom_out">Alejar</string>
     <string name="diagram_fit">Ajustar a la vista</string>
     <string name="attach_document">Adjuntar documento</string>
-    <string name="note_document_unsupported">Elige un archivo de texto, DOCX, ODT, RTF o PDF sin contraseña.</string>
+    <string name="note_document_unsupported">Elige un archivo de texto, DOC, DOCX, ODT, RTF o PDF sin contraseña.</string>
     <string name="note_document_import_failed">No se pudo adjuntar el documento. Comprueba el acceso y el almacenamiento.</string>
     <string name="note_document_unavailable">Documento no disponible</string>
     <string name="note_document_expand">Abrir en pantalla completa</string>

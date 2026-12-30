@@ -36,14 +36,23 @@ internal data class DocumentStyle(
 }
 
 // Only emit fixed markup and validated style values. Document text is always escaped.
-internal class DocumentHtml(private val preview: Boolean) {
+internal class DocumentHtml(private val preview: Boolean, private val wordPage: Boolean = false) {
     private val output = StringBuilder()
-    private var remaining = if (preview) 600 else 4_000_000
-    private var imageBudget = if (preview) 96_000 else 6_000_000
+    private var remaining = when {
+        !preview -> 4_000_000
+        wordPage -> 6000
+        else -> 600
+    }
+    private var imageBudget = when {
+        !preview -> 6_000_000
+        wordPage -> 480_000
+        else -> 96_000
+    }
+    private val blockLimit = if (wordPage) 100 else 8
     private var blocks = 0
     private var paragraph: String? = null
     private var truncated = false
-    private val compactLimit get() = preview && (blocks >= 8 || remaining <= 0)
+    private val compactLimit get() = preview && (blocks >= blockLimit || remaining <= 0)
     val acceptsImage get() = !compactLimit && imageBudget > 0
 
     fun paragraph(style: DocumentStyle = DocumentStyle(), heading: Int = 0, prefix: String = "") {
@@ -93,7 +102,11 @@ internal class DocumentHtml(private val preview: Boolean) {
         if (options.outMimeType !in listOf("image/png", "image/jpeg", "image/webp", "image/gif")) return
         val side = maxOf(options.outWidth, options.outHeight)
         if (side !in 1..32000) return
-        val limit = if (preview) 400 else 1440
+        val limit = when {
+            !preview -> 1440
+            wordPage -> 840
+            else -> 400
+        }
         while (side / options.inSampleSize.coerceAtLeast(1) > limit) {
             options.inSampleSize = options.inSampleSize.coerceAtLeast(1) * 2
         }
@@ -121,7 +134,16 @@ internal class DocumentHtml(private val preview: Boolean) {
     fun finish(): String {
         endParagraph()
         if (truncated) output.append("…")
-        val margins = if (preview) "0" else "16px"
+        val margins = when {
+            !preview -> "16px"
+            wordPage -> "5%"
+            else -> "0"
+        }
+        val imageStyle = when {
+            !preview -> ""
+            wordPage -> "max-height: 85vh; object-fit: contain;"
+            else -> "max-height: 115px;"
+        }
         val size = if (preview) "14px" else "16px"
         return """
             <!doctype html>
@@ -136,7 +158,7 @@ internal class DocumentHtml(private val preview: Boolean) {
                 table { border-collapse: collapse; width: 100%; table-layout: fixed; margin-bottom: .8em; }
                 td { border: 1px solid #bbc0c5; vertical-align: top; padding: .35em; }
                 td p:last-child { margin-bottom: 0; }
-                img { max-width: 100%; height: auto; ${if (preview) "max-height: 115px;" else ""} }
+                img { max-width: 100%; height: auto; $imageStyle }
             </style></head><body>
         """.trimIndent() + output + "</body></html>"
     }

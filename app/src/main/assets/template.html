@@ -37,16 +37,54 @@
             display: block;
             margin: 6px 0;
             color: {{TEXT_COLOR}};
+            --document-line: {{BORDER_COLOR}};
+            border: 1px solid var(--document-line);
+            border-radius: 10px;
+            overflow: hidden;
+        }
+        @supports (color: color-mix(in srgb, black 40%, transparent)) {
+            .note-document {
+                --document-line: color-mix(in srgb, {{BORDER_COLOR}} 40%, transparent);
+            }
         }
         .note-document-header {
             display: flex;
             align-items: center;
             padding-inline-start: 10px;
-            margin-bottom: 4px;
-            border: 1px solid {{BORDER_COLOR}};
-            border-color: color-mix(in srgb, {{BORDER_COLOR}} 40%, transparent);
-            border-radius: 8px;
+            border-bottom: 1px solid var(--document-line);
+            background: {{BACKGROUND_COLOR}};
             font-size: .875rem;
+        }
+        .note-document-type {
+            position: relative;
+            flex: 0 0 28px;
+            height: 26px;
+            margin-inline-end: 9px;
+            color: #53657a;
+        }
+        .note-document-type[data-kind="pdf"] { color: #c23532; }
+        .note-document-type[data-kind="word"] { color: #245bc2; }
+        .note-document-type[data-kind="odt"] { color: #047889; }
+        .note-document-type[data-kind="rtf"] { color: #7650b0; }
+        .note-document-type[data-kind="code"] { color: #14745a; }
+        .note-document-type::before {
+            content: "";
+            position: absolute;
+            inset: 0 4px;
+            background: currentColor;
+            opacity: .22;
+            border-radius: 3px;
+            clip-path: polygon(0 0, 65% 0, 100% 27%, 100% 100%, 0 100%);
+        }
+        .note-document-type::after {
+            content: attr(data-label);
+            position: absolute;
+            inset: auto 0 3px;
+            background: currentColor;
+            border-radius: 3px;
+            text-align: center;
+            font: 700 9px/13px sans-serif;
+            -webkit-text-fill-color: white;
         }
         .note-document-header strong {
             flex: 1;
@@ -79,7 +117,6 @@
         }
         .note-document-content {
             display: block;
-            border-radius: 8px;
             overflow: hidden;
             background: {{PRE_BACKGROUND}};
             padding: 8px 10px;
@@ -103,6 +140,14 @@
             height: 10em;
             border: 0;
             pointer-events: none;
+        }
+        .note-document[data-word] .note-document-content {
+            aspect-ratio: 210 / 297;
+            max-height: none;
+            padding: 0;
+        }
+        .note-document[data-word] iframe {
+            height: 100%;
         }
         .note-document-content img {
             display: block;
