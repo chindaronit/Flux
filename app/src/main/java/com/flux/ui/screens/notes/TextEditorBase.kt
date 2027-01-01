@@ -11,7 +11,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.text.TextLayoutResult
-import com.flux.other.findAllIndices
+import com.flux.other.shared.findAllIndices
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 

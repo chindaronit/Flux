@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.Scaffold
@@ -53,7 +52,7 @@ class TodoWidgetConfigActivity : ComponentActivity() {
 
         appWidgetId = intent.getIntExtra(
             AppWidgetManager.EXTRA_APPWIDGET_ID,
-            AppWidgetManager.INVALID_APPWIDGET_ID
+            AppWidgetManager.INVALID_APPWIDGET_ID,
         )
 
         if (appWidgetId == AppWidgetManager.INVALID_APPWIDGET_ID) {
@@ -65,7 +64,7 @@ class TodoWidgetConfigActivity : ComponentActivity() {
             FluxTheme {
                 TodoPickerScreen(
                     todoRepository = todoRepo,
-                    onTodoSelected = ::completeConfiguration
+                    onTodoSelected = ::completeConfiguration,
                 )
             }
         }
@@ -103,7 +102,6 @@ class TodoWidgetConfigActivity : ComponentActivity() {
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun TodoPickerScreen(
     todoRepository: TodoRepository,
@@ -126,13 +124,10 @@ private fun TodoPickerScreen(
                         LazyColumn {
                             items(
                                 items = list,
-                                key = { it.id }
+                                key = TodoModel::id,
                             ) { todo ->
 
-                                TodoRow(
-                                    todo = todo,
-                                    onClick = { onTodoSelected(todo.id) }
-                                )
+                                TodoRow(todo) { onTodoSelected(todo.id) }
 
                                 HorizontalDivider()
                             }
@@ -149,10 +144,7 @@ private fun TodoRow(
     todo: TodoModel,
     onClick: () -> Unit,
 ) {
-    ListItem(
-        headlineContent = {
-            Text(todo.title)
-        },
-        modifier = Modifier.clickable(onClick = onClick)
-    )
+    ListItem(modifier = Modifier.clickable(onClick = onClick)) {
+        Text(todo.title)
+    }
 }

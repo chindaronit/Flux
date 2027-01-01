@@ -9,6 +9,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -82,13 +86,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
-import androidx.navigation.NavController
-import androidx.navigation.NavDestination.Companion.hierarchy
-import androidx.navigation.compose.currentBackStackEntryAsState
 import coil.compose.AsyncImage
 import com.flux.R
+import com.flux.navigation.FluxNavigator
 import com.flux.navigation.NavRoutes
-import com.flux.other.icons
+import com.flux.other.media.icons
 
 @Composable
 internal fun DetailTabs(
@@ -360,6 +362,9 @@ fun CompactCard(icon: ImageVector, title: String, onClick: () -> Unit){
     }
 }
 
+internal fun Modifier.workspaceContentWidth(): Modifier =
+    readableWidth(maxWidth = 1040.dp, compactGutter = 12.dp)
+
 @Composable
 fun SpaceTopBar(
     scrollBehavior: TopAppBarScrollBehavior,
@@ -380,12 +385,17 @@ fun SpaceTopBar(
     val density = LocalDensity.current
 
     val statusBarHeight = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
-    val coverHeightDp = 180.dp
+    val windowSize = androidx.compose.ui.platform.LocalWindowInfo.current.containerSize
+    val wide = with(density) { windowSize.width.toDp() >= 600.dp }
+    val coverHeightDp = if (wide) {
+        with(density) { windowSize.height.toDp() * 0.42f }.coerceIn(196.dp, 300.dp)
+    } else 180.dp
+    val coverHeight = coverHeightDp * if (wide) 0.738f else 0.82f
     val toolbarHeight = 48.dp + statusBarHeight
 
     // Fallback estimate, used only until the real size is measured
-    val titleStyle = MaterialTheme.typography.titleLarge
-    val bodyStyle = MaterialTheme.typography.bodyMedium
+    val titleStyle = if (wide) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.titleLarge
+    val bodyStyle = if (wide) MaterialTheme.typography.bodyLarge else MaterialTheme.typography.bodyMedium
     val estimatedTitleSectionDp = 12.dp +
             maxOf(24.dp, with(density) { titleStyle.lineHeight.toDp() }) +
             if (hasDescription) 2.dp + with(density) { bodyStyle.lineHeight.toDp() } else 0.dp
@@ -396,7 +406,7 @@ fun SpaceTopBar(
         else estimatedTitleSectionDp
 
     // No fudge constants
-    val expandedHeightDp = (if (hasCover) coverHeightDp else toolbarHeight) + titleSectionHeightDp
+    val expandedHeightDp = (if (hasCover) coverHeight else toolbarHeight) + titleSectionHeightDp
 
     val expandedPx = with(density) { expandedHeightDp.toPx() }
     val collapsedPx = with(density) { toolbarHeight.toPx() }
@@ -430,7 +440,7 @@ fun SpaceTopBar(
                     contentScale = ContentScale.Crop,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(lerp(coverHeightDp, 0.dp, fraction))
+                        .height(lerp(coverHeight, 0.dp, fraction))
                         .alpha(coverAlpha)
                 )
             } else {
@@ -447,7 +457,9 @@ fun SpaceTopBar(
                         }   // must come BEFORE padding/background
                         .alpha(expandedTitleAlpha)
                         .background(MaterialTheme.colorScheme.surfaceContainerLow)
-                        .padding(horizontal = 12.dp, vertical = 6.dp),
+                        .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
+                        .workspaceContentWidth()
+                        .padding(vertical = if (wide) 12.dp else 6.dp),
                     verticalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
                     Row(
@@ -455,21 +467,22 @@ fun SpaceTopBar(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Icon(icons[icon], null)
                         Text(
                             text = title,
+                            modifier = Modifier.weight(1f, fill = false),
                             style = titleStyle,
                             fontWeight = FontWeight.Bold,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             color = MaterialTheme.colorScheme.onSurface
                         )
+                        Icon(icons[icon], contentDescription = null)
                     }
                     if (hasDescription) {
                         Text(
                             text = description,
                             style = bodyStyle,
-                            fontWeight = FontWeight.ExtraLight,
+                            fontWeight = FontWeight.Normal,
                             color = MaterialTheme.colorScheme.onSurface
                         )
                     }
@@ -547,45 +560,57 @@ sealed class Destination(
 }
 
 @Composable
-fun WorkspaceFloatingToolbar(modifier: Modifier = Modifier, navController: NavController) {
-    val currentDestination = navController.currentBackStackEntryAsState().value?.destination
-    HorizontalFloatingToolbar(
-        expanded = true,
-        modifier = modifier,
-        floatingActionButton = {
-            FloatingActionButton(
-                modifier = Modifier.fillMaxSize(),
-                shape = CircleShape,
-                onClick = { navController.navigate(NavRoutes.NewWorkspace.withArgs("")) }
-            ) {
-                Icon(Icons.Default.Add, contentDescription = stringResource(R.string.create))
-            }
-        }
-    ) {
+fun WorkspaceFloatingToolbar(modifier: Modifier = Modifier, navController: FluxNavigator) {
+    if (LocalWorkspaceRail.current) return
+    val currentDestination = navController.currentRoute
+    val showSelectedLabel = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 380
+    val navigationItems: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit = {
         listOf(Destination.Home, Destination.Search, Destination.Calendar, Destination.Settings).forEach { destination ->
-            val selected = currentDestination?.hierarchy?.any { it.route == destination.route } == true
+            val selected = currentDestination == destination.route
             Row(
                 modifier = Modifier
                     .clip(CircleShape)
                     .background(if (selected) MaterialTheme.colorScheme.primary else Color.Transparent)
                     .clickable(enabled = !selected) { navController.navigate(destination.route) }
                     .height(48.dp)
-                    .padding(horizontal = if (selected) 14.dp else 12.dp),
+                    .padding(horizontal = if (selected && showSelectedLabel) 14.dp else 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 Icon(
                     if (selected) destination.selectedIcon else destination.unselectedIcon,
-                    contentDescription = if (selected) null else stringResource(destination.title),
+                    contentDescription = if (selected && showSelectedLabel) null else stringResource(destination.title),
                     tint = if (selected) MaterialTheme.colorScheme.onPrimary
                         else MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                if (selected) {
+                if (selected && showSelectedLabel) {
                     Text(stringResource(destination.title), style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.onPrimary)
                 }
             }
         }
+    }
+    if (currentDestination == NavRoutes.Workspace.route) {
+        HorizontalFloatingToolbar(
+            expanded = true,
+            modifier = modifier,
+            floatingActionButton = {
+                FloatingActionButton(
+                    modifier = Modifier.fillMaxSize(),
+                    shape = CircleShape,
+                    onClick = { navController.navigate(NavRoutes.NewWorkspace.withArgs("")) }
+                ) {
+                    Icon(Icons.Default.Add, contentDescription = stringResource(R.string.create))
+                }
+            },
+            content = navigationItems
+        )
+    } else {
+        HorizontalFloatingToolbar(
+            expanded = true,
+            modifier = modifier,
+            content = navigationItems
+        )
     }
 }
 

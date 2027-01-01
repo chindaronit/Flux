@@ -47,19 +47,21 @@ interface NotesDao {
     @Query("SELECT COUNT(*) FROM NotesModel WHERE workspaceId = :workspaceId")
     fun observeCount(workspaceId: String): Flow<Int>
 
-    @Query("""
-        WITH RECURSIVE folderTree(rootId, folderId) AS (
-            SELECT id, id FROM NoteFolder WHERE workspaceId = :workspaceId
-            UNION
-            SELECT folderTree.rootId, child.id
-            FROM folderTree JOIN NoteFolder child ON child.parentId = folderTree.folderId
-            WHERE child.workspaceId = :workspaceId
-        )
-        SELECT folderTree.rootId AS folderId, COUNT(note.notesId) AS noteCount
-        FROM folderTree
-        LEFT JOIN NotesModel note ON note.folderId = folderTree.folderId AND note.workspaceId = :workspaceId
-        GROUP BY folderTree.rootId
-    """)
+    @Query(
+        """
+            WITH RECURSIVE folderTree(rootId, folderId) AS (
+                SELECT id, id FROM NoteFolder WHERE workspaceId = :workspaceId
+                UNION
+                SELECT folderTree.rootId, child.id
+                FROM folderTree JOIN NoteFolder child ON child.parentId = folderTree.folderId
+                WHERE child.workspaceId = :workspaceId
+            )
+            SELECT folderTree.rootId AS folderId, COUNT(note.notesId) AS noteCount
+            FROM folderTree
+            LEFT JOIN NotesModel note ON note.folderId = folderTree.folderId AND note.workspaceId = :workspaceId
+            GROUP BY folderTree.rootId
+        """,
+    )
     fun observeFolderNoteCounts(workspaceId: String): Flow<List<FolderNoteCount>>
 
     @Query("SELECT * FROM NoteFolder WHERE workspaceId = :workspaceId ORDER BY `order`, name")

@@ -9,9 +9,9 @@ import androidx.lifecycle.viewModelScope
 import com.flux.data.database.FluxDatabase
 import com.flux.data.model.SettingsModel
 import com.flux.data.repository.SettingsRepository
-import com.flux.other.Constants
-import com.flux.other.MediaCache
-import com.flux.other.getOrCreateDirectory
+import com.flux.other.shared.Constants
+import com.flux.other.media.MediaCache
+import com.flux.other.shared.getOrCreateDirectory
 import com.flux.ui.effects.ScreenEffect
 import com.flux.ui.events.SettingEvents
 import com.flux.ui.state.RootChangeState

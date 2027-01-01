@@ -1,5 +1,6 @@
 package com.flux.ui.screens.workspaces
 
+import com.flux.ui.common.AdaptiveDialog
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -65,13 +66,12 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
 import androidx.core.net.toUri
 import coil.compose.AsyncImage
 import com.flux.R
 import com.flux.data.model.Space
 import com.flux.data.model.getSpacesList
-import com.flux.other.icons
+import com.flux.other.media.icons
 import com.flux.ui.common.DeleteAlert
 import com.flux.ui.screens.settings.shapeManager
 
@@ -92,7 +92,7 @@ fun SetPasskeyDialog(
         onDismissRequest()
     }
 
-    Dialog(onDismissRequest) {
+    AdaptiveDialog(onDismissRequest) {
         Card(shape = RoundedCornerShape(16.dp)) {
             Column(
                 Modifier.fillMaxWidth().padding(16.dp),
@@ -296,11 +296,12 @@ fun WorkspaceCard(
     iconIndex: Int,
     isSelected: Boolean,
     onClick: () -> Unit,
-    onLongPressed: ()->Unit
+    onLongPressed: ()->Unit,
+    wide: Boolean = false
 ){
     val coverHeight = when (gridColumns) {
-        1 -> 120.dp
-        2 -> 100.dp
+        1 -> if (wide) 156.dp else 120.dp
+        2 -> if (wide) 124.dp else 100.dp
         else -> 80.dp
     }
 
@@ -340,7 +341,7 @@ fun WorkspaceCard(
 
     Card(
         shape = shapeManager(radius = radius*2),
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 6.dp)
+        modifier = Modifier.fillMaxWidth().padding(horizontal = if (wide) 0.dp else 6.dp)
             .clip(shapeManager(radius = radius*2))
             .combinedClickable(
                 onClick = onClick,
@@ -366,6 +367,7 @@ fun WorkspaceCard(
                 AsyncImage(
                     model = cover.toUri(),
                     modifier = Modifier
+                        .fillMaxWidth()
                         .height(coverHeight)
                         .alpha(0.8f),
                     contentDescription = null,

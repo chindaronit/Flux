@@ -53,7 +53,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.flux.R
 import com.flux.data.model.CalendarOccurrence
-import com.flux.other.CalendarOccurrenceEngine
+import com.flux.other.calendar.CalendarOccurrenceEngine
 import com.flux.data.model.ImportedCalendarSeries
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -154,7 +154,6 @@ private fun WeekTimeline(
     onDateChange: (LocalDate) -> Unit,
     onOpen: (CalendarOccurrence, LocalDate) -> Unit
 ) {
-    val dayWidth = 108.dp
     val headerHeight = 66.dp
     val allDayRows = days.associateWith { date ->
         occurrences.filter { it.allDay && it.overlaps(date, zone) }
@@ -162,103 +161,108 @@ private fun WeekTimeline(
     val allDayCount = allDayRows.values.maxOfOrNull { it.size } ?: 0
     val allDayHeight = if (allDayCount == 0) 0.dp else 30.dp * allDayCount + 8.dp
     val horizontalState = rememberScrollState()
-    Row(Modifier.fillMaxWidth()) {
-        Column(Modifier.width(48.dp)) {
-            Spacer(Modifier.height(headerHeight + allDayHeight))
-            repeat(24) { hour ->
-                Text(LocalTime.of(hour, 0).format(clockFormat), Modifier.height(hourHeight),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-        }
-        Column(Modifier.weight(1f).horizontalScroll(horizontalState)) {
-            Row {
-                days.forEach { date ->
-                    val isSelected = date == selected
-                    val isToday = date == LocalDate.now(zone)
-                    Column(
-                        Modifier.width(dayWidth).height(headerHeight).clickable { onDateChange(date) },
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center
-                    ) {
-                        Text(
-                            date.dayOfWeek.getDisplayName(DateTextStyle.SHORT, LocalConfiguration.current.locales[0]),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Box(
-                            Modifier.size(32.dp).clip(CircleShape).background(
-                                if (isSelected) MaterialTheme.colorScheme.primary
-                                else if (isToday) MaterialTheme.colorScheme.primaryContainer
-                                else Color.Transparent
-                            ), contentAlignment = Alignment.Center
-                        ) {
-                            Text(date.dayOfMonth.toString(), style = MaterialTheme.typography.titleSmall,
-                                color = if (isSelected) MaterialTheme.colorScheme.onPrimary
-                                else if (isToday) MaterialTheme.colorScheme.onPrimaryContainer
-                                else MaterialTheme.colorScheme.onSurface)
-                        }
-                    }
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val timeRailWidth = 48.dp
+        val minimumDayWidth = if (maxWidth >= 620.dp) 88.dp else 108.dp
+        val dayWidth = ((maxWidth - timeRailWidth) / days.size).coerceAtLeast(minimumDayWidth)
+        Row(Modifier.fillMaxWidth()) {
+            Column(Modifier.width(timeRailWidth)) {
+                Spacer(Modifier.height(headerHeight + allDayHeight))
+                repeat(24) { hour ->
+                    Text(LocalTime.of(hour, 0).format(clockFormat), Modifier.height(hourHeight),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
-            if (allDayCount > 0) {
-                Row(Modifier.height(allDayHeight)) {
+            Column(Modifier.weight(1f).horizontalScroll(horizontalState)) {
+                Row {
                     days.forEach { date ->
-                        Column(Modifier.width(dayWidth).padding(horizontal = 2.dp)) {
-                            allDayRows.getValue(date).forEach { event ->
-                                Text(event.title,
-                                    modifier = Modifier.fillMaxWidth().height(28.dp).padding(bottom = 2.dp)
-                                        .clip(RoundedCornerShape(6.dp))
-                                        .background(MaterialTheme.colorScheme.secondaryContainer)
-                                        .clickable { onOpen(event, date) }.padding(horizontal = 5.dp, vertical = 4.dp),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSecondaryContainer,
-                                    maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        val isSelected = date == selected
+                        val isToday = date == LocalDate.now(zone)
+                        Column(
+                            Modifier.width(dayWidth).height(headerHeight).clickable { onDateChange(date) },
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center
+                        ) {
+                            Text(
+                                date.dayOfWeek.getDisplayName(DateTextStyle.SHORT, LocalConfiguration.current.locales[0]),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Box(
+                                Modifier.size(32.dp).clip(CircleShape).background(
+                                    if (isSelected) MaterialTheme.colorScheme.primary
+                                    else if (isToday) MaterialTheme.colorScheme.primaryContainer
+                                    else Color.Transparent
+                                ), contentAlignment = Alignment.Center
+                            ) {
+                                Text(date.dayOfMonth.toString(), style = MaterialTheme.typography.titleSmall,
+                                    color = if (isSelected) MaterialTheme.colorScheme.onPrimary
+                                    else if (isToday) MaterialTheme.colorScheme.onPrimaryContainer
+                                    else MaterialTheme.colorScheme.onSurface)
                             }
                         }
                     }
                 }
-            }
-            Row {
-                days.forEach { date ->
-                    val dayStart = date.atStartOfDay(zone).toInstant()
-                    val dayEnd = date.plusDays(1).atStartOfDay(zone).toInstant()
-                    val spans = assignLanes(occurrences.filter { !it.allDay && it.overlaps(date, zone) }.map { event ->
-                        val from = minute(event.start, dayStart, dayEnd, zone)
-                        val displayStart = if (event.start == event.end) from.coerceAtMost(MINUTES_PER_DAY - 45) else from
-                        val until = maxOf(displayStart + 45, minute(event.end, dayStart, dayEnd, zone))
-                            .coerceAtMost(MINUTES_PER_DAY)
-                        TimelineSpan(event, displayStart, until)
-                    })
-                    BoxWithConstraints(Modifier.width(dayWidth).height(hourHeight * 24)) {
-                        Column {
-                            repeat(24) {
-                                Box(Modifier.fillMaxWidth().height(hourHeight)) {
-                                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
+                if (allDayCount > 0) {
+                    Row(Modifier.height(allDayHeight)) {
+                        days.forEach { date ->
+                            Column(Modifier.width(dayWidth).padding(horizontal = 2.dp)) {
+                                allDayRows.getValue(date).forEach { event ->
+                                    Text(event.title,
+                                        modifier = Modifier.fillMaxWidth().height(28.dp).padding(bottom = 2.dp)
+                                            .clip(RoundedCornerShape(6.dp))
+                                            .background(MaterialTheme.colorScheme.secondaryContainer)
+                                            .clickable { onOpen(event, date) }.padding(horizontal = 5.dp, vertical = 4.dp),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSecondaryContainer,
+                                        maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 }
                             }
                         }
-                        val laneCount = maxOf(1, (spans.maxOfOrNull { it.lane } ?: 0) + 1)
-                        val laneWidth = maxWidth / laneCount
-                        spans.forEach { span ->
-                            Row(
-                                Modifier.offset(x = laneWidth * span.lane, y = hourHeight * (span.start / 60f))
-                                    .width(laneWidth).height(hourHeight * ((span.end - span.start) / 60f))
-                                    .padding(end = 2.dp, bottom = 2.dp).clip(RoundedCornerShape(6.dp))
-                                    .background(MaterialTheme.colorScheme.primaryContainer)
-                                    .clickable { onOpen(span.occurrence, date) }
-                            ) {
-                                Box(Modifier.width(3.dp).height(hourHeight * ((span.end - span.start) / 60f))
-                                    .background(MaterialTheme.colorScheme.primary))
-                                Column(Modifier.weight(1f).padding(horizontal = 4.dp, vertical = 2.dp)) {
-                                    Text(span.occurrence.title, style = MaterialTheme.typography.labelSmall,
-                                        fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onPrimaryContainer,
-                                        maxLines = 2, overflow = TextOverflow.Ellipsis)
-                                    if (span.end - span.start >= 60 && laneCount == 1) {
-                                        Text(span.occurrence.start.atZone(zone).format(eventTimeFormat),
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.75f),
-                                            maxLines = 1)
+                    }
+                }
+                Row {
+                    days.forEach { date ->
+                        val dayStart = date.atStartOfDay(zone).toInstant()
+                        val dayEnd = date.plusDays(1).atStartOfDay(zone).toInstant()
+                        val spans = assignLanes(occurrences.filter { !it.allDay && it.overlaps(date, zone) }.map { event ->
+                            val from = minute(event.start, dayStart, dayEnd, zone)
+                            val displayStart = if (event.start == event.end) from.coerceAtMost(MINUTES_PER_DAY - 45) else from
+                            val until = maxOf(displayStart + 45, minute(event.end, dayStart, dayEnd, zone))
+                                .coerceAtMost(MINUTES_PER_DAY)
+                            TimelineSpan(event, displayStart, until)
+                        })
+                        BoxWithConstraints(Modifier.width(dayWidth).height(hourHeight * 24)) {
+                            Column {
+                                repeat(24) {
+                                    Box(Modifier.fillMaxWidth().height(hourHeight)) {
+                                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
+                                    }
+                                }
+                            }
+                            val laneCount = maxOf(1, (spans.maxOfOrNull { it.lane } ?: 0) + 1)
+                            val laneWidth = maxWidth / laneCount
+                            spans.forEach { span ->
+                                Row(
+                                    Modifier.offset(x = laneWidth * span.lane, y = hourHeight * (span.start / 60f))
+                                        .width(laneWidth).height(hourHeight * ((span.end - span.start) / 60f))
+                                        .padding(end = 2.dp, bottom = 2.dp).clip(RoundedCornerShape(6.dp))
+                                        .background(MaterialTheme.colorScheme.primaryContainer)
+                                        .clickable { onOpen(span.occurrence, date) }
+                                ) {
+                                    Box(Modifier.width(3.dp).height(hourHeight * ((span.end - span.start) / 60f))
+                                        .background(MaterialTheme.colorScheme.primary))
+                                    Column(Modifier.weight(1f).padding(horizontal = 4.dp, vertical = 2.dp)) {
+                                        Text(span.occurrence.title, style = MaterialTheme.typography.labelSmall,
+                                            fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                            maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                        if (span.end - span.start >= 60 && laneCount == 1) {
+                                            Text(span.occurrence.start.atZone(zone).format(eventTimeFormat),
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.75f),
+                                                maxLines = 1)
+                                        }
                                     }
                                 }
                             }

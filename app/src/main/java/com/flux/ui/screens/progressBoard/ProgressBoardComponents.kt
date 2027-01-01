@@ -68,7 +68,7 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import com.flux.R
 import com.flux.data.model.ProgressBoardModel
-import com.flux.other.icons
+import com.flux.other.media.icons
 import com.flux.ui.common.ChangeIconSheet
 import com.flux.ui.common.DateOnlyPickerModal
 import com.flux.ui.common.convertMillisToDate
@@ -376,12 +376,13 @@ fun BoardContainer(
     radius: Int,
     items: List<ProgressBoardModel>,
     onClick: (ProgressBoardModel) -> Unit,
+    modifier: Modifier = Modifier,
     onLongPressed: (ProgressBoardModel) -> Unit
 ){
     val hapticFeedback = LocalHapticFeedback.current
 
     Card(
-        modifier = Modifier.width(300.dp),
+        modifier = modifier.width(300.dp),
         shape = shapeManager(radius = radius * 2),
         onClick = {},
         colors = CardDefaults.cardColors(containerColor = containerColor.copy(0.1f))

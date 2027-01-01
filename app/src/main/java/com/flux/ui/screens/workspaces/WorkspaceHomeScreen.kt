@@ -1,5 +1,6 @@
 package com.flux.ui.screens.workspaces
 
+import com.flux.ui.common.readableWidth
 import com.flux.navigation.Loader
 import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
@@ -7,6 +8,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
@@ -35,7 +37,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.navigation.NavController
+import com.flux.navigation.FluxNavigator
 import com.flux.data.model.WorkspaceModel
 import com.flux.navigation.NavRoutes
 import com.flux.ui.events.WorkspaceEvents
@@ -50,13 +52,15 @@ import com.flux.ui.viewModel.ViewModels
 @Composable
 fun WorkspaceHomeScreen(
     snackbarHostState: SnackbarHostState,
-    navController: NavController,
+    navController: FluxNavigator,
     states: States,
     viewModels: ViewModels,
 ) {
     val context = LocalContext.current
     val radius = states.settings.data.cornerRadius
+    val wide = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 600
     val gridColumns = states.settings.data.workspaceGridColumns
+    val wideCardMinWidth = if (gridColumns == 1) 350.dp else 260.dp
     val allSpaces = states.workspaceState.allWorkspaces
     val wrongPassKeyLabel = stringResource(R.string.Wrong_Passkey)
     val selectedWorkspace = remember { mutableStateListOf<WorkspaceModel>() }
@@ -163,12 +167,12 @@ fun WorkspaceHomeScreen(
                 else -> 10.dp
             }
             LazyVerticalStaggeredGrid(
-                columns = StaggeredGridCells.Fixed(gridColumns),
+                columns = if (wide) StaggeredGridCells.Adaptive(wideCardMinWidth) else StaggeredGridCells.Fixed(gridColumns),
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(horizontal = 12.dp),
-                horizontalArrangement = Arrangement.spacedBy(1.dp),
-                verticalItemSpacing = vSpacing,
+                    .readableWidth(maxWidth = 1160.dp, compactGutter = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(if (wide) 14.dp else 1.dp),
+                verticalItemSpacing = if (wide) 16.dp else vSpacing,
                 contentPadding = PaddingValues(
                     top = 16.dp,
                     bottom = 112.dp
@@ -186,9 +190,10 @@ fun WorkspaceHomeScreen(
                     }
                 }
 
-                items(allSpaces.filter { it.isPinned }) { space ->
+                items(allSpaces.filter { it.isPinned }, key = { it.workspaceId }) { space ->
                     WorkspaceCard(
                         gridColumns = gridColumns,
+                        wide = wide,
                         iconIndex = space.icon,
                         radius = radius,
                         isLocked = space.isLocked,
@@ -215,9 +220,10 @@ fun WorkspaceHomeScreen(
                     }
                 }
 
-                items(allSpaces.filter { !it.isPinned }) { space ->
+                items(allSpaces.filter { !it.isPinned }, key = { it.workspaceId }) { space ->
                     WorkspaceCard(
                         gridColumns = gridColumns,
+                        wide = wide,
                         iconIndex = space.icon,
                         radius = radius,
                         isLocked = space.isLocked,

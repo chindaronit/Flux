@@ -12,5 +12,5 @@ data class LabelModel(
     @PrimaryKey
     val labelId: String = UUID.randomUUID().toString(),
     val value: String = "",
-    val workspaceId: String = ""
+    val workspaceId: String = "",
 )

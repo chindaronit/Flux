@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="markdown_toolbar_undo">Annuler</string>
+    <string name="markdown_toolbar_redo">Rétablir</string>
+    <string name="markdown_toolbar_headings">Choisir un niveau de titre</string>
+    <string name="markdown_toolbar_bold">Gras</string>
+    <string name="markdown_toolbar_italic">Italique</string>
+    <string name="markdown_toolbar_underline">Souligner</string>
+    <string name="markdown_toolbar_strikethrough">Barrer</string>
+    <string name="markdown_toolbar_highlight">Surligner</string>
+    <string name="markdown_toolbar_code">Insérer du code</string>
+    <string name="markdown_toolbar_brackets">Insérer des crochets</string>
+    <string name="markdown_toolbar_braces">Insérer des accolades</string>
+    <string name="markdown_toolbar_math">Insérer une formule</string>
+    <string name="markdown_toolbar_indent">Augmenter le retrait</string>
+    <string name="markdown_toolbar_outdent">Réduire le retrait</string>
+    <string name="markdown_toolbar_quote">Insérer une citation</string>
+    <string name="markdown_toolbar_rule">Insérer une ligne horizontale</string>
+    <string name="markdown_toolbar_alerts">Choisir un type d’encadré</string>
+    <string name="markdown_toolbar_note">Insérer une note</string>
+    <string name="markdown_toolbar_tip">Insérer une astuce</string>
+    <string name="markdown_toolbar_important">Insérer un encadré important</string>
+    <string name="markdown_toolbar_warning">Insérer un avertissement</string>
+    <string name="markdown_toolbar_caution">Insérer une mise en garde</string>
+    <string name="markdown_toolbar_table">Insérer un tableau</string>
+    <string name="markdown_toolbar_mermaid">Insérer un diagramme Mermaid</string>
+    <string name="markdown_toolbar_list">Insérer une liste</string>
+    <string name="markdown_toolbar_task_list">Insérer une liste de tâches</string>
+    <string name="markdown_toolbar_link">Insérer un lien</string>
+    <string name="markdown_toolbar_social">Ajouter un lien vers un réseau social</string>
+    <string name="markdown_toolbar_image">Joindre une image</string>
+    <string name="markdown_toolbar_video">Joindre une vidéo</string>
+    <string name="markdown_toolbar_audio">Joindre un fichier audio</string>
+    <string name="markdown_toolbar_record">Enregistrer du son</string>
+    <string name="markdown_toolbar_heading">Titre de niveau %1$d</string>
+    <string name="markdown_toolbar_nothing_to_undo">Rien à annuler</string>
+    <string name="markdown_toolbar_nothing_to_redo">Rien à rétablir</string>
+</resources>

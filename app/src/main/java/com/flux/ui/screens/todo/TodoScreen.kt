@@ -1,4 +1,5 @@
 package com.flux.ui.screens.todo
+import com.flux.ui.common.workspaceContentWidth
 import java.time.LocalDate
 
 import androidx.compose.foundation.layout.Arrangement
@@ -37,7 +38,7 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.navigation.NavController
+import com.flux.navigation.FluxNavigator
 import com.flux.R
 import com.flux.data.model.RecurrenceRule
 import com.flux.data.model.WorkspaceModel
@@ -58,7 +59,7 @@ import java.util.UUID
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TodoScreen(
-    navController: NavController,
+    navController: FluxNavigator,
     state: TodoState,
     settings: Settings,
     workspace: WorkspaceModel,
@@ -74,8 +75,8 @@ fun TodoScreen(
     val workspaceId = workspace.workspaceId
     val isLoading = state.isLoading
     val radius = settings.data.cornerRadius
-    var showSpacesMenu by remember { mutableStateOf(false) }
-    var query by remember { mutableStateOf("") }
+    var showSpacesMenu by rememberSaveable { mutableStateOf(false) }
+    var query by rememberSaveable { mutableStateOf("") }
     val allList = state.allLists.filter {
         it.workspaceId == workspaceId && (
             it.title.contains(query, ignoreCase = true) ||
@@ -99,7 +100,7 @@ fun TodoScreen(
         }
     }
 
-    var showSearchBar by remember { mutableStateOf(false) }
+    var showSearchBar by rememberSaveable { mutableStateOf(false) }
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     val expandedTODOIds = rememberSaveable(workspaceId) { mutableStateOf<Set<String>>(emptySet()) }
 
@@ -136,8 +137,8 @@ fun TodoScreen(
                 LazyColumn(
                     state = lazyListState,
                     modifier = Modifier.fillMaxSize()
-                        .padding(innerPadding)
-                        .padding(12.dp)
+                        .padding(innerPadding).workspaceContentWidth()
+                        .padding(vertical = 12.dp)
                         .nestedScroll(scrollBehavior.nestedScrollConnection)
                 ) {
                     item {

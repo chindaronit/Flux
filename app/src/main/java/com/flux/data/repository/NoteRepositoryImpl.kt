@@ -14,7 +14,7 @@ import javax.inject.Inject
 class NoteRepositoryImpl @Inject constructor(
     private val notesDao: NotesDao,
     private val labelDao: LabelDao,
-    private val db: FluxDatabase
+    private val db: FluxDatabase,
 ) : NoteRepository {
     override suspend fun updateOrder(notesIds: List<String>) {
         return db.withTransaction {
@@ -26,8 +26,8 @@ class NoteRepositoryImpl @Inject constructor(
 
     override suspend fun upsertNote(note: NotesModel) {
         return db.withTransaction {
-            val safeNote = if (note.folderId != null &&
-                notesDao.findFolder(note.folderId)?.workspaceId != note.workspaceId
+            val safeNote = if ((note.folderId != null) &&
+                (notesDao.findFolder(note.folderId)?.workspaceId != note.workspaceId)
             ) note.copy(folderId = null) else note
             val existing = notesDao.getNotesById(safeNote.notesId)
             val noteToSave = if (existing == null || existing.folderId != safeNote.folderId ||
@@ -83,7 +83,7 @@ class NoteRepositoryImpl @Inject constructor(
         require(folder.name.isNotBlank())
         val existing = notesDao.findFolder(folder.id)
         require(existing == null || existing.workspaceId == folder.workspaceId)
-        val folders = notesDao.workspaceFolders(folder.workspaceId).associateBy { it.id }
+        val folders = notesDao.workspaceFolders(folder.workspaceId).associateBy(NoteFolder::id)
         var parent = folder.parentId
         val visited = mutableSetOf(folder.id)
         while (parent != null) {

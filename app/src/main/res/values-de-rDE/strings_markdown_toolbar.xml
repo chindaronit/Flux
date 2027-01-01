@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="markdown_toolbar_undo">Rückgängig</string>
+    <string name="markdown_toolbar_redo">Wiederholen</string>
+    <string name="markdown_toolbar_headings">Überschriftenebene wählen</string>
+    <string name="markdown_toolbar_bold">Fett</string>
+    <string name="markdown_toolbar_italic">Kursiv</string>
+    <string name="markdown_toolbar_underline">Unterstreichen</string>
+    <string name="markdown_toolbar_strikethrough">Durchstreichen</string>
+    <string name="markdown_toolbar_highlight">Hervorheben</string>
+    <string name="markdown_toolbar_code">Code einfügen</string>
+    <string name="markdown_toolbar_brackets">Eckige Klammern einfügen</string>
+    <string name="markdown_toolbar_braces">Geschweifte Klammern einfügen</string>
+    <string name="markdown_toolbar_math">Formel einfügen</string>
+    <string name="markdown_toolbar_indent">Einrücken</string>
+    <string name="markdown_toolbar_outdent">Ausrücken</string>
+    <string name="markdown_toolbar_quote">Zitat einfügen</string>
+    <string name="markdown_toolbar_rule">Horizontale Linie einfügen</string>
+    <string name="markdown_toolbar_alerts">Hinweistyp wählen</string>
+    <string name="markdown_toolbar_note">Hinweis einfügen</string>
+    <string name="markdown_toolbar_tip">Tipp einfügen</string>
+    <string name="markdown_toolbar_important">Wichtigen Hinweis einfügen</string>
+    <string name="markdown_toolbar_warning">Warnung einfügen</string>
+    <string name="markdown_toolbar_caution">Vorsichtshinweis einfügen</string>
+    <string name="markdown_toolbar_table">Tabelle einfügen</string>
+    <string name="markdown_toolbar_mermaid">Mermaid-Diagramm einfügen</string>
+    <string name="markdown_toolbar_list">Liste einfügen</string>
+    <string name="markdown_toolbar_task_list">Aufgabenliste einfügen</string>
+    <string name="markdown_toolbar_link">Link einfügen</string>
+    <string name="markdown_toolbar_social">Link zu sozialen Medien hinzufügen</string>
+    <string name="markdown_toolbar_image">Bild anhängen</string>
+    <string name="markdown_toolbar_video">Video anhängen</string>
+    <string name="markdown_toolbar_audio">Audiodatei anhängen</string>
+    <string name="markdown_toolbar_record">Audio aufnehmen</string>
+    <string name="markdown_toolbar_heading">Überschrift %1$d</string>
+    <string name="markdown_toolbar_nothing_to_undo">Nichts rückgängig zu machen</string>
+    <string name="markdown_toolbar_nothing_to_redo">Nichts zu wiederholen</string>
+</resources>

@@ -1,5 +1,6 @@
 package com.flux.ui.screens.settings
 
+import com.flux.ui.common.readableWidth
 import android.content.Intent
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -30,7 +31,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
-import androidx.navigation.NavController
+import com.flux.navigation.FluxNavigator
 import com.flux.R
 import com.flux.navigation.NavRoutes
 import com.flux.ui.common.WorkspaceFloatingToolbar
@@ -39,7 +40,7 @@ import com.flux.ui.state.Settings
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun Settings(
-    navController: NavController,
+    navController: FluxNavigator,
     settings: Settings,
 ) {
     val context = LocalContext.current
@@ -55,7 +56,7 @@ fun Settings(
     ){ innerPadding ->
         Box(modifier = Modifier.fillMaxSize().padding(innerPadding)) {
             LazyColumn(
-                Modifier.fillMaxSize().padding(horizontal = 12.dp),
+                Modifier.fillMaxSize().readableWidth(maxWidth = 760.dp, compactGutter = 12.dp),
                 contentPadding = PaddingValues(
                     top = 16.dp,
                     bottom = 112.dp
@@ -70,7 +71,6 @@ fun Settings(
                         action = {
                             navController.navigate(NavRoutes.Customize.route) {
                                 launchSingleTop = true
-                                restoreState = true
                             }
                         })
                 }
@@ -84,7 +84,6 @@ fun Settings(
                         action = {
                             navController.navigate(NavRoutes.Editor.route) {
                                 launchSingleTop = true
-                                restoreState = true
                             }
                         }
                     )
@@ -100,7 +99,6 @@ fun Settings(
                         action = {
                             navController.navigate(NavRoutes.Languages.route) {
                                 launchSingleTop = true
-                                restoreState = true
                             }
                         }
                     )
@@ -115,7 +113,6 @@ fun Settings(
                         action = {
                             navController.navigate(NavRoutes.Privacy.route) {
                                 launchSingleTop = true
-                                restoreState = true
                             }
                         })
                 }
@@ -142,7 +139,6 @@ fun Settings(
                         action = {
                             navController.navigate(NavRoutes.About.route) {
                                 launchSingleTop = true
-                                restoreState = true
                             }
                         })
                 }
@@ -156,7 +152,6 @@ fun Settings(
                         action = {
                             navController.navigate(NavRoutes.Contact.route) {
                                 launchSingleTop = true
-                                restoreState = true
                             }
                         })
                 }

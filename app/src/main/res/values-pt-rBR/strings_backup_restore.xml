@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="backup_restore_password_description">Digite a senha usada para criptografar este arquivo de backup.</string>
+</resources>

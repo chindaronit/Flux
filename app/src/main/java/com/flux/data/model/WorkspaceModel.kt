@@ -16,7 +16,7 @@ import androidx.room.PrimaryKey
 import java.util.UUID
 import com.flux.R
 import kotlinx.serialization.Serializable
-import com.flux.other.PasswordHasher
+import com.flux.other.auth.PasswordHasher
 
 @Serializable
 @Entity
@@ -30,7 +30,7 @@ data class WorkspaceModel(
     val icon: Int = 48,
     val passKeyHash: String? = null, // renamed from passKey; now stores a PBKDF2 hash, never plaintext
     val isPinned: Boolean = false,
-    val selectedSpaces: List<Int> = emptyList()
+    val selectedSpaces: List<Int> = emptyList(),
 ) {
     /** True if this workspace currently requires a passkey to unlock. */
     val isLocked: Boolean

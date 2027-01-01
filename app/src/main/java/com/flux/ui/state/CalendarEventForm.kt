@@ -3,9 +3,9 @@ package com.flux.ui.state
 import com.flux.R
 import com.flux.data.model.CalendarOccurrence
 import com.flux.data.model.ImportedCalendarSeries
-import com.flux.other.ICalendarCodec
-import com.flux.other.propertyValue
-import com.flux.other.startDateOrNull
+import com.flux.other.calendar.ICalendarCodec
+import com.flux.other.calendar.propertyValue
+import com.flux.other.calendar.startDateOrNull
 
 import java.time.OffsetDateTime
 import net.fortuna.ical4j.model.Property

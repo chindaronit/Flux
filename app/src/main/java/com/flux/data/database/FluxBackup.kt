@@ -34,7 +34,7 @@ data class FluxBackup(
     val eventInstances: List<EventInstanceModel> = emptyList(),
     val progressBoardItems: List<ProgressBoardModel> = emptyList(),
     val settings: SettingsModel = SettingsModel(),
-    val calendar: CalendarBackup? = null
+    val calendar: CalendarBackup? = null,
 )
 
 @Serializable

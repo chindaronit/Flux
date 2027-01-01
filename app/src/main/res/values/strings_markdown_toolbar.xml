@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="markdown_toolbar_undo">Undo</string>
+    <string name="markdown_toolbar_redo">Redo</string>
+    <string name="markdown_toolbar_headings">Choose a heading level</string>
+    <string name="markdown_toolbar_bold">Bold</string>
+    <string name="markdown_toolbar_italic">Italic</string>
+    <string name="markdown_toolbar_underline">Underline</string>
+    <string name="markdown_toolbar_strikethrough">Strikethrough</string>
+    <string name="markdown_toolbar_highlight">Highlight</string>
+    <string name="markdown_toolbar_code">Insert code</string>
+    <string name="markdown_toolbar_brackets">Insert brackets</string>
+    <string name="markdown_toolbar_braces">Insert braces</string>
+    <string name="markdown_toolbar_math">Insert math</string>
+    <string name="markdown_toolbar_indent">Indent</string>
+    <string name="markdown_toolbar_outdent">Outdent</string>
+    <string name="markdown_toolbar_quote">Insert a quote</string>
+    <string name="markdown_toolbar_rule">Insert a horizontal rule</string>
+    <string name="markdown_toolbar_alerts">Choose an alert</string>
+    <string name="markdown_toolbar_note">Insert a note alert</string>
+    <string name="markdown_toolbar_tip">Insert a tip alert</string>
+    <string name="markdown_toolbar_important">Insert an important alert</string>
+    <string name="markdown_toolbar_warning">Insert a warning alert</string>
+    <string name="markdown_toolbar_caution">Insert a caution alert</string>
+    <string name="markdown_toolbar_table">Insert a table</string>
+    <string name="markdown_toolbar_mermaid">Insert a Mermaid diagram</string>
+    <string name="markdown_toolbar_list">Insert a list</string>
+    <string name="markdown_toolbar_task_list">Insert a task list</string>
+    <string name="markdown_toolbar_link">Insert a link</string>
+    <string name="markdown_toolbar_social">Add a social link</string>
+    <string name="markdown_toolbar_image">Attach an image</string>
+    <string name="markdown_toolbar_video">Attach a video</string>
+    <string name="markdown_toolbar_audio">Attach audio</string>
+    <string name="markdown_toolbar_record">Record audio</string>
+    <string name="markdown_toolbar_heading">Heading %1$d</string>
+    <string name="markdown_toolbar_nothing_to_undo">Nothing to undo</string>
+    <string name="markdown_toolbar_nothing_to_redo">Nothing to redo</string>
+</resources>

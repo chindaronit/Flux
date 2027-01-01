@@ -79,7 +79,7 @@ fun HeatMapCard(
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Text(
-                title,
+                "$title · ${weekColumns.firstNotNullOfOrNull { week -> week.firstOrNull { it != null } }?.year ?: LocalDate.now().year}",
                 textAlign = TextAlign.Center,
                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                 color = MaterialTheme.colorScheme.primary,
@@ -121,12 +121,12 @@ fun HeatMapCard(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     itemsIndexed(weekColumns) { index, columnDates ->
-                        val firstDate = columnDates.firstOrNull()
+                        val firstDate = columnDates.firstOrNull { it != null }
                         val month = firstDate?.month
 
                         // Show month label if this is the first week of the month
                         val showMonth =
-                            month != null && (index == 0 || weekColumns.getOrNull(index - 1)?.firstOrNull()?.month != month)
+                            month != null && (index == 0 || weekColumns.getOrNull(index - 1)?.firstOrNull { it != null }?.month != month)
 
                         Column(
                             verticalArrangement = Arrangement.spacedBy(2.dp),

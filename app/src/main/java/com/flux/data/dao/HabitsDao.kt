@@ -36,15 +36,17 @@ interface HabitsDao {
     @Query("SELECT * FROM HabitModel WHERE id = :habitId")
     fun observeHabitById(habitId: String): Flow<HabitModel?>
 
-    @Query("""
-        SELECT * FROM HabitModel
-        WHERE workspaceId IN (:workspaceIds)
-        AND (endDateTime = -1 OR endDateTime > :todayEpoch)
-        AND startDateTime <= :todayEndMillis
-    """)
+    @Query(
+        """
+            SELECT * FROM HabitModel
+            WHERE workspaceId IN (:workspaceIds)
+            AND (endDateTime = -1 OR endDateTime > :nowMillis)
+            AND startDateTime < :todayEndMillis
+        """,
+    )
     fun loadCandidateHabits(
         workspaceIds: List<String>,
-        todayEpoch: Long,
+        nowMillis: Long,
         todayEndMillis: Long,
     ): Flow<List<HabitModel>>
 

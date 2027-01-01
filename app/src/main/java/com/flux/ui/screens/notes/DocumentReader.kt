@@ -55,8 +55,8 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.core.net.toUri
 import com.flux.R
 import com.flux.navigation.Loader
-import com.flux.other.NoteDocuments
-import com.flux.other.OfficeDocuments
+import com.flux.other.documents.NoteDocuments
+import com.flux.other.documents.OfficeDocuments
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first

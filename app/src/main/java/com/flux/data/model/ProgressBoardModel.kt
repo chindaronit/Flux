@@ -17,5 +17,5 @@ data class ProgressBoardModel(
     val startDate: Long = -1L,
     val endDate: Long = -1L,
     val icon: Int = 7,
-    val status: Int = 0
+    val status: Int = 0,
 )

@@ -1,5 +1,7 @@
 package com.flux.ui.screens.settings
 
+import com.flux.ui.common.AdaptiveDialog
+import com.flux.ui.common.readableWidth
 import android.os.Build
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -39,8 +41,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
-import androidx.navigation.NavController
+import com.flux.navigation.FluxNavigator
 import com.flux.R
 import com.flux.navigation.NavRoutes
 import com.flux.ui.common.BasicScaffold
@@ -51,7 +52,7 @@ import com.flux.ui.state.Settings
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun Customize(
-    navController: NavController,
+    navController: FluxNavigator,
     settings: Settings,
     onSettingsEvents: (SettingEvents) -> Unit
 ) {
@@ -89,7 +90,7 @@ fun Customize(
     ) { innerPadding ->
         LazyColumn(
             modifier = Modifier
-                .padding(innerPadding)
+                .padding(innerPadding).readableWidth(maxWidth = 1040.dp)
                 .padding(16.dp, 8.dp, 16.dp, 16.dp)
         ) {
             item {
@@ -163,7 +164,6 @@ fun Customize(
                     onCustomClick = {
                         navController.navigate(NavRoutes.Mode.route) {
                             launchSingleTop = true
-                            restoreState = true
                         }
                     }
                 )
@@ -269,7 +269,7 @@ fun OnRadiusClicked(
         )
     }
 
-    Dialog(onDismissRequest = { onExit(realRadius) }) {
+    AdaptiveDialog(onDismissRequest = { onExit(realRadius) }) {
         Column(
             modifier = Modifier
                 .background(

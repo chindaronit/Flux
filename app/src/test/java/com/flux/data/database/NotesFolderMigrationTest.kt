@@ -1,7 +1,6 @@
 package com.flux.data.database
 
 import androidx.sqlite.db.SupportSQLiteDatabase
-import com.flux.data.model.NotesModel
 import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -19,7 +18,7 @@ class NotesFolderMigrationTest {
                 statement.execute("INSERT INTO NotesModel VALUES ('note', 'workspace', 7, 'Existing')")
                 val database = Proxy.newProxyInstance(
                     SupportSQLiteDatabase::class.java.classLoader,
-                    arrayOf(SupportSQLiteDatabase::class.java)
+                    arrayOf(SupportSQLiteDatabase::class.java),
                 ) { _, method, args ->
                     check(method.name == "execSQL")
                     statement.execute(args!![0] as String)

@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="backup_restore_password_description">Voer het wachtwoord in waarmee dit back-upbestand is versleuteld.</string>
+</resources>

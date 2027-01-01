@@ -1,5 +1,6 @@
 package com.flux.ui.screens.workspaces
 
+import com.flux.ui.common.readableWidth
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -45,13 +46,13 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
-import androidx.navigation.NavController
+import com.flux.navigation.FluxNavigator
 import com.flux.R
 import com.flux.data.model.WorkspaceModel
 import com.flux.data.model.getSpacesList
 import com.flux.data.model.lockWith
 import com.flux.data.model.removePasskey
-import com.flux.other.icons
+import com.flux.other.media.icons
 import com.flux.ui.common.ChangeIconSheet
 import com.flux.ui.common.CompactCard
 import com.flux.ui.common.EditorScaffold
@@ -77,7 +78,7 @@ import sh.calvin.reorderable.rememberReorderableLazyListState
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun NewWorkspaceScreen(
-    navController: NavController,
+    navController: FluxNavigator,
     workspace: WorkspaceModel = WorkspaceModel(),
     viewModels: ViewModels,
     onEvent: (WorkspaceEvents) -> Unit,
@@ -159,7 +160,7 @@ fun NewWorkspaceScreen(
     ) { innerPadding->
         Column(Modifier
             .fillMaxSize()
-            .padding(innerPadding)
+            .padding(innerPadding).readableWidth(maxWidth = 820.dp)
             .padding(12.dp)) {
             TextField(
                 value = title,

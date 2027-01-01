@@ -1,0 +1,86 @@
+package com.flux.other.backup
+
+import com.flux.other.shared.Constants
+import com.flux.other.shared.getOrCreateDirectory
+import android.content.Context
+import android.util.Log
+import androidx.core.net.toUri
+import androidx.hilt.work.HiltWorker
+import androidx.work.CoroutineWorker
+import androidx.work.WorkerParameters
+import com.flux.R
+import com.flux.data.database.FluxBackup
+import com.flux.data.database.FluxDatabase
+import com.flux.data.database.backupSnapshot
+import com.flux.other.crypto.BackupCredentialsStore
+import com.flux.other.crypto.BackupEncryptor
+import dagger.assisted.Assisted
+import dagger.assisted.AssistedInject
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.Json
+
+enum class BackupFrequency(val days: Int, val textRes: Int) {
+    NEVER(0, R.string.never),
+    DAILY(1, R.string.daily),
+    WEEKLY(7, R.string.weekly),
+    MONTHLY(30, R.string.monthly);
+}
+
+@HiltWorker
+class BackupWorker @AssistedInject constructor(
+    @Assisted appContext: Context,
+    @Assisted workerParams: WorkerParameters,
+    private val credentialsStore: BackupCredentialsStore,
+    private val backupEncryptor: BackupEncryptor,
+    private val db: FluxDatabase,
+) : CoroutineWorker(appContext, workerParams) {
+
+    private val backupJson = Json {
+        ignoreUnknownKeys = true
+        coerceInputValues = true
+        encodeDefaults = true
+        classDiscriminator = "type"
+    }
+
+    override suspend fun doWork(): Result = withContext(Dispatchers.IO) {
+        try {
+            val context = applicationContext
+            val settings = db.settingsDao.loadSetting()
+            val rootUri = settings?.storageRootUri?.toUri() ?: "".toUri()
+
+            val baseDir = getOrCreateDirectory(context, rootUri, Constants.File.FLUX)
+            val backupDir = baseDir?.let { dir ->
+                getOrCreateDirectory(context, dir.uri, Constants.File.FLUX_BACKUP)
+            }
+            backupDir?.let { dir ->
+                val backup = db.backupSnapshot()
+                val json = backupJson.encodeToString(FluxBackup.serializer(), backup)
+
+                val password = credentialsStore.getPassword()
+                val bytes = if (password != null) {
+                    backupEncryptor.encrypt(json.toByteArray(Charsets.UTF_8), password)
+                        .also { password.fill('\u0000') }
+                } else {
+                    json.toByteArray(Charsets.UTF_8) // no password set → plaintext, unchanged legacy behavior
+                }
+
+                val fileName = "${System.currentTimeMillis()}.json"
+                val file = dir.createFile("application/json", fileName)
+
+                file?.let { docFile ->
+                    context.contentResolver.openOutputStream(docFile.uri)
+                        ?.use { outputStream ->
+                            outputStream.write(bytes)
+                            outputStream.flush()
+                        }
+                }
+            }
+
+            Result.success()
+        } catch (e: Exception) {
+            Log.e("BackupWorker", "Backup failed", e)
+            Result.failure()
+        }
+    }
+}

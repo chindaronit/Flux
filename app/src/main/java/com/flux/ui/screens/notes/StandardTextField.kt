@@ -1,5 +1,6 @@
 package com.flux.ui.screens.notes
 
+import com.flux.ui.common.readableWidth
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -43,7 +44,7 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.flux.R
-import com.flux.other.MarkdownLint
+import com.flux.other.markdown.MarkdownLint
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlin.math.PI
@@ -60,7 +61,8 @@ fun StandardTextField(
     isLintActive: Boolean,
     headerRange: IntRange?,
     findAndReplaceState: FindAndReplaceState,
-    onFindAndReplaceUpdate: (FindAndReplaceState) -> Unit
+    onFindAndReplaceUpdate: (FindAndReplaceState) -> Unit,
+    wideEditor: Boolean = false
 ) {
 
     var textLayoutResult by remember { mutableStateOf<TextLayoutResult?>(null) }
@@ -102,19 +104,17 @@ fun StandardTextField(
                 }.coerceAtLeast(0)
             }
         }
-        Row(modifier) {
-            if (showLineNumbers) {
-                LineNumbersColumn(
-                    currentLine = currentLine,
-                    actualLinePositions = actualLinePositions,
-                    scrollProvider = { scrollState.value }
-                )
-                VerticalDivider()
-            }
-
+        val lineNumbers: @Composable () -> Unit = {
+            LineNumbersColumn(
+                currentLine = currentLine,
+                actualLinePositions = actualLinePositions,
+                scrollProvider = { scrollState.value }
+            )
+        }
+        val editorField: @Composable (Modifier) -> Unit = { fieldModifier ->
             BasicTextField(
                 // The contentReceiver modifier is used to receive text content from the clipboard or drag-and-drop operations.
-                modifier = Modifier.padding(start = if (showLineNumbers) 4.dp else 16.dp, end = 16.dp).fillMaxSize(),
+                modifier = fieldModifier.padding(start = if (showLineNumbers && !wideEditor) 4.dp else 16.dp, end = 16.dp).fillMaxSize(),
                 scrollState = scrollState,
                 readOnly = readMode,
                 state = state,
@@ -186,6 +186,21 @@ fun StandardTextField(
                 }
             )
         }
+
+        if (wideEditor) {
+            Box(modifier) {
+                editorField(Modifier.noteEditorWidth())
+                if (showLineNumbers) lineNumbers()
+            }
+        } else {
+            Row(modifier) {
+                if (showLineNumbers) {
+                    lineNumbers()
+                    VerticalDivider()
+                }
+                editorField(Modifier)
+            }
+        }
     }
 }
 
@@ -220,3 +235,6 @@ private fun drawWavyUnderline(
         cap = StrokeCap.Round
     )
 }
+
+internal fun Modifier.noteEditorWidth(): Modifier =
+    padding(horizontal = 48.dp).readableWidth(maxWidth = 820.dp)

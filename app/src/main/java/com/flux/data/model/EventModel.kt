@@ -20,7 +20,7 @@ data class EventModel(
     val startDateTime: Long = System.currentTimeMillis(),
     val endDateTime: Long = -1L,
     val notificationOffset: Long = 0L,
-    val workspaceId: String = ""
+    val workspaceId: String = "",
 )
 
 @Serializable
@@ -49,7 +49,7 @@ fun EventModel.occursOn(date: LocalDate): Boolean {
 
         is RecurrenceRule.Custom -> {
             val daysSinceStart = ChronoUnit.DAYS.between(eventStart, date)
-            daysSinceStart >= 0 && daysSinceStart % r.everyXDays == 0L
+            (daysSinceStart >= 0) && (daysSinceStart % r.everyXDays == 0L)
         }
 
         is RecurrenceRule.Weekly -> {

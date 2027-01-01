@@ -1,4 +1,4 @@
-package com.yangdai.opennote.presentation.util.extension.highlight
+package com.flux.other.highlight
 
 import org.commonmark.node.Node
 import org.commonmark.renderer.html.HtmlNodeRendererContext
@@ -6,7 +6,7 @@ import org.commonmark.renderer.html.HtmlWriter
 
 class HighlightHtmlNodeRenderer(
     private val context: HtmlNodeRendererContext,
-    private val writer: HtmlWriter = context.writer
+    private val writer: HtmlWriter = context.writer,
 ) : HighlightNodeRenderer() {
 
     override fun render(node: Node) {

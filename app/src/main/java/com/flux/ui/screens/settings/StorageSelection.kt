@@ -62,10 +62,10 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.navigation.NavController
+import com.flux.navigation.FluxNavigator
 import com.flux.R
 import com.flux.navigation.NavRoutes
-import com.flux.other.ensureStorageRoot
+import com.flux.other.shared.ensureStorageRoot
 import com.flux.ui.viewModel.SettingsViewModel
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.rememberInfiniteTransition
@@ -79,7 +79,7 @@ import com.flux.data.model.SettingsModel
 
 @Composable
 fun StorageSelectionScreen(
-    navController: NavController,
+    navController: FluxNavigator,
     settings: SettingsModel,
     settingsViewModel: SettingsViewModel,
     isStorageRootSelected: Boolean

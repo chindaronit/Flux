@@ -44,8 +44,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.flux.R
 import com.flux.data.model.RecurrenceRule
-import com.flux.other.icons
-import com.flux.other.workspaceIconList
+import com.flux.other.media.icons
+import com.flux.other.media.workspaceIconList
 import com.flux.ui.screens.events.formatCustom
 import com.flux.ui.screens.events.formatMonthly
 import com.flux.ui.screens.events.formatOnce

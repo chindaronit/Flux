@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="markdown_toolbar_undo">Deshacer</string>
+    <string name="markdown_toolbar_redo">Rehacer</string>
+    <string name="markdown_toolbar_headings">Elegir nivel de encabezado</string>
+    <string name="markdown_toolbar_bold">Negrita</string>
+    <string name="markdown_toolbar_italic">Cursiva</string>
+    <string name="markdown_toolbar_underline">Subrayar</string>
+    <string name="markdown_toolbar_strikethrough">Tachar</string>
+    <string name="markdown_toolbar_highlight">Resaltar</string>
+    <string name="markdown_toolbar_code">Insertar código</string>
+    <string name="markdown_toolbar_brackets">Insertar corchetes</string>
+    <string name="markdown_toolbar_braces">Insertar llaves</string>
+    <string name="markdown_toolbar_math">Insertar fórmula</string>
+    <string name="markdown_toolbar_indent">Aumentar sangría</string>
+    <string name="markdown_toolbar_outdent">Reducir sangría</string>
+    <string name="markdown_toolbar_quote">Insertar cita</string>
+    <string name="markdown_toolbar_rule">Insertar línea horizontal</string>
+    <string name="markdown_toolbar_alerts">Elegir un aviso</string>
+    <string name="markdown_toolbar_note">Insertar una nota</string>
+    <string name="markdown_toolbar_tip">Insertar un consejo</string>
+    <string name="markdown_toolbar_important">Insertar un aviso importante</string>
+    <string name="markdown_toolbar_warning">Insertar una advertencia</string>
+    <string name="markdown_toolbar_caution">Insertar una precaución</string>
+    <string name="markdown_toolbar_table">Insertar tabla</string>
+    <string name="markdown_toolbar_mermaid">Insertar diagrama Mermaid</string>
+    <string name="markdown_toolbar_list">Insertar lista</string>
+    <string name="markdown_toolbar_task_list">Insertar lista de tareas</string>
+    <string name="markdown_toolbar_link">Insertar enlace</string>
+    <string name="markdown_toolbar_social">Añadir enlace a una red social</string>
+    <string name="markdown_toolbar_image">Adjuntar imagen</string>
+    <string name="markdown_toolbar_video">Adjuntar vídeo</string>
+    <string name="markdown_toolbar_audio">Adjuntar audio</string>
+    <string name="markdown_toolbar_record">Grabar audio</string>
+    <string name="markdown_toolbar_heading">Encabezado %1$d</string>
+    <string name="markdown_toolbar_nothing_to_undo">No hay nada que deshacer</string>
+    <string name="markdown_toolbar_nothing_to_redo">No hay nada que rehacer</string>
+</resources>

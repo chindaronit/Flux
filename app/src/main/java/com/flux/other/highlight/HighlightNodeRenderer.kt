@@ -1,4 +1,4 @@
-package com.yangdai.opennote.presentation.util.extension.highlight
+package com.flux.other.highlight
 
 import org.commonmark.node.Node
 import org.commonmark.renderer.NodeRenderer

@@ -1,12 +1,13 @@
 package com.flux.ui.screens.notes
 
+import com.flux.ui.common.readableWidth
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import android.app.Activity
 import android.content.Intent
 import android.net.Uri
 import android.webkit.WebView
 import android.widget.Toast
-import androidx.activity.compose.BackHandler
+import com.flux.navigation.NavigationExitHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -84,7 +85,7 @@ import androidx.core.net.toUri
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import androidx.navigation.NavController
+import com.flux.navigation.FluxNavigator
 import com.flux.R
 import com.flux.data.model.JournalModel
 import com.flux.data.model.LabelModel
@@ -97,12 +98,12 @@ import com.flux.data.model.getSocialCategory
 import androidx.compose.ui.window.Dialog
 import com.flux.navigation.Loader
 import com.flux.navigation.NavRoutes
-import com.flux.other.Constants
-import com.flux.other.HeaderNode
-import com.flux.other.UnsupportedDocument
-import com.flux.other.ensureStorageRoot
-import com.flux.other.printPdf
-import com.flux.other.shareNote
+import com.flux.other.shared.Constants
+import com.flux.other.shared.HeaderNode
+import com.flux.other.documents.UnsupportedDocument
+import com.flux.other.shared.ensureStorageRoot
+import com.flux.other.shared.printPdf
+import com.flux.other.shared.shareNote
 import com.flux.ui.common.DeleteAlert
 import com.flux.ui.common.NoteDetailsTopBar
 import com.flux.ui.common.convertMillisToDate
@@ -115,9 +116,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
-import com.flux.other.AudioRecorder
-import com.flux.other.ConvertType
-import com.flux.other.DataCopyType
+import com.flux.other.media.AudioRecorder
+import com.flux.other.shared.ConvertType
+import com.flux.other.shared.DataCopyType
 import com.flux.ui.common.DataCopyDialog
 import com.flux.ui.common.SocialCategoryCard
 import com.flux.ui.common.SocialDialog
@@ -135,7 +136,7 @@ data class PendingSocialDelete(
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
 fun NoteDetails(
-    navController: NavController,
+    navController: FluxNavigator,
     workspaces: List<WorkspaceModel>,
     outline: HeaderNode,
     aboutNotes: TextState,
@@ -353,7 +354,7 @@ fun NoteDetails(
         Dialog(onDismissRequest = {}) { Loader() }
     }
 
-    BackHandler { onSaveNote(); navController.popBackStack() }
+    NavigationExitHandler { onSaveNote(); navController.popBackStack() }
 
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
@@ -368,6 +369,7 @@ fun NoteDetails(
         }
     }
 
+    val wideEditor = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 600
     Scaffold(
         snackbarHost = { SnackbarHost(snackbarHostState) },
         modifier = Modifier.imePadding(),
@@ -412,56 +414,59 @@ fun NoteDetails(
                 visible = !isReadView,
                 enter = slideInVertically { fullHeight -> fullHeight },
                 exit = slideOutVertically { fullHeight -> fullHeight }) {
-                MarkdownEditorRow(
-                    canRedo = contentState.undoState.canRedo,
-                    canUndo = contentState.undoState.canUndo,
-                    onEdit = { onMarkdownKeyPressed(it, contentState, null) },
-                    onTableButtonClick = { showTableDialog = true },
-                    onListButtonClick = { showListDialog = true },
-                    onTaskButtonClick = { showTaskDialog = true },
-                    onLinkButtonClick = { showLinkDialog = true },
-                    onSocialButtonClick = { showSocialDialog = true },
-                    onRecordAudioClick = {
-                        ensureStorageRoot(
-                            scope = scope,
-                            settingsViewModel = settingsViewModel,
-                            rootPicker = rootPicker
-                        ) {
-                            showAudioRecorder=true
+                Box(if (wideEditor) Modifier.noteEditorWidth() else Modifier) {
+                    MarkdownEditorRow(
+                        canRedo = contentState.undoState.canRedo,
+                        canUndo = contentState.undoState.canUndo,
+                        onEdit = { onMarkdownKeyPressed(it, contentState, null) },
+                        onTableButtonClick = { showTableDialog = true },
+                        onListButtonClick = { showListDialog = true },
+                        onTaskButtonClick = { showTaskDialog = true },
+                        onLinkButtonClick = { showLinkDialog = true },
+                        onSocialButtonClick = { showSocialDialog = true },
+                        onRecordAudioClick = {
+                            ensureStorageRoot(
+                                scope = scope,
+                                settingsViewModel = settingsViewModel,
+                                rootPicker = rootPicker
+                            ) {
+                                showAudioRecorder=true
+                            }
+                        },
+                        // Providers often label scripts and source files as generic binary streams.
+                        onDocumentClick = { documentPicker.launch(arrayOf("*/*")) },
+                        onImageButtonClick = {
+                            ensureStorageRoot(
+                                scope = scope,
+                                settingsViewModel = settingsViewModel,
+                                rootPicker = rootPicker
+                            ) { photoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
+                        },
+                        onAudioButtonClick = {
+                            ensureStorageRoot(
+                                scope = scope,
+                                settingsViewModel = settingsViewModel,
+                                rootPicker = rootPicker
+                            ) { audioPickerLauncher.launch("audio/*") }
+                        },
+                        onVideoButtonClick = {
+                            ensureStorageRoot(
+                                scope = scope,
+                                settingsViewModel = settingsViewModel,
+                                rootPicker = rootPicker
+                            ) { videoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.VideoOnly)) }
                         }
-                    },
-                    // Providers often label scripts and source files as generic binary streams.
-                    onDocumentClick = { documentPicker.launch(arrayOf("*/*")) },
-                    onImageButtonClick = {
-                        ensureStorageRoot(
-                            scope = scope,
-                            settingsViewModel = settingsViewModel,
-                            rootPicker = rootPicker
-                        ) { photoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
-                    },
-                    onAudioButtonClick = {
-                        ensureStorageRoot(
-                            scope = scope,
-                            settingsViewModel = settingsViewModel,
-                            rootPicker = rootPicker
-                        ) { audioPickerLauncher.launch("audio/*") }
-                    },
-                    onVideoButtonClick = {
-                        ensureStorageRoot(
-                            scope = scope,
-                            settingsViewModel = settingsViewModel,
-                            rootPicker = rootPicker
-                        ) { videoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.VideoOnly)) }
-                    }
-                )
+                    )
+                }
             }
         }
     ) { innerPadding ->
         Column(modifier = Modifier
             .fillMaxSize()
-            .padding(innerPadding)) {
+            .padding(innerPadding).then(if (wideEditor) Modifier else Modifier.readableWidth(maxWidth = 820.dp))) {
             AnimatedContent(
-                modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp),
+                modifier = Modifier.then(if (wideEditor) Modifier.noteEditorWidth() else Modifier)
+                    .fillMaxWidth().padding(bottom = 4.dp),
                 targetState = isSearching,
                 contentAlignment = Alignment.TopCenter
             ) {
@@ -577,6 +582,7 @@ fun NoteDetails(
                             state = contentState,
                             readMode = isReadView,
                             showLineNumbers = isLineNumbersVisible,
+                            wideEditor = wideEditor,
                             scrollState = scrollState,
                             isLintActive = isLintValid,
                             headerRange = selectedHeader,
@@ -587,7 +593,7 @@ fun NoteDetails(
 
                     1 -> {
                         ReadView(
-                            modifier = Modifier.fillMaxSize(),
+                            modifier = Modifier.fillMaxSize().then(if (wideEditor) Modifier.noteEditorWidth() else Modifier),
                             html = readerMarkdown.html,
                             documents = readerMarkdown.documents,
                             documentToken = readerMarkdown.token.takeIf { isReadView },

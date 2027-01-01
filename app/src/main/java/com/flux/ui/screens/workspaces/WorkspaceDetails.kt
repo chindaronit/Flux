@@ -19,12 +19,12 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
-import androidx.navigation.NavController
+import com.flux.navigation.FluxNavigator
 import com.flux.data.model.WorkspaceModel
 import com.flux.data.model.getSpacesList
 import com.flux.data.model.lockWith
 import com.flux.data.model.removePasskey
-import com.flux.other.ensureStorageRoot
+import com.flux.other.shared.ensureStorageRoot
 import com.flux.ui.common.DeleteAlert
 import com.flux.ui.events.HabitEvents
 import com.flux.ui.events.JournalEvents
@@ -120,7 +120,7 @@ fun CircularSpacePager(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun WorkspaceDetails(
-    navController: NavController,
+    navController: FluxNavigator,
     states: States,
     workspace: WorkspaceModel,
     viewModels: ViewModels,
@@ -291,7 +291,7 @@ fun removeSpaceData(
 @RequiresApi(Build.VERSION_CODES.TIRAMISU)
 @Composable
 fun SpaceMapper(
-    navController: NavController,
+    navController: FluxNavigator,
     workspace: WorkspaceModel,
     spaceId: Int,
     states: States,

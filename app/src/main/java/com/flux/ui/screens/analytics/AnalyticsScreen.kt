@@ -1,5 +1,8 @@
 package com.flux.ui.screens.analytics
 
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.foundation.layout.widthIn
+import com.flux.ui.common.workspaceContentWidth
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.flux.ui.viewModel.ViewModels
 import com.flux.ui.state.collectScopedStates
@@ -51,7 +54,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.navigation.NavController
+import com.flux.navigation.FluxNavigator
 import com.flux.R
 import com.flux.data.model.HabitInstanceModel
 import com.flux.data.model.HabitModel
@@ -78,13 +81,12 @@ import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
-import java.time.temporal.ChronoUnit
 import java.time.temporal.TemporalAdjusters
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AnalyticScreen(
-    navController: NavController,
+    navController: FluxNavigator,
     states: States,
     workspace: WorkspaceModel,
     selectedSpaces: List<Int>,
@@ -104,8 +106,9 @@ fun AnalyticScreen(
     val scoped = states.collectScopedStates(
         viewModels, listOf(workspaceId), selectedSpaces.toSet().intersect(setOf(3, 4, 5)),
         instanceFrom = minOf(weekStart, yearStart).toEpochDay(),
-        instanceUntil = today.plusDays(1).toEpochDay(),
+        instanceUntil = yearStart.plusYears(1).toEpochDay(),
         journalFrom = minOf(weekStart, yearStart).atStartOfDay(zone).toInstant().toEpochMilli(),
+        journalUntil = yearStart.plusYears(1).atStartOfDay(zone).toInstant().toEpochMilli(),
         legacyWeekStart = weekStart.toEpochDay()
     )
     val totalNotes = if (1 in selectedSpaces) {
@@ -123,6 +126,8 @@ fun AnalyticScreen(
     val totalHabits = scoped.habitState.allHabits.filter { it.workspaceId == workspaceId }.size
     var showSpacesMenu by remember { mutableStateOf(false) }
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+
+    val wideAnalytics = LocalConfiguration.current.screenWidthDp >= 600
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
@@ -150,8 +155,8 @@ fun AnalyticScreen(
                 LazyColumn(
                     Modifier
                         .fillMaxSize()
-                        .padding(innerPadding)
-                        .padding(12.dp)
+                        .padding(innerPadding).workspaceContentWidth()
+                        .padding(vertical = 12.dp)
                         .nestedScroll(scrollBehavior.nestedScrollConnection)
                 ) {
                     item {
@@ -172,70 +177,82 @@ fun AnalyticScreen(
                     }
                     if (selectedSpaces.contains(1)){
                         item {
-                            SettingOption(
-                                title = stringResource(R.string.Notes),
-                                description = totalNotes.toString(),
-                                icon = Icons.AutoMirrored.Default.Notes,
-                                radius = shapeManager(radius = radius, isBoth = true),
-                                actionType = ActionType.None
-                            )
+                            AnalyticsContent(wideAnalytics) {
+                                SettingOption(
+                                    title = stringResource(R.string.Notes),
+                                    description = totalNotes.toString(),
+                                    icon = Icons.AutoMirrored.Default.Notes,
+                                    radius = shapeManager(radius = radius, isBoth = true),
+                                    actionType = ActionType.None
+                                )
+                            }
                             Spacer(Modifier.height(8.dp))
                         }
                     }
                     if (selectedSpaces.contains(3)) {
                         item {
-                            val eventState = scoped.eventState
-                            val weeklyStats by produceState<WeeklyEventStats?>(
-                                initialValue = null,
-                                workspaceId,
-                                eventState.allEvent,
-                                eventState.allEventInstances,
-                                eventState.calendarSeries,
-                                eventState.calendarCompletions
-                            ) {
-                                value = null
-                                value = withContext(Dispatchers.Default) {
-                                    calculateWeeklyStats(
-                                        events = eventState.allEvent.filter { it.workspaceId == workspaceId },
-                                        instances = eventState.allEventInstances.filter { it.workspaceId == workspaceId },
-                                        series = eventState.calendarSeries.filter { it.event.workspaceId == workspaceId },
-                                        completions = eventState.calendarCompletions
-                                    )
+                            AnalyticsContent(wideAnalytics) {
+                                val eventState = scoped.eventState
+                                val weeklyStats by produceState<WeeklyEventStats?>(
+                                    initialValue = null,
+                                    workspaceId,
+                                    eventState.allEvent,
+                                    eventState.allEventInstances,
+                                    eventState.calendarSeries,
+                                    eventState.calendarCompletions
+                                ) {
+                                    value = null
+                                    value = withContext(Dispatchers.Default) {
+                                        calculateWeeklyStats(
+                                            events = eventState.allEvent.filter { it.workspaceId == workspaceId },
+                                            instances = eventState.allEventInstances.filter { it.workspaceId == workspaceId },
+                                            series = eventState.calendarSeries.filter { it.event.workspaceId == workspaceId },
+                                            completions = eventState.calendarCompletions
+                                        )
+                                    }
                                 }
-                            }
-                            val stats = weeklyStats
-                            if (stats == null) {
-                                Loader(Modifier.fillMaxWidth().height(96.dp))
-                            } else {
-                                ChartCirclePie(radius = radius, weeklyEventStats = stats)
+                                val stats = weeklyStats
+                                if (stats == null) {
+                                    Loader(Modifier.fillMaxWidth().height(96.dp))
+                                } else {
+                                    ChartCirclePie(radius = radius, weeklyEventStats = stats, wide = wideAnalytics)
+                                }
                             }
                             Spacer(Modifier.height(8.dp))
                         }
                     }
                     if (selectedSpaces.contains(4)) {
                         item {
-                            JournalAnalytics(radius, journalEntries)
+                            AnalyticsContent(wideAnalytics) {
+                                JournalAnalytics(radius, journalEntries)
+                            }
                             Spacer(Modifier.height(8.dp))
                         }
                         item {
-                            JournalHeatMap(radius, journalEntries)
+                            AnalyticsContent(wideAnalytics) {
+                                JournalHeatMap(radius, journalEntries)
+                            }
                             Spacer(Modifier.height(8.dp))
                         }
                     }
                     if (selectedSpaces.contains(5)){
                         item {
-                            HabitHeatMap(radius, allHabits, allHabitInstances, totalHabits)
+                            AnalyticsContent(wideAnalytics) {
+                                HabitHeatMap(radius, allHabits, allHabitInstances, totalHabits)
+                            }
                             Spacer(Modifier.height(8.dp))
                         }
                     }
                     if(selectedSpaces.contains(5)){
                         item {
-                            HabitsWeeklyProgressAnalysis(
-                                radius,
-                                habits = allHabits,
-                                habitInstances = allHabitInstances,
-                                modifier = Modifier.padding(horizontal = 16.dp)
-                            )
+                            AnalyticsContent(wideAnalytics) {
+                                HabitsWeeklyProgressAnalysis(
+                                    radius,
+                                    habits = allHabits,
+                                    habitInstances = allHabitInstances,
+                                    modifier = Modifier.padding(horizontal = if (wideAnalytics) 0.dp else 16.dp)
+                                )
+                            }
                             Spacer(Modifier.height(8.dp))
                         }
                     }
@@ -265,7 +282,7 @@ fun JournalHeatMap(
     val jan1DayOfWeek = yearStart.dayOfWeek.value // Monday = 1, Sunday = 7
     val offsetFromMonday = jan1DayOfWeek - 1 // 0 for Monday, 6 for Sunday
 
-    val totalDays = ChronoUnit.DAYS.between(yearStart, today).toInt() + 1
+    val totalDays = yearStart.lengthOfYear()
     val allDates = (0 until totalDays).map { yearStart.plusDays(it.toLong()) }
 
     val heatMap = remember(allEntries) {
@@ -303,18 +320,13 @@ fun JournalHeatMap(
     val lazyListState = rememberLazyListState()
 
     // Calculate the index of the current month's first week
-    val currentMonthStartIndex = remember(weekColumns) {
-        val currentMonth = today.month
-        weekColumns.indexOfFirst { week ->
-            week.any { date -> date?.month == currentMonth }
-        }.takeIf { it != -1 } ?: 0
+    val currentWeekIndex = remember(weekColumns, today) {
+        weekColumns.indexOfFirst { today in it }.coerceAtLeast(0)
     }
 
     // Auto-scroll to current month on first composition
-    LaunchedEffect(currentMonthStartIndex) {
-        if (currentMonthStartIndex > 0) {
-            lazyListState.scrollToItem(index = maxOf(0, currentMonthStartIndex - 2))
-        }
+    LaunchedEffect(today.year) {
+        lazyListState.scrollToItem(index = (currentWeekIndex - 2).coerceAtLeast(0))
     }
 
     HeatMapCard(
@@ -338,7 +350,7 @@ fun HabitHeatMap(radius: Int, habits: List<HabitModel>, allHabitInstances: List<
     val jan1DayOfWeek = yearStart.dayOfWeek.value // Monday = 1, Sunday = 7
     val offsetFromMonday = jan1DayOfWeek - 1 // 0 for Monday, 6 for Sunday
 
-    val totalDays = ChronoUnit.DAYS.between(yearStart, today).toInt() + 1
+    val totalDays = yearStart.lengthOfYear()
     val allDates = (0 until totalDays).map { yearStart.plusDays(it.toLong()) }
 
     val habitMapById = remember(habits) {
@@ -381,20 +393,15 @@ fun HabitHeatMap(radius: Int, habits: List<HabitModel>, allHabitInstances: List<
     val lazyListState = rememberLazyListState()
 
     // Calculate the index of the current month's first week
-    val currentMonthStartIndex = remember(weekColumns) {
-        val currentMonth = today.month
-        weekColumns.indexOfFirst { week ->
-            week.any { date -> date?.month == currentMonth }
-        }.takeIf { it != -1 } ?: 0
+    val currentWeekIndex = remember(weekColumns, today) {
+        weekColumns.indexOfFirst { today in it }.coerceAtLeast(0)
     }
 
     val todayHabit = allHabitInstances.count { it.instanceDate == today.toEpochDay() }
 
     // Auto-scroll to current month on first composition
-    LaunchedEffect(currentMonthStartIndex) {
-        if (currentMonthStartIndex > 0) {
-            lazyListState.scrollToItem(index = maxOf(0, currentMonthStartIndex - 2))
-        }
+    LaunchedEffect(today.year) {
+        lazyListState.scrollToItem(index = (currentWeekIndex - 2).coerceAtLeast(0))
     }
 
     HeatMapCard(
@@ -415,12 +422,24 @@ data class ChartModel(
 )
 
 @Composable
+private fun AnalyticsContent(wide: Boolean, content: @Composable () -> Unit) {
+    if (wide) {
+        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+            Box(Modifier.widthIn(max = 820.dp).fillMaxWidth()) { content() }
+        }
+    } else {
+        content()
+    }
+}
+
+@Composable
 private fun ChartCirclePie(
     radius: Int,
     modifier: Modifier = Modifier,
     weeklyEventStats: WeeklyEventStats,
     size: Dp = 120.dp,
-    strokeWidth: Dp = 16.dp
+    strokeWidth: Dp = 16.dp,
+    wide: Boolean = false
 ) {
     val upcomingEvents = weeklyEventStats.upcoming
     val currentEvents = weeklyEventStats.current
@@ -458,12 +477,12 @@ private fun ChartCirclePie(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(24.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
+                .padding(horizontal = 24.dp, vertical = if (wide) 28.dp else 24.dp),
+            horizontalArrangement = if (wide) Arrangement.spacedBy(32.dp, Alignment.CenterHorizontally) else Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
             Canvas(
-                modifier = modifier.size(size),
+                modifier = modifier.size(if (wide) size + 28.dp else size),
                 onDraw = {
                     var startAngle = -90f
                     charts.forEach { chart ->
@@ -483,7 +502,7 @@ private fun ChartCirclePie(
                 }
             )
 
-            Spacer(modifier = Modifier.width(16.dp))
+            if (!wide) Spacer(modifier = Modifier.width(16.dp))
 
             Column {
                 Text(

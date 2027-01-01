@@ -21,7 +21,7 @@ data class NotesModel(
     val socialLinks: List<SocialModel> = emptyList(),
     val labels: List<String> = emptyList(),
     val lastEdited: Long = System.currentTimeMillis(),
-    val folderId: String? = null
+    val folderId: String? = null,
 )
 
 @Serializable

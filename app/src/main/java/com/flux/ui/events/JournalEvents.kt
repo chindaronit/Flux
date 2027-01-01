@@ -5,7 +5,7 @@ import android.net.Uri
 import android.webkit.WebView
 import androidx.compose.foundation.text.input.TextFieldState
 import com.flux.data.model.JournalModel
-import com.flux.other.ExportType
+import com.flux.other.shared.ExportType
 
 sealed class JournalEvents {
     data class UpsertEntry(val entry: JournalModel) : JournalEvents()

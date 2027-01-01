@@ -1,5 +1,6 @@
 package com.flux.ui.screens.journal
 
+import com.flux.ui.common.workspaceContentWidth
 import java.time.ZonedDateTime
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -44,7 +45,7 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.navigation.NavController
+import com.flux.navigation.FluxNavigator
 import com.flux.ui.common.SpaceFabMenu
 import com.flux.R
 import com.flux.data.model.JournalModel
@@ -80,7 +81,7 @@ data class FilterState(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun JournalScreen(
-    navController: NavController,
+    navController: FluxNavigator,
     state: JournalState,
     settings: Settings,
     workspace: WorkspaceModel,
@@ -98,11 +99,11 @@ fun JournalScreen(
     val is24HoursFormat = settings.data.is24HourFormat
     val radius = settings.data.cornerRadius
     val context = LocalContext.current
-    var query by remember { mutableStateOf("") }
-    var showSpacesMenu by remember { mutableStateOf(false) }
-    var showSearchBar by remember { mutableStateOf(false) }
-    var isToolsSheetVisible by remember { mutableStateOf(false) }
-    var isActionButtonExpanded by remember { mutableStateOf(false) }
+    var query by rememberSaveable { mutableStateOf("") }
+    var showSpacesMenu by rememberSaveable { mutableStateOf(false) }
+    var showSearchBar by rememberSaveable { mutableStateOf(false) }
+    var isToolsSheetVisible by rememberSaveable { mutableStateOf(false) }
+    var isActionButtonExpanded by rememberSaveable { mutableStateOf(false) }
     val importSuccess = stringResource(R.string.import_success)
     val importFailed = stringResource(R.string.import_failed)
     val futureDateNotAllowed = stringResource(R.string.future_journal_entries_not_allowed)
@@ -265,8 +266,8 @@ fun JournalScreen(
                 LazyColumn(
                     Modifier
                         .fillMaxSize()
-                        .padding(innerPadding)
-                        .padding(12.dp)
+                        .padding(innerPadding).workspaceContentWidth()
+                        .padding(vertical = 12.dp)
                         .nestedScroll(scrollBehavior.nestedScrollConnection)
                 ) {
                     item {

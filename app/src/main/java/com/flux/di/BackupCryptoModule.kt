@@ -17,8 +17,9 @@ abstract class BackupCryptoModule {
 
     @Binds
     @Singleton
+    @Suppress("unused") // Called from Hilt-generated code.
     abstract fun bindBackupCredentialsStore(
-        impl: EncryptedPrefsBackupCredentialsStore
+        impl: EncryptedPrefsBackupCredentialsStore,
     ): BackupCredentialsStore
 
     companion object {

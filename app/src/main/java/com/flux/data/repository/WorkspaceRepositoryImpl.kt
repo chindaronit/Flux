@@ -11,7 +11,7 @@ import javax.inject.Inject
 
 class WorkspaceRepositoryImpl @Inject constructor(
     private val dao: WorkspaceDao,
-    private val db: FluxDatabase
+    private val db: FluxDatabase,
 ): WorkspaceRepository {
     override suspend fun upsertWorkspace(workspace: WorkspaceModel) { return withContext(Dispatchers.IO) { dao.upsertWorkspace(workspace) } }
     override suspend fun upsertWorkspaces(spaces: List<WorkspaceModel>) { return withContext(Dispatchers.IO) { dao.upsertWorkspaces(spaces) } }

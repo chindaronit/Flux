@@ -1,5 +1,6 @@
 package com.flux.ui.screens.events
 
+import com.flux.ui.common.readableWidth
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.KeyboardType
@@ -9,8 +10,8 @@ import java.time.DayOfWeek
 import java.time.Duration
 import java.time.format.TextStyle as DateTextStyle
 import com.flux.navigation.Loader
-import com.flux.other.ICalendarCodec
-import androidx.activity.compose.BackHandler
+import com.flux.other.calendar.ICalendarCodec
+import com.flux.navigation.NavigationExitHandler
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.font.FontWeight
@@ -42,7 +43,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.navigation.NavController
+import com.flux.navigation.FluxNavigator
 import com.flux.R
 import com.flux.ui.state.CalendarFormValidationException
 import com.flux.ui.state.CalendarEventForm
@@ -65,7 +66,7 @@ import java.time.format.FormatStyle
 
 @Composable
 fun NewEvent(
-    navController: NavController,
+    navController: FluxNavigator,
     workspaceId: String,
     startMillis: Long,
     settings: Settings,
@@ -224,7 +225,7 @@ private fun EventEditor(
             if (failure == null) onDismiss() else error = R.string.event_form_save_error
         })
     }
-    BackHandler { closeEditor() }
+    NavigationExitHandler { closeEditor() }
     if (showScopeDialog) {
         val choices = if (repeatChanged) listOf(EventEditScope.SERIES)
             else buildList {
@@ -262,6 +263,7 @@ private fun EventEditor(
     ) { padding ->
         Column(Modifier.fillMaxSize()
                 .padding(padding)
+                .readableWidth(maxWidth = 820.dp)
                 .imePadding()
                 .verticalScroll(rememberScrollState())
                 .padding(vertical = 12.dp)

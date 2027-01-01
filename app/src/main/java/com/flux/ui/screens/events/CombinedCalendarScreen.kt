@@ -1,5 +1,6 @@
 package com.flux.ui.screens.events
 
+import com.flux.ui.common.readableWidth
 import com.flux.ui.viewModel.ViewModels
 import com.flux.ui.state.collectScopedStates
 import com.flux.ui.state.States
@@ -20,7 +21,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.navigation.NavController
+import com.flux.navigation.FluxNavigator
 import com.flux.R
 import com.flux.data.model.EventCompletionEntity
 import com.flux.data.model.CalendarOccurrence
@@ -48,7 +49,7 @@ private enum class CombinedCalendarMode(val label: Int) {
 
 @Composable
 fun CombinedCalendarScreen(
-    navController: NavController,
+    navController: FluxNavigator,
     states: States,
     viewModels: ViewModels,
     settings: Settings,
@@ -206,38 +207,43 @@ fun CombinedCalendarScreen(
         }
     ) { padding ->
         Box(Modifier.fillMaxSize().padding(padding)) {
-            if (isLoading) Loader() else LazyColumn(
-                modifier = Modifier.fillMaxSize().padding(horizontal = 12.dp),
-                contentPadding = PaddingValues(bottom = 112.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                if (content != CalendarContent.EVENTS) {
-                    item {
-                        OtherCalendarContent(
-                            content = content,
-                            date = date,
-                            month = month,
-                            mode = mode.name,
-                            workspaces = workspaces,
-                            habits = habitState,
-                            todos = todoState,
-                            journals = journalState,
-                            labels = labels,
-                            radius = settings.data.cornerRadius,
-                            use24HourClock = settings.data.is24HourFormat,
-                            query = query,
-                            onDateChange = ::changeDate,
-                            onMonthChange = { selectedMonth = it.toString() },
-                            navController = navController
-                        )
-                    }
-                } else if (timeline) {
+            when {
+                isLoading -> Loader()
+                content != CalendarContent.EVENTS -> {
+                    OtherCalendarContent(
+                        content = content,
+                        date = date,
+                        month = month,
+                        mode = mode.name,
+                        workspaces = workspaces,
+                        habits = habitState,
+                        todos = todoState,
+                        journals = journalState,
+                        labels = labels,
+                        radius = settings.data.cornerRadius,
+                        use24HourClock = settings.data.is24HourFormat,
+                        query = query,
+                        onDateChange = ::changeDate,
+                        onMonthChange = { selectedMonth = it.toString() },
+                        navController = navController
+                    )
+                }
+                timeline -> LazyColumn(
+                    modifier = Modifier.fillMaxSize().readableWidth(
+                        maxWidth = if (mode == CombinedCalendarMode.WEEK) 1380.dp else 960.dp,
+                        compactGutter = 12.dp
+                    ),
+                    contentPadding = PaddingValues(bottom = 112.dp)
+                ) {
                     item {
                         EventTimeline(date, mode == CombinedCalendarMode.WEEK, visibleSeries, query,
                             settings.data.is24HourFormat, ::changeDate, ::open)
                     }
-                } else {
-                    item {
+                }
+                else -> CalendarContentLayout(
+                    splitMonth = mode == CombinedCalendarMode.MONTH,
+                    selectedDate = date,
+                    datePicker = {
                         if (mode == CombinedCalendarMode.MONTH) {
                             MonthlyViewCalendar(month, selectedDay, counts,
                                 onMonthChange = { selectedMonth = it.toString() },
@@ -249,6 +255,7 @@ fun CombinedCalendarScreen(
                                 onMonthChange = { selectedMonth = it.toString() })
                         }
                     }
+                ) {
                     if (occurrences.isLoading) item {
                         Loader(Modifier.fillMaxWidth().height(96.dp))
                     } else if (agenda.isEmpty()) item { EmptyData() }

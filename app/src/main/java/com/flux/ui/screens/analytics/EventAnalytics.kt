@@ -7,7 +7,7 @@ import com.flux.data.model.EventModel
 import com.flux.data.model.ImportedCalendarSeries
 import com.flux.data.model.RecurrenceRule
 import com.flux.data.model.occursOn
-import com.flux.other.CalendarOccurrenceEngine
+import com.flux.other.calendar.CalendarOccurrenceEngine
 import kotlinx.coroutines.CancellationException
 import java.time.DayOfWeek
 import java.time.Instant

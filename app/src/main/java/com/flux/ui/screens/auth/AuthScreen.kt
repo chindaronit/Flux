@@ -61,15 +61,15 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.fragment.app.FragmentActivity
-import androidx.navigation.NavController
+import com.flux.navigation.FluxNavigator
 import com.flux.R
 import com.flux.data.model.SettingsModel
 import com.flux.navigation.NavRoutes
-import com.flux.other.BiometricAuthenticator
+import com.flux.other.auth.BiometricAuthenticator
 
 @Composable
 fun AuthScreen(
-    navController: NavController,
+    navController: FluxNavigator,
     settings: SettingsModel,
     isBiometricEnabled: Boolean
 ) {

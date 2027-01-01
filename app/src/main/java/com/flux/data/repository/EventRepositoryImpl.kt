@@ -2,9 +2,8 @@ package com.flux.data.repository
 
 import kotlinx.coroutines.flow.first
 import androidx.room.withTransaction
-import com.flux.data.repository.CalendarLegacyBridge
 import com.flux.data.model.ImportedCalendarSeries
-import com.flux.other.ICalendarCodec
+import com.flux.other.calendar.ICalendarCodec
 import com.flux.data.model.EventCompletionEntity
 import com.flux.data.database.FluxDatabase
 import com.flux.data.model.EventInstanceModel
@@ -15,7 +14,7 @@ import java.util.UUID
 import javax.inject.Inject
 
 class EventRepositoryImpl @Inject constructor(
-    private val db: FluxDatabase
+    private val db: FluxDatabase,
 ) : EventRepository {
     private val bridge = CalendarLegacyBridge(db)
 
@@ -70,7 +69,7 @@ class EventRepositoryImpl @Inject constructor(
         for (item in series) {
             val row = item.event
             val existing = db.calendarEventDao.findByUid(row.workspaceId, row.uid)
-            if (existing != null && !replaceExisting) continue
+            if ((existing != null) && !replaceExisting) continue
             persistCalendarSeries(item, existing?.id ?: row.id)
             saved++
         }
@@ -86,7 +85,7 @@ class EventRepositoryImpl @Inject constructor(
 
     override suspend fun setCalendarCompletion(eventId: String, occurrenceKey: String, day: Long, done: Boolean) =
         db.withTransaction {
-            val event = db.calendarEventDao.find(eventId) ?: return@withTransaction
+            db.calendarEventDao.find(eventId) ?: return@withTransaction
             if (done) {
                 db.calendarEventDao.complete(EventCompletionEntity(eventId, occurrenceKey))
             } else {

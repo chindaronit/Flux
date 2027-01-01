@@ -1,5 +1,6 @@
 package com.flux.ui.screens.settings
 
+import com.flux.ui.common.readableWidth
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.widget.Toast
@@ -16,13 +17,13 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
-import androidx.navigation.NavController
+import com.flux.navigation.FluxNavigator
 import com.flux.R
 import com.flux.ui.common.BasicScaffold
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun Contact(navController: NavController, radius: Int) {
+fun Contact(navController: FluxNavigator, radius: Int) {
     val context = LocalContext.current
     val noEmailAppLabel = stringResource(R.string.no_email_app)
 
@@ -32,7 +33,7 @@ fun Contact(navController: NavController, radius: Int) {
     ) { innerPadding ->
         LazyColumn(
             modifier = Modifier
-                .padding(innerPadding)
+                .padding(innerPadding).readableWidth(maxWidth = 1040.dp)
                 .padding(16.dp, 8.dp, 16.dp)
         ) {
             item {

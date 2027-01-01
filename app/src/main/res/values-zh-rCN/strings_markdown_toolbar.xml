@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="markdown_toolbar_undo">撤销</string>
+    <string name="markdown_toolbar_redo">重做</string>
+    <string name="markdown_toolbar_headings">选择标题级别</string>
+    <string name="markdown_toolbar_bold">加粗</string>
+    <string name="markdown_toolbar_italic">斜体</string>
+    <string name="markdown_toolbar_underline">下划线</string>
+    <string name="markdown_toolbar_strikethrough">删除线</string>
+    <string name="markdown_toolbar_highlight">高亮</string>
+    <string name="markdown_toolbar_code">插入代码</string>
+    <string name="markdown_toolbar_brackets">插入方括号</string>
+    <string name="markdown_toolbar_braces">插入花括号</string>
+    <string name="markdown_toolbar_math">插入公式</string>
+    <string name="markdown_toolbar_indent">增加缩进</string>
+    <string name="markdown_toolbar_outdent">减少缩进</string>
+    <string name="markdown_toolbar_quote">插入引用</string>
+    <string name="markdown_toolbar_rule">插入水平分隔线</string>
+    <string name="markdown_toolbar_alerts">选择提示类型</string>
+    <string name="markdown_toolbar_note">插入备注</string>
+    <string name="markdown_toolbar_tip">插入技巧提示</string>
+    <string name="markdown_toolbar_important">插入重要提示</string>
+    <string name="markdown_toolbar_warning">插入警告</string>
+    <string name="markdown_toolbar_caution">插入注意事项</string>
+    <string name="markdown_toolbar_table">插入表格</string>
+    <string name="markdown_toolbar_mermaid">插入 Mermaid 图表</string>
+    <string name="markdown_toolbar_list">插入列表</string>
+    <string name="markdown_toolbar_task_list">插入任务列表</string>
+    <string name="markdown_toolbar_link">插入链接</string>
+    <string name="markdown_toolbar_social">添加社交媒体链接</string>
+    <string name="markdown_toolbar_image">添加图片</string>
+    <string name="markdown_toolbar_video">添加视频</string>
+    <string name="markdown_toolbar_audio">添加音频</string>
+    <string name="markdown_toolbar_record">录制音频</string>
+    <string name="markdown_toolbar_heading">%1$d 级标题</string>
+    <string name="markdown_toolbar_nothing_to_undo">没有可撤销的操作</string>
+    <string name="markdown_toolbar_nothing_to_redo">没有可重做的操作</string>
+</resources>

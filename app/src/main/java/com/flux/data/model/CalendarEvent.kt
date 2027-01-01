@@ -19,7 +19,7 @@ data class CalendarEventEntity(
     val title: String,
     // VCALENDAR containing the master VEVENT and its timezone definitions.
     val calendarData: String,
-    @ColumnInfo(defaultValue = "0") val isImported: Boolean = false
+    @ColumnInfo(defaultValue = "0") val isImported: Boolean = false,
 )
 
 @Serializable

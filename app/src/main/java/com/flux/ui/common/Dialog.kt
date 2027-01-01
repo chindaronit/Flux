@@ -58,12 +58,10 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import com.flux.R
 import com.flux.data.model.WorkspaceModel
-import com.flux.other.DataCopyType
-import com.flux.other.icons
+import com.flux.other.shared.DataCopyType
+import com.flux.other.media.icons
 import com.flux.ui.screens.settings.CircleWrapper
 import com.flux.ui.theme.FONTS
 import java.text.SimpleDateFormat
@@ -250,10 +248,7 @@ fun TimePickerDialog(
     toggle: @Composable () -> Unit = {},
     content: @Composable () -> Unit,
 ) {
-    Dialog(
-        onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false),
-    ) {
+    AdaptiveDialog(onDismissRequest = onDismiss) {
         Surface(
             shape = MaterialTheme.shapes.extraLarge,
             tonalElevation = 6.dp,
@@ -323,7 +318,7 @@ fun FontDialog(
     onSelectFont: (Int)->Unit,
     onDismissRequest: () -> Unit
 ){
-    Dialog(onDismissRequest = onDismissRequest) {
+    AdaptiveDialog(onDismissRequest = onDismissRequest) {
         Card(
             Modifier.fillMaxWidth(),
             colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surfaceContainerLow)
@@ -487,7 +482,8 @@ fun BackupPasswordEntryDialog(
     title: String,
     onConfirm: (CharArray) -> Unit,
     onDismiss: (() -> Unit)?, // null = non-dismissible (used for the mandatory setup flow)
-    supportingText: String? = null
+    supportingText: String? = null,
+    restoringBackup: Boolean = false
 ) {
     var password by remember { mutableStateOf("") }
     var visible by remember { mutableStateOf(false) }
@@ -519,9 +515,9 @@ fun BackupPasswordEntryDialog(
                 )
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    stringResource(R.string.backup_password_description),
+                    stringResource(if (restoringBackup) R.string.backup_restore_password_description else R.string.backup_password_description),
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.error
+                    color = if (restoringBackup) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error
                 )
             }
         },
@@ -533,7 +529,7 @@ fun BackupPasswordEntryDialog(
                     password = ""
                     onConfirm(pw)
                 }
-            ) { Text(stringResource(R.string.set_password)) }
+            ) { Text(stringResource(if (restoringBackup) R.string.Restore else R.string.set_password)) }
         },
         dismissButton = onDismiss?.let {
             { TextButton(onClick = it) { Text(stringResource(R.string.Dismiss)) } }
@@ -602,7 +598,7 @@ fun SocialDialog(
     val focusRequesterDesc = remember { FocusRequester() }
     val keyboardController = LocalSoftwareKeyboardController.current
 
-    Dialog(onDismissRequest = onDismiss){
+    AdaptiveDialog(onDismissRequest = onDismiss){
         Card(Modifier.fillMaxWidth()) {
             Column(
                 Modifier.fillMaxWidth().padding(16.dp),
@@ -767,7 +763,7 @@ fun ChangeRootProgressDialog(
 ) {
     when (state) {
         is RootChangeState.Copying -> {
-            Dialog(onDismissRequest = {}) {
+            AdaptiveDialog(onDismissRequest = {}) {
                 Card {
                     Column(
                         modifier = Modifier.padding(24.dp),

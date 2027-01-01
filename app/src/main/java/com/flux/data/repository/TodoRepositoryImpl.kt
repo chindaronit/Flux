@@ -27,7 +27,7 @@ class TodoRepositoryImpl @Inject constructor(
     val dao: TodoDao,
     val instanceDao: TodoInstanceDao,
     val workspaceDao: WorkspaceDao,
-    private val db: FluxDatabase
+    private val db: FluxDatabase,
 ) : TodoRepository {
     override suspend fun upsertList(list: TodoModel) {
         return db.withTransaction {

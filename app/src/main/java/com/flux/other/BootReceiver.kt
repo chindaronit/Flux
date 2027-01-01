@@ -3,7 +3,7 @@ package com.flux.other
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import com.flux.other.ImportedEventReminders
+import com.flux.other.calendar.ImportedEventReminders
 import com.flux.data.model.RecurrenceRule
 import com.flux.data.model.ScheduleRequest
 import com.flux.data.model.isLive

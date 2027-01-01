@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.Scaffold
@@ -51,7 +50,7 @@ class SingleHabitAnalyticsConfigActivity : ComponentActivity() {
 
         appWidgetId = intent.getIntExtra(
             AppWidgetManager.EXTRA_APPWIDGET_ID,
-            AppWidgetManager.INVALID_APPWIDGET_ID
+            AppWidgetManager.INVALID_APPWIDGET_ID,
         )
 
         if (appWidgetId == AppWidgetManager.INVALID_APPWIDGET_ID) {
@@ -63,7 +62,7 @@ class SingleHabitAnalyticsConfigActivity : ComponentActivity() {
             FluxTheme {
                 HabitPickerScreen(
                     habitRepository = habitRepo,
-                    onHabitSelected = ::completeConfiguration
+                    onHabitSelected = ::completeConfiguration,
                 )
             }
         }
@@ -101,7 +100,6 @@ class SingleHabitAnalyticsConfigActivity : ComponentActivity() {
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun HabitPickerScreen(
     habitRepository: HabitRepository,
@@ -124,13 +122,10 @@ private fun HabitPickerScreen(
                         LazyColumn {
                             items(
                                 items = list,
-                                key = { it.id }
+                                key = HabitModel::id,
                             ) { habit ->
 
-                                HabitRow(
-                                    habit = habit,
-                                    onClick = { onHabitSelected(habit.id) }
-                                )
+                                HabitRow(habit) { onHabitSelected(habit.id) }
 
                                 HorizontalDivider()
                             }
@@ -147,10 +142,7 @@ private fun HabitRow(
     habit: HabitModel,
     onClick: () -> Unit,
 ) {
-    ListItem(
-        headlineContent = {
-            Text(habit.title)
-        },
-        modifier = Modifier.clickable(onClick = onClick)
-    )
+    ListItem(modifier = Modifier.clickable(onClick = onClick)) {
+        Text(habit.title)
+    }
 }

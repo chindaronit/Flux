@@ -1,5 +1,9 @@
 package com.flux.ui.screens.todo
 
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.Column
+import com.flux.ui.common.readableWidth
 import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -59,7 +63,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import androidx.navigation.NavController
+import com.flux.navigation.FluxNavigator
 import com.flux.R
 import com.flux.data.model.RecurrenceRule
 import com.flux.data.model.TodoItem
@@ -76,7 +80,7 @@ import androidx.compose.runtime.saveable.Saver
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun NewTodoList(
-    navController: NavController,
+    navController: FluxNavigator,
     is24HoursFormat: Boolean,
     list: TodoModel,
     workspaceId: String,
@@ -131,7 +135,7 @@ fun NewTodoList(
     val undoLabel = stringResource(R.string.undo)
 
     LaunchedEffect(Unit) {
-        for ((index, removedItem) in deleteQueue) {
+        for ([index, removedItem] in deleteQueue) {
 
             val result = snackbarHostState.showSnackbar(
                 message = itemRemovedLabel,
@@ -190,6 +194,33 @@ fun NewTodoList(
         }
     }
 
+    val wideEditor = with(androidx.compose.ui.platform.LocalDensity.current) {
+        androidx.compose.ui.platform.LocalWindowInfo.current.containerSize.width.toDp() >= 600.dp
+    }
+    val titleField: @Composable () -> Unit = {
+        BasicTextField(
+            value = title,
+            onValueChange = { title = it },
+            singleLine = true,
+            readOnly = isReordering,
+            textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface),
+            keyboardOptions = KeyboardOptions.Default.copy(capitalization = KeyboardCapitalization.Words),
+            modifier = Modifier.fillMaxWidth(),
+            decorationBox = { innerTextField ->
+                Box {
+                    if (title.isBlank()) {
+                        Text(
+                            text = stringResource(R.string.Title),
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    innerTextField()
+                }
+            }
+        )
+    }
+
     Scaffold(
         modifier = Modifier.imePadding(),
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
@@ -198,27 +229,7 @@ fun NewTodoList(
             CenterAlignedTopAppBar(
                 colors = TopAppBarDefaults.topAppBarColors(MaterialTheme.colorScheme.surfaceContainerLow),
                 title = {
-                    BasicTextField(
-                        value = title,
-                        onValueChange = { title = it },
-                        singleLine = true,
-                        readOnly = isReordering,
-                        textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface),
-                        keyboardOptions = KeyboardOptions.Default.copy(capitalization = KeyboardCapitalization.Words),
-                        modifier = Modifier.fillMaxWidth(),
-                        decorationBox = { innerTextField ->
-                            Box {
-                                if (title.isBlank()) {
-                                    Text(
-                                        text = stringResource(R.string.Title),
-                                        style = MaterialTheme.typography.bodyLarge,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
-                                innerTextField()
-                            }
-                        }
-                    )
+                    titleField()
                 },
                 navigationIcon = {
                     IconButton({ navController.popBackStack() }) {
@@ -239,124 +250,132 @@ fun NewTodoList(
             )
         }
     ) { innerPadding ->
-        LazyColumn(
-            state = lazyListState,
-            modifier = Modifier.padding(innerPadding)
-        ) {
-            itemsIndexed(
-                itemList,
-                key = { _, item -> item.id }
-            ) { _, item ->
+        val formModifier = if (wideEditor) {
+            Modifier.padding(innerPadding).padding(horizontal = 32.dp).fillMaxWidth()
+        } else {
+            Modifier.padding(innerPadding)
+        }
+        Column(formModifier) {
+            LazyColumn(
+                state = lazyListState,
+                modifier = Modifier.then(if (wideEditor) Modifier.fillMaxWidth() else Modifier.readableWidth(maxWidth = 820.dp))
+            ) {
+                itemsIndexed(
+                    itemList,
+                    key = { _, item -> item.id }
+                ) { _, item ->
 
-                ReorderableItem(
-                    state = reorderableState,
-                    key = item.id
-                ) { _ ->
+                    ReorderableItem(
+                        state = reorderableState,
+                        key = item.id
+                    ) { _ ->
 
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(8.dp)
-                            .animateItem(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(2.dp)
-                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = if (wideEditor) 0.dp else 8.dp, vertical = 8.dp)
+                                .animateItem(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(2.dp)
+                        ) {
 
-                        // Checkbox: only in editing (locked) mode
-                        if (!isReordering) {
-                            Checkbox(
-                                modifier = Modifier
-                                    .scale(0.75f)
-                                    .size(32.dp),
-                                checked = item.isChecked,
-                                onCheckedChange = { checked ->
+                            // Checkbox: only in editing (locked) mode
+                            if (wideEditor && isReordering) Spacer(Modifier.width(32.dp))
+                            if (!isReordering) {
+                                Checkbox(
+                                    modifier = Modifier
+                                        .scale(0.75f)
+                                        .size(32.dp),
+                                    checked = item.isChecked,
+                                    onCheckedChange = { checked ->
+                                        val i = itemList.indexOfFirst { it.id == item.id }
+                                        if (i >= 0) {
+                                            itemList[i] = item.copy(isChecked = checked)
+                                        }
+                                    }
+                                )
+                            }
+
+                            BasicTextField(
+                                value = item.value,
+                                onValueChange = { newText ->
                                     val i = itemList.indexOfFirst { it.id == item.id }
                                     if (i >= 0) {
-                                        itemList[i] = item.copy(isChecked = checked)
+                                        itemList[i] = item.copy(value = newText)
+                                    }
+                                },
+                                // Editable only in editing mode, read-only during reorder or view
+                                readOnly = isReordering,
+                                singleLine = true,
+                                textStyle = MaterialTheme.typography.bodyMedium.copy(
+                                    color = MaterialTheme.colorScheme.onSurface
+                                ),
+                                modifier = Modifier.weight(1f),
+                                decorationBox = { innerTextField ->
+                                    Box {
+                                        if (item.value.isBlank()) {
+                                            Text(
+                                                text = stringResource(R.string.Title),
+                                                style = MaterialTheme.typography.bodyLarge,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
+                                        }
+                                        innerTextField()
                                     }
                                 }
                             )
-                        }
 
-                        BasicTextField(
-                            value = item.value,
-                            onValueChange = { newText ->
-                                val i = itemList.indexOfFirst { it.id == item.id }
-                                if (i >= 0) {
-                                    itemList[i] = item.copy(value = newText)
-                                }
-                            },
-                            // Editable only in editing mode, read-only during reorder or view
-                            readOnly = isReordering,
-                            singleLine = true,
-                            textStyle = MaterialTheme.typography.bodyMedium.copy(
-                                color = MaterialTheme.colorScheme.onSurface
-                            ),
-                            modifier = Modifier.weight(1f),
-                            decorationBox = { innerTextField ->
-                                Box {
-                                    if (item.value.isBlank()) {
-                                        Text(
-                                            text = stringResource(R.string.Title),
-                                            style = MaterialTheme.typography.bodyLarge,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
-                                    }
-                                    innerTextField()
+                            // Drag handle: only in reorder (unlocked) mode
+                            if (isReordering) {
+                                IconButton(
+                                    onClick = {},
+                                    modifier = Modifier
+                                        .size(32.dp)
+                                        .draggableHandle()
+                                ) {
+                                    Icon(Icons.Default.Menu, contentDescription = null)
                                 }
                             }
-                        )
 
-                        // Drag handle: only in reorder (unlocked) mode
-                        if (isReordering) {
-                            IconButton(
-                                onClick = {},
-                                modifier = Modifier
-                                    .size(32.dp)
-                                    .draggableHandle()
-                            ) {
-                                Icon(Icons.Default.Menu, contentDescription = null)
-                            }
-                        }
+                            // Remove button: only in editing (locked) mode
+                            if (!isReordering) {
+                                IconButton(
+                                    onClick = {
+                                        val index = itemList.indexOfFirst { it.id == item.id }
 
-                        // Remove button: only in editing (locked) mode
-                        if (!isReordering) {
-                            IconButton(
-                                onClick = {
-                                    val index = itemList.indexOfFirst { it.id == item.id }
-
-                                    if (index >= 0) {
-                                        val removedItem = itemList[index]
-                                        itemList.removeAt(index)
-                                        scope.launch { deleteQueue.send(index to removedItem) }
-                                    }
-                                },
-                                modifier = Modifier.size(32.dp)
-                            ) {
-                                Icon(
-                                    Icons.Default.Remove,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.error
-                                )
+                                        if (index >= 0) {
+                                            val removedItem = itemList[index]
+                                            itemList.removeAt(index)
+                                            scope.launch { deleteQueue.send(index to removedItem) }
+                                        }
+                                    },
+                                    modifier = Modifier.size(32.dp)
+                                ) {
+                                    Icon(
+                                        Icons.Default.Remove,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.error
+                                    )
+                                }
                             }
                         }
                     }
                 }
-            }
 
-            // Add item button: only in editing (locked) mode
-            if (!isReordering) {
-                item {
-                    TextButton(
-                        onClick = { itemList.add(TodoItem()) },
-                        modifier = Modifier.padding(start = 8.dp)
-                    ) {
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalAlignment = Alignment.CenterVertically
+                // Add item button: only in editing (locked) mode
+                if (!isReordering) {
+                    item {
+                        TextButton(
+                            onClick = { itemList.add(TodoItem()) },
+                            modifier = Modifier.padding(start = 8.dp)
                         ) {
-                            Icon(Icons.Default.SubdirectoryArrowRight, null)
-                            Text(stringResource(R.string.Add_Item))
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Icon(Icons.Default.SubdirectoryArrowRight, null)
+                                Text(stringResource(R.string.Add_Item))
+                            }
                         }
                     }
                 }

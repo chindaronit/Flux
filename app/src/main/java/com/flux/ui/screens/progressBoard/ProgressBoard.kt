@@ -1,5 +1,12 @@
 package com.flux.ui.screens.progressBoard
 
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.BoxWithConstraints
+import com.flux.ui.common.workspaceContentWidth
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -21,14 +28,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.navigation.NavController
+import com.flux.navigation.FluxNavigator
 import com.flux.R
+import com.flux.data.model.ProgressBoardModel
 import com.flux.data.model.WorkspaceModel
 import com.flux.navigation.Loader
 import com.flux.navigation.NavRoutes
@@ -48,7 +57,7 @@ import java.util.UUID
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ProgressTrackerScreen(
-    navController: NavController,
+    navController: FluxNavigator,
     state: ProgressBoardState,
     settings: Settings,
     workspace: WorkspaceModel,
@@ -62,7 +71,8 @@ fun ProgressTrackerScreen(
     val workspaceId = workspace.workspaceId
     val isLoading = state.isLoading
     val radius = settings.data.cornerRadius
-    var query by remember { mutableStateOf("") }
+    val wideBoard = LocalConfiguration.current.screenWidthDp >= 600
+    var query by rememberSaveable { mutableStateOf("") }
     val boardItems = state.allItems.filter {
         it.workspaceId == workspaceId && (
             it.title.contains(query, ignoreCase = true) ||
@@ -73,8 +83,8 @@ fun ProgressTrackerScreen(
     val notStartedItems = boardItems.filter { it.status == 0 }
     val inProgressItems = boardItems.filter { it.status == 1 }
     val completedItems = boardItems.filter { it.status == 2 }
-    var showSpacesMenu by remember { mutableStateOf(false) }
-    var showSearchBar by remember { mutableStateOf(false) }
+    var showSpacesMenu by rememberSaveable { mutableStateOf(false) }
+    var showSearchBar by rememberSaveable { mutableStateOf(false) }
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
 
     Scaffold(
@@ -110,10 +120,11 @@ fun ProgressTrackerScreen(
                 LazyColumn(
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(innerPadding)
-                        .padding(12.dp)
+                        .padding(innerPadding).workspaceContentWidth()
+                        .padding(vertical = 12.dp)
                         .nestedScroll(scrollBehavior.nestedScrollConnection),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
+                    contentPadding = PaddingValues(bottom = if (wideBoard) 88.dp else 0.dp),
                 ) {
                     item {
                         if(showSearchBar){ SpaceSearchBar(query, { query = it }, { showSearchBar = false }) }
@@ -148,38 +159,69 @@ fun ProgressTrackerScreen(
                             }
                         }
                     }
-                    if(boardItems.isEmpty()) item { EmptyData() }
-                    if (notStartedItems.isNotEmpty()) {
-                        item {
-                            BoardContainer(
-                                failed,
-                                stringResource(R.string.not_started),
-                                radius,
-                                notStartedItems,
-                                { navController.navigate(NavRoutes.NewProgressItem.withArgs(workspaceId, it.itemId)) }
-                            ) { }
+                    if (wideBoard) {
+                        item(key = "progress-lanes") {
+                            BoxWithConstraints(Modifier.fillMaxWidth()) {
+                                val gap = 12.dp
+                                val laneWidth = ((maxWidth - gap * 2) / 3).coerceAtLeast(220.dp)
+                                Row(
+                                    modifier = Modifier.horizontalScroll(rememberScrollState()),
+                                    horizontalArrangement = Arrangement.spacedBy(gap),
+                                    verticalAlignment = Alignment.Top
+                                ) {
+                                    val openItem: (ProgressBoardModel) -> Unit = {
+                                        navController.navigate(NavRoutes.NewProgressItem.withArgs(workspaceId, it.itemId))
+                                    }
+                                    BoardContainer(
+                                        failed, stringResource(R.string.not_started), radius, notStartedItems,
+                                        onClick = openItem, modifier = Modifier.width(laneWidth)
+                                    ) {}
+                                    BoardContainer(
+                                        pending, stringResource(R.string.in_progress), radius, inProgressItems,
+                                        onClick = openItem, modifier = Modifier.width(laneWidth)
+                                    ) {}
+                                    BoardContainer(
+                                        completed, stringResource(R.string.Completed), radius, completedItems,
+                                        onClick = openItem, modifier = Modifier.width(laneWidth)
+                                    ) {}
+                                }
+                            }
                         }
-                    }
-                    if (inProgressItems.isNotEmpty()) {
-                        item {
-                            BoardContainer(
-                                pending,
-                                stringResource(R.string.in_progress),
-                                radius,
-                                inProgressItems,
-                                { navController.navigate(NavRoutes.NewProgressItem.withArgs(workspaceId, it.itemId)) }
-                            ) {  }
+                        if (boardItems.isEmpty()) item { EmptyData() }
+                    } else {
+                        if(boardItems.isEmpty()) item { EmptyData() }
+                        if (notStartedItems.isNotEmpty()) {
+                            item {
+                                BoardContainer(
+                                    failed,
+                                    stringResource(R.string.not_started),
+                                    radius,
+                                    notStartedItems,
+                                    { navController.navigate(NavRoutes.NewProgressItem.withArgs(workspaceId, it.itemId)) }
+                                ) { }
+                            }
                         }
-                    }
-                    if (completedItems.isNotEmpty()) {
-                        item {
-                            BoardContainer(
-                                completed,
-                                stringResource(R.string.Completed),
-                                radius,
-                                completedItems,
-                                { navController.navigate(NavRoutes.NewProgressItem.withArgs(workspaceId, it.itemId)) }
-                            ) {  }
+                        if (inProgressItems.isNotEmpty()) {
+                            item {
+                                BoardContainer(
+                                    pending,
+                                    stringResource(R.string.in_progress),
+                                    radius,
+                                    inProgressItems,
+                                    { navController.navigate(NavRoutes.NewProgressItem.withArgs(workspaceId, it.itemId)) }
+                                ) {  }
+                            }
+                        }
+                        if (completedItems.isNotEmpty()) {
+                            item {
+                                BoardContainer(
+                                    completed,
+                                    stringResource(R.string.Completed),
+                                    radius,
+                                    completedItems,
+                                    { navController.navigate(NavRoutes.NewProgressItem.withArgs(workspaceId, it.itemId)) }
+                                ) {  }
+                            }
                         }
                     }
                 }

@@ -34,7 +34,7 @@ import com.flux.data.database.MIGRATION_6_7
 import com.flux.data.database.MIGRATION_7_8
 import com.flux.data.database.MIGRATION_8_9
 import com.flux.data.database.MIGRATION_9_10
-import com.flux.other.BackupManager
+import com.flux.other.backup.BackupManager
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -48,13 +48,14 @@ object DataModule {
     @Singleton
     @Provides
     fun provideFluxDatabase(
-        @ApplicationContext app: Context
+        @ApplicationContext app: Context,
     ): FluxDatabase = Room.databaseBuilder(
         app,
         FluxDatabase::class.java,
-        "FluxDatabase"
+        "FluxDatabase",
     )
-        .addMigrations(MIGRATION_1_2,
+        .addMigrations(
+            MIGRATION_1_2,
             MIGRATION_2_3,
             MIGRATION_3_4,
             MIGRATION_4_5,
@@ -71,7 +72,7 @@ object DataModule {
             MIGRATION_15_16,
             MIGRATION_16_17,
             MIGRATION_17_18,
-            MIGRATION_18_19
+            MIGRATION_18_19,
         )
         .build()
 

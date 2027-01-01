@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="backup_restore_password_description">Введите пароль, использованный для шифрования этого файла резервной копии.</string>
+</resources>

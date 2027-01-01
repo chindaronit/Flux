@@ -1,5 +1,6 @@
 package com.flux.ui.screens.settings
 
+import com.flux.ui.common.readableWidth
 import android.content.Context
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.foundation.background
@@ -38,7 +39,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.core.os.LocaleListCompat
-import androidx.navigation.NavController
+import com.flux.navigation.FluxNavigator
 import com.flux.R
 import com.flux.ui.common.EmptyData
 import com.flux.ui.common.GeneralSearchBar
@@ -50,7 +51,7 @@ import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun Languages(navController: NavController, settings: Settings) {
+fun Languages(navController: FluxNavigator, settings: Settings) {
     val context = LocalContext.current
     val supportedLanguages = getSupportedLanguages(context)
     val currentLocale = AppCompatDelegate.getApplicationLocales()
@@ -72,7 +73,7 @@ fun Languages(navController: NavController, settings: Settings) {
     ) { innerPadding ->
         LazyColumn(
             Modifier
-                .padding(innerPadding)
+                .padding(innerPadding).readableWidth(maxWidth = 1040.dp)
                 .padding(16.dp)
         ) {
             if(query.isBlank()){

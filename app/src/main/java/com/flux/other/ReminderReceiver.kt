@@ -1,5 +1,8 @@
 package com.flux.other
 
+import com.flux.other.calendar.CalendarOccurrenceEngine
+import com.flux.other.calendar.ImportedEventReminders
+import com.flux.other.calendar.getNextOccurrence
 import android.Manifest
 import android.app.Activity
 import android.app.AlarmManager
@@ -24,7 +27,6 @@ import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
 import com.flux.R
-import com.flux.other.ImportedEventReminders
 import com.flux.data.model.HabitConfig
 import com.flux.data.model.HabitInstanceModel
 import com.flux.data.model.isCompleted
@@ -34,7 +36,7 @@ import com.flux.data.model.RecurrenceRule
 import com.flux.data.model.ReminderType
 import com.flux.data.model.ScheduleRequest
 import com.flux.data.model.toIntent
-import com.flux.other.Constants.Other.ACTION_MARK_DONE
+import com.flux.other.shared.Constants.Other.ACTION_MARK_DONE
 import dagger.hilt.android.EntryPointAccessors
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -163,7 +165,7 @@ object MarkDoneHandler {
                                 val day = LocalDate.ofEpochDay(date)
                                 val matches = CalendarOccurrenceEngine.between(
                                     series, day.atStartOfDay(zone).toInstant(),
-                                    day.plusDays(1).atStartOfDay(zone).toInstant(), zone
+                                    day.plusDays(1).atStartOfDay(zone).toInstant(), zone,
                                 )
                                 matches.singleOrNull()?.let {
                                     repository.setCalendarCompletion(itemId, it.occurrenceKey, date, true)

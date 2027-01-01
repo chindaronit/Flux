@@ -1,5 +1,11 @@
 package com.flux.ui.screens.notes
 
+import com.flux.ui.common.AdaptiveDialog
+import androidx.compose.material3.rememberTooltipState
+import androidx.compose.material3.TooltipDefaults
+import androidx.compose.material3.TooltipBox
+import androidx.compose.material3.TooltipAnchorPosition
+import androidx.compose.material3.PlainTooltip
 import android.Manifest
 import android.annotation.SuppressLint
 import android.content.Context
@@ -163,15 +169,14 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
 import androidx.core.net.toUri
 import com.flux.R
 import com.flux.data.model.LabelModel
 import com.flux.data.model.NotesModel
-import com.flux.other.AudioRecorder
-import com.flux.other.Constants
-import com.flux.other.ExportType
-import com.flux.other.HeaderNode
+import com.flux.other.media.AudioRecorder
+import com.flux.other.shared.Constants
+import com.flux.other.shared.ExportType
+import com.flux.other.shared.HeaderNode
 import com.flux.ui.screens.settings.ActionType
 import com.flux.ui.screens.settings.CircleWrapper
 import com.flux.ui.screens.settings.SettingOption
@@ -186,10 +191,10 @@ import kotlin.math.sin
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
-import com.flux.other.ConvertType
-import com.flux.other.MarkdownBlock
-import com.flux.other.MediaChipsRow
-import com.flux.other.extractMedia
+import com.flux.other.shared.ConvertType
+import com.flux.other.markdown.MarkdownBlock
+import com.flux.other.markdown.MediaChipsRow
+import com.flux.other.markdown.extractMedia
 import com.flux.ui.common.CategoryRow
 import com.flux.ui.common.FilterCategory
 import com.flux.ui.common.FilterOption
@@ -415,7 +420,7 @@ fun ShareDialog(
     onConfirm: (ExportType) -> Unit,
     onDismiss: () -> Unit
 ) {
-    Dialog(onDismissRequest = onDismiss) {
+    AdaptiveDialog(onDismissRequest = onDismiss) {
         Card(
             shape = RoundedCornerShape(16.dp),
             elevation = CardDefaults.cardElevation(8.dp),
@@ -452,7 +457,7 @@ fun ConvertNotesDialog(
     onConfirm: (ConvertType) -> Unit,
     onDismiss: () -> Unit
 ) {
-    Dialog(onDismissRequest = onDismiss) {
+    AdaptiveDialog(onDismissRequest = onDismiss) {
         Card(
             shape = RoundedCornerShape(16.dp),
             elevation = CardDefaults.cardElevation(8.dp),
@@ -871,7 +876,7 @@ fun RecordAudioDialog(
             }
         }
 
-    Dialog(
+    AdaptiveDialog(
         onDismissRequest = {
             if (isRecording) { recorder.deleteRecording() }
             onDismissRequest()
@@ -1943,6 +1948,31 @@ fun CustomIconButton(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun MarkdownToolbarButton(
+    enabled: Boolean = true,
+    imageVector: ImageVector? = null,
+    painter: Int? = null,
+    contentDescription: String,
+    disabledDescription: String = contentDescription,
+    onClick: () -> Unit
+) {
+    TooltipBox(
+        positionProvider = TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Above),
+        tooltip = { PlainTooltip { Text(if (enabled) contentDescription else disabledDescription) } },
+        state = rememberTooltipState()
+    ) {
+        CustomIconButton(
+            enabled = enabled,
+            imageVector = imageVector,
+            painter = painter,
+            contentDescription = contentDescription,
+            onClick = onClick
+        )
+    }
+}
+
 @Composable
 fun MarkdownEditorRow(
     canUndo: Boolean,
@@ -1978,18 +2008,20 @@ fun MarkdownEditorRow(
 
         // ── History ──────────────────────────────────────────────
         ToolbarSection {
-            CustomIconButton(
+            MarkdownToolbarButton(
                 enabled = canUndo,
                 painter = R.drawable.undo,
-                contentDescription = "Undo"
+                contentDescription = stringResource(R.string.markdown_toolbar_undo),
+                disabledDescription = stringResource(R.string.markdown_toolbar_nothing_to_undo)
             ) {
                 onEdit(Constants.Editor.UNDO)
             }
 
-            CustomIconButton(
+            MarkdownToolbarButton(
                 enabled = canRedo,
                 painter = R.drawable.redo,
-                contentDescription = "Redo"
+                contentDescription = stringResource(R.string.markdown_toolbar_redo),
+                disabledDescription = stringResource(R.string.markdown_toolbar_nothing_to_redo)
             ) {
                 onEdit(Constants.Editor.REDO)
             }
@@ -1997,9 +2029,9 @@ fun MarkdownEditorRow(
 
         // ── Headings ─────────────────────────────────────────────
         ToolbarSection {
-            CustomIconButton(
+            MarkdownToolbarButton(
                 imageVector = Icons.Outlined.Title,
-                contentDescription = "Heading Level"
+                contentDescription = stringResource(R.string.markdown_toolbar_headings)
             ) {
                 isExpanded = !isExpanded
             }
@@ -2010,44 +2042,44 @@ fun MarkdownEditorRow(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.Start
                 ) {
-                    CustomIconButton(
+                    MarkdownToolbarButton(
                         painter = R.drawable.format_h1,
-                        contentDescription = "H1"
+                        contentDescription = stringResource(R.string.markdown_toolbar_heading, 1)
                     ) {
                         onEdit(Constants.Editor.H1)
                     }
 
-                    CustomIconButton(
+                    MarkdownToolbarButton(
                         painter = R.drawable.format_h2,
-                        contentDescription = "H2"
+                        contentDescription = stringResource(R.string.markdown_toolbar_heading, 2)
                     ) {
                         onEdit(Constants.Editor.H2)
                     }
 
-                    CustomIconButton(
+                    MarkdownToolbarButton(
                         painter = R.drawable.format_h3,
-                        contentDescription = "H3"
+                        contentDescription = stringResource(R.string.markdown_toolbar_heading, 3)
                     ) {
                         onEdit(Constants.Editor.H3)
                     }
 
-                    CustomIconButton(
+                    MarkdownToolbarButton(
                         painter = R.drawable.format_h4,
-                        contentDescription = "H4"
+                        contentDescription = stringResource(R.string.markdown_toolbar_heading, 4)
                     ) {
                         onEdit(Constants.Editor.H4)
                     }
 
-                    CustomIconButton(
+                    MarkdownToolbarButton(
                         painter = R.drawable.format_h5,
-                        contentDescription = "H5"
+                        contentDescription = stringResource(R.string.markdown_toolbar_heading, 5)
                     ) {
                         onEdit(Constants.Editor.H5)
                     }
 
-                    CustomIconButton(
+                    MarkdownToolbarButton(
                         painter = R.drawable.format_h6,
-                        contentDescription = "H6"
+                        contentDescription = stringResource(R.string.markdown_toolbar_heading, 6)
                     ) {
                         onEdit(Constants.Editor.H6)
                     }
@@ -2057,37 +2089,37 @@ fun MarkdownEditorRow(
 
         // ── Inline text formatting ──────────────────────────────
         ToolbarSection {
-            CustomIconButton(
+            MarkdownToolbarButton(
                 imageVector = Icons.Outlined.FormatBold,
-                contentDescription = "Bold"
+                contentDescription = stringResource(R.string.markdown_toolbar_bold)
             ) {
                 onEdit(Constants.Editor.BOLD)
             }
 
-            CustomIconButton(
+            MarkdownToolbarButton(
                 imageVector = Icons.Outlined.FormatItalic,
-                contentDescription = "Italic"
+                contentDescription = stringResource(R.string.markdown_toolbar_italic)
             ) {
                 onEdit(Constants.Editor.ITALIC)
             }
 
-            CustomIconButton(
+            MarkdownToolbarButton(
                 imageVector = Icons.Outlined.FormatUnderlined,
-                contentDescription = "Underline"
+                contentDescription = stringResource(R.string.markdown_toolbar_underline)
             ) {
                 onEdit(Constants.Editor.UNDERLINE)
             }
 
-            CustomIconButton(
+            MarkdownToolbarButton(
                 imageVector = Icons.Outlined.StrikethroughS,
-                contentDescription = "Strike Through"
+                contentDescription = stringResource(R.string.markdown_toolbar_strikethrough)
             ) {
                 onEdit(Constants.Editor.STRIKETHROUGH)
             }
 
-            CustomIconButton(
+            MarkdownToolbarButton(
                 imageVector = Icons.Outlined.FormatPaint,
-                contentDescription = "Mark"
+                contentDescription = stringResource(R.string.markdown_toolbar_highlight)
             ) {
                 onEdit(Constants.Editor.MARK)
             }
@@ -2095,30 +2127,30 @@ fun MarkdownEditorRow(
 
         // ── Inline code / symbols ───────────────────────────────
         ToolbarSection {
-            CustomIconButton(
+            MarkdownToolbarButton(
                 imageVector = Icons.Outlined.Code,
-                contentDescription = "Code"
+                contentDescription = stringResource(R.string.markdown_toolbar_code)
             ) {
                 onEdit(Constants.Editor.INLINE_CODE)
             }
 
-            CustomIconButton(
+            MarkdownToolbarButton(
                 imageVector = Icons.Outlined.DataArray,
-                contentDescription = "Brackets"
+                contentDescription = stringResource(R.string.markdown_toolbar_brackets)
             ) {
                 onEdit(Constants.Editor.INLINE_BRACKETS)
             }
 
-            CustomIconButton(
+            MarkdownToolbarButton(
                 imageVector = Icons.Outlined.DataObject,
-                contentDescription = "Braces"
+                contentDescription = stringResource(R.string.markdown_toolbar_braces)
             ) {
                 onEdit(Constants.Editor.INLINE_BRACES)
             }
 
-            CustomIconButton(
+            MarkdownToolbarButton(
                 painter = R.drawable.function,
-                contentDescription = "Math"
+                contentDescription = stringResource(R.string.markdown_toolbar_math)
             ) {
                 onEdit(Constants.Editor.INLINE_MATH)
             }
@@ -2126,16 +2158,16 @@ fun MarkdownEditorRow(
 
         // ── Indentation ──────────────────────────────────────────
         ToolbarSection {
-            CustomIconButton(
+            MarkdownToolbarButton(
                 imageVector = Icons.AutoMirrored.Outlined.FormatIndentIncrease,
-                contentDescription = "Tab"
+                contentDescription = stringResource(R.string.markdown_toolbar_indent)
             ) {
                 onEdit(Constants.Editor.TAB)
             }
 
-            CustomIconButton(
+            MarkdownToolbarButton(
                 imageVector = Icons.AutoMirrored.Outlined.FormatIndentDecrease,
-                contentDescription = "unTab"
+                contentDescription = stringResource(R.string.markdown_toolbar_outdent)
             ) {
                 onEdit(Constants.Editor.UN_TAB)
             }
@@ -2143,23 +2175,23 @@ fun MarkdownEditorRow(
 
         // ── Block elements ───────────────────────────────────────
         ToolbarSection {
-            CustomIconButton(
+            MarkdownToolbarButton(
                 imageVector = Icons.Outlined.FormatQuote,
-                contentDescription = "Quote"
+                contentDescription = stringResource(R.string.markdown_toolbar_quote)
             ) {
                 onEdit(Constants.Editor.QUOTE)
             }
 
-            CustomIconButton(
+            MarkdownToolbarButton(
                 imageVector = Icons.Outlined.HorizontalRule,
-                contentDescription = "Horizontal Rule",
+                contentDescription = stringResource(R.string.markdown_toolbar_rule),
             ) {
                 onEdit(Constants.Editor.RULE)
             }
 
-            CustomIconButton(
+            MarkdownToolbarButton(
                 imageVector = Icons.AutoMirrored.Outlined.Label,
-                contentDescription = "Alert",
+                contentDescription = stringResource(R.string.markdown_toolbar_alerts),
             ) {
                 isAlertExpanded = !isAlertExpanded
             }
@@ -2170,37 +2202,37 @@ fun MarkdownEditorRow(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.Start
                 ) {
-                    CustomIconButton(
+                    MarkdownToolbarButton(
                         imageVector = Icons.Outlined.Info,
-                        contentDescription = "Note Alert",
+                        contentDescription = stringResource(R.string.markdown_toolbar_note),
                     ) {
                         onEdit(Constants.Editor.NOTE)
                     }
 
-                    CustomIconButton(
+                    MarkdownToolbarButton(
                         imageVector = Icons.Outlined.Lightbulb,
-                        contentDescription = "Tip Alert",
+                        contentDescription = stringResource(R.string.markdown_toolbar_tip),
                     ) {
                         onEdit(Constants.Editor.TIP)
                     }
 
-                    CustomIconButton(
+                    MarkdownToolbarButton(
                         imageVector = Icons.Outlined.Feedback,
-                        contentDescription = "Important Alert",
+                        contentDescription = stringResource(R.string.markdown_toolbar_important),
                     ) {
                         onEdit(Constants.Editor.IMPORTANT)
                     }
 
-                    CustomIconButton(
+                    MarkdownToolbarButton(
                         imageVector = Icons.Outlined.Warning,
-                        contentDescription = "Warning Alert",
+                        contentDescription = stringResource(R.string.markdown_toolbar_warning),
                     ) {
                         onEdit(Constants.Editor.WARNING)
                     }
 
-                    CustomIconButton(
+                    MarkdownToolbarButton(
                         imageVector = Icons.Outlined.ReportGmailerrorred,
-                        contentDescription = "Caution Alert",
+                        contentDescription = stringResource(R.string.markdown_toolbar_caution),
                     ) {
                         onEdit(Constants.Editor.CAUTION)
                     }
@@ -2210,43 +2242,43 @@ fun MarkdownEditorRow(
 
         // ── Structured content (table / diagram / lists) ────────
         ToolbarSection {
-            CustomIconButton(
+            MarkdownToolbarButton(
                 imageVector = Icons.Outlined.TableChart,
-                contentDescription = "Table",
+                contentDescription = stringResource(R.string.markdown_toolbar_table),
                 onClick = onTableButtonClick
             )
 
-            CustomIconButton(
+            MarkdownToolbarButton(
                 imageVector = Icons.Outlined.AddChart,
-                contentDescription = "Mermaid Diagram",
+                contentDescription = stringResource(R.string.markdown_toolbar_mermaid),
             ) {
                 onEdit(Constants.Editor.DIAGRAM)
             }
 
-            CustomIconButton(
+            MarkdownToolbarButton(
                 imageVector = Icons.AutoMirrored.Outlined.List,
-                contentDescription = "List",
+                contentDescription = stringResource(R.string.markdown_toolbar_list),
                 onClick = onListButtonClick
             )
 
-            CustomIconButton(
+            MarkdownToolbarButton(
                 imageVector = Icons.Outlined.CheckBox,
-                contentDescription = "Task List",
+                contentDescription = stringResource(R.string.markdown_toolbar_task_list),
                 onClick = onTaskButtonClick
             )
         }
 
         // ── Links & mentions ─────────────────────────────────────
         ToolbarSection {
-            CustomIconButton(
+            MarkdownToolbarButton(
                 imageVector = Icons.Outlined.Link,
-                contentDescription = "Link",
+                contentDescription = stringResource(R.string.markdown_toolbar_link),
                 onClick = onLinkButtonClick
             )
 
-            CustomIconButton(
+            MarkdownToolbarButton(
                 imageVector = Icons.Outlined.AlternateEmail,
-                contentDescription = "Social",
+                contentDescription = stringResource(R.string.markdown_toolbar_social),
                 onClick = onSocialButtonClick
             )
         }
@@ -2254,34 +2286,34 @@ fun MarkdownEditorRow(
         // ── Media ─────────────────────────────────────────────────
         ToolbarSection {
             onDocumentClick?.let { attach ->
-                CustomIconButton(
+                MarkdownToolbarButton(
                     imageVector = Icons.Outlined.FilePresent,
                     contentDescription = stringResource(R.string.attach_document),
                     onClick = attach
                 )
             }
 
-            CustomIconButton(
+            MarkdownToolbarButton(
                 imageVector = Icons.Outlined.Image,
-                contentDescription = "Image",
+                contentDescription = stringResource(R.string.markdown_toolbar_image),
                 onClick = onImageButtonClick
             )
 
-            CustomIconButton(
+            MarkdownToolbarButton(
                 imageVector = Icons.Outlined.VideoFile,
-                contentDescription = "Video",
+                contentDescription = stringResource(R.string.markdown_toolbar_video),
                 onClick = onVideoButtonClick
             )
 
-            CustomIconButton(
+            MarkdownToolbarButton(
                 imageVector = Icons.Outlined.AudioFile,
-                contentDescription = "Audio",
+                contentDescription = stringResource(R.string.markdown_toolbar_audio),
                 onClick = onAudioButtonClick
             )
 
-            CustomIconButton(
+            MarkdownToolbarButton(
                 imageVector = Icons.Outlined.Mic,
-                contentDescription = "Record Audio",
+                contentDescription = stringResource(R.string.markdown_toolbar_record),
                 onClick = onRecordAudioClick
             )
         }

@@ -55,6 +55,8 @@ fun GeneralSearchBar(
         SearchBar(
             modifier = Modifier
                 .align(Alignment.TopCenter)
+                .readableWidth(maxWidth = 1060.dp, compactGutter = 12.dp)
+                .fillMaxWidth()
                 .wrapContentHeight()
                 .semantics { traversalIndex = 0f },
             inputField = {

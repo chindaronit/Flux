@@ -1,5 +1,8 @@
 package com.flux.ui.screens.labels
 
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.Box
+import com.flux.ui.common.readableWidth
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -29,7 +32,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.navigation.NavController
+import com.flux.navigation.FluxNavigator
 import com.flux.R
 import com.flux.data.model.LabelModel
 import com.flux.navigation.Loader
@@ -40,7 +43,7 @@ import com.flux.ui.screens.notes.AddLabelDialog
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun EditLabels(
-    navController: NavController,
+    navController: FluxNavigator,
     isLoading: Boolean,
     workspaceId: String,
     allLabels: List<LabelModel>,
@@ -96,12 +99,16 @@ fun EditLabels(
     ) { innerPadding ->
         when {
             isLoading -> Loader()
-            allLabels.isEmpty() -> EmptyData()
+            allLabels.isEmpty() -> {
+                Box(Modifier.fillMaxSize().padding(innerPadding), contentAlignment = Alignment.Center) {
+                    EmptyData()
+                }
+            }
             else -> {
                 LazyColumn(
                     modifier = Modifier
                         .padding(horizontal = 8.dp)
-                        .padding(innerPadding),
+                        .padding(innerPadding).readableWidth(maxWidth = 1040.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {

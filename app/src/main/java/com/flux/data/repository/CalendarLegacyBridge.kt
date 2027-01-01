@@ -2,8 +2,8 @@ package com.flux.data.repository
 
 import com.flux.data.model.EventCompletionEntity
 import com.flux.data.model.LegacyEventCompletionEntity
-import com.flux.other.ICalendarCodec
-import com.flux.other.LegacyCalendarEvent
+import com.flux.other.calendar.ICalendarCodec
+import com.flux.other.calendar.LegacyCalendarEvent
 
 import com.flux.data.database.FluxDatabase
 import com.flux.data.model.EventInstanceModel
@@ -29,7 +29,7 @@ internal class CalendarLegacyBridge(private val db: FluxDatabase) {
         }
         val preferredUid = existing?.uid ?: LegacyCalendarEvent.legacyUid(event.id)
         val owner = calendar.findByUid(event.workspaceId, preferredUid)
-        val uid = if (owner == null || owner.id == event.id) preferredUid else UUID.randomUUID().toString() + "@flux"
+        val uid = if ((owner == null) || (owner.id == event.id)) preferredUid else UUID.randomUUID().toString() + "@flux"
         db.eventDao.upsertEvent(event)
         calendar.upsert(converter.convert(event, uid))
     }

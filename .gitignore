@@ -22,3 +22,5 @@ local.properties
 
 # Local Codex project instructions
 /AGENTS.md
+/app/release/app-release.apk
+/app/release/mapping.txt

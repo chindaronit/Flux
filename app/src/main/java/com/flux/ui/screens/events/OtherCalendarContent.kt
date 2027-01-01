@@ -1,5 +1,7 @@
 package com.flux.ui.screens.events
 
+import com.flux.ui.common.readableWidth
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
@@ -18,7 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.navigation.NavController
+import com.flux.navigation.FluxNavigator
 import com.flux.R
 import com.flux.data.model.CalendarOccurrence
 import com.flux.data.model.RecurrenceRule
@@ -65,7 +67,7 @@ internal fun OtherCalendarContent(
     query: String,
     onDateChange: (LocalDate) -> Unit,
     onMonthChange: (YearMonth) -> Unit,
-    navController: NavController
+    navController: FluxNavigator
 ) {
     val zone = ZoneId.systemDefault()
     val publicIds = remember(workspaces) { workspaces.filterNot { it.isLocked }.map { it.workspaceId }.toSet() }
@@ -146,13 +148,23 @@ internal fun OtherCalendarContent(
                 entry.title.lineSequence().firstOrNull { it.isNotBlank() }.orEmpty().take(80)
                 else entry.title, "", entry.instant, entry.instant, false)
         }
-        EventTimeline(date, mode == "WEEK", emptyList(), "", use24HourClock, onDateChange,
-            { occurrence, _ -> entriesByKey[occurrence.eventId]?.let(::open) }, suppliedOccurrences = occurrences)
+        LazyColumn(
+            modifier = Modifier.fillMaxSize().readableWidth(
+                maxWidth = if (mode == "WEEK") 1380.dp else 960.dp,
+                compactGutter = 12.dp
+            ),
+            contentPadding = PaddingValues(bottom = 112.dp)
+        ) {
+            item {
+                EventTimeline(date, mode == "WEEK", emptyList(), "", use24HourClock, onDateChange,
+                    { occurrence, _ -> entriesByKey[occurrence.eventId]?.let(::open) }, suppliedOccurrences = occurrences)
+            }
+        }
         return
     }
     val counts = remember(entries, zone) { entries.groupingBy { it.instant.atZone(zone).toLocalDate() }.eachCount() }
     val selected = entries.filter { it.instant.atZone(zone).toLocalDate() == date }
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    CalendarContentLayout(splitMonth = mode == "MONTH", selectedDate = date, datePicker = {
         if (mode == "MONTH") {
             MonthlyViewCalendar(month, date.toEpochDay(), counts, onMonthChange,
                 { onDateChange(LocalDate.ofEpochDay(it)) }, sundayFirst = true)
@@ -160,55 +172,60 @@ internal fun OtherCalendarContent(
             DailyViewCalendar(month, date.toEpochDay(),
                 { onDateChange(LocalDate.ofEpochDay(it)) }, onMonthChange)
         }
-        if (selected.isEmpty()) EmptyData()
-        if (content == CalendarContent.JOURNALS) {
-            selected.forEachIndexed { index, entry ->
-                val journal = journalById[entry.id] ?: return@forEachIndexed
-                val stamp = entry.instant.atZone(zone).format(DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT))
-                JournalCardHeader(stamp + " · " + names[entry.workspaceId].orEmpty())
-                Row(Modifier.height(IntrinsicSize.Min)) {
-                    TimelineBody(isLast = index == selected.lastIndex)
-                    JournalPreview(radius, journal.text,
-                        labels.allLabels.filter { it.workspaceId == entry.workspaceId && it.labelId in journal.labels },
-                        { open(entry) }, { open(entry) })
-                }
-            }
-        } else {
-            selected.groupBy { it.workspaceId }.forEach { (workspaceId, workspaceEntries) ->
-                Text(names[workspaceId].orEmpty(), Modifier.padding(start = 8.dp, top = 8.dp),
-                    style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
-                workspaceEntries.forEach { entry ->
-                    Card(
-                        onClick = { open(entry) }, modifier = Modifier.fillMaxWidth(),
-                        shape = MaterialTheme.shapes.large,
-                        colors = CardDefaults.cardColors(containerColor = if (entry.completed == true)
-                            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
-                            else MaterialTheme.colorScheme.surfaceContainerHigh)
-                    ) {
-                        Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            Surface(shape = CircleShape, color = MaterialTheme.colorScheme.secondaryContainer) {
-                                Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) {
-                                    Icon(if (content == CalendarContent.HABITS) Icons.Default.EventAvailable else Icons.Default.TaskAlt,
-                                        null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSecondaryContainer)
+    }) {
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (selected.isEmpty()) EmptyData()
+                if (content == CalendarContent.JOURNALS) {
+                    selected.forEachIndexed { index, entry ->
+                        val journal = journalById[entry.id] ?: return@forEachIndexed
+                        val stamp = entry.instant.atZone(zone).format(DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT))
+                        JournalCardHeader(stamp + " · " + names[entry.workspaceId].orEmpty())
+                        Row(Modifier.height(IntrinsicSize.Min)) {
+                            TimelineBody(isLast = index == selected.lastIndex)
+                            JournalPreview(radius, journal.text,
+                                labels.allLabels.filter { it.workspaceId == entry.workspaceId && it.labelId in journal.labels },
+                                { open(entry) }, { open(entry) })
+                        }
+                    }
+                } else {
+                    selected.groupBy { it.workspaceId }.forEach { (workspaceId, workspaceEntries) ->
+                        Text(names[workspaceId].orEmpty(), Modifier.padding(start = 8.dp, top = 8.dp),
+                            style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
+                        workspaceEntries.forEach { entry ->
+                            Card(
+                                onClick = { open(entry) }, modifier = Modifier.fillMaxWidth(),
+                                shape = MaterialTheme.shapes.large,
+                                colors = CardDefaults.cardColors(containerColor = if (entry.completed == true)
+                                    MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
+                                    else MaterialTheme.colorScheme.surfaceContainerHigh)
+                            ) {
+                                Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                    Surface(shape = CircleShape, color = MaterialTheme.colorScheme.secondaryContainer) {
+                                        Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) {
+                                            Icon(if (content == CalendarContent.HABITS) Icons.Default.EventAvailable else Icons.Default.TaskAlt,
+                                                null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSecondaryContainer)
+                                        }
+                                    }
+                                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                        Text(entry.title, style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                                            maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                                            Icon(Icons.Default.AccessTime, null, Modifier.size(14.dp),
+                                                tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                                            Text(entry.instant.atZone(zone).format(DateTimeFormatter.ofPattern(if (use24HourClock) "HH:mm" else "h:mm a")),
+                                                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                        }
+                                    }
+                                    Icon(if (entry.completed == true) Icons.Default.CheckCircle else Icons.Outlined.Pending,
+                                        contentDescription = stringResource(if (entry.completed == true) R.string.Status_Completed else R.string.Status_Pending),
+                                        modifier = Modifier.size(20.dp),
+                                        tint = if (entry.completed == true) MaterialTheme.colorScheme.primary
+                                            else MaterialTheme.colorScheme.outline)
                                 }
                             }
-                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                Text(entry.title, style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
-                                    maxLines = 2, overflow = TextOverflow.Ellipsis)
-                                Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-                                    Icon(Icons.Default.AccessTime, null, Modifier.size(14.dp),
-                                        tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                                    Text(entry.instant.atZone(zone).format(DateTimeFormatter.ofPattern(if (use24HourClock) "HH:mm" else "h:mm a")),
-                                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                }
-                            }
-                            Icon(if (entry.completed == true) Icons.Default.CheckCircle else Icons.Outlined.Pending,
-                                contentDescription = stringResource(if (entry.completed == true) R.string.Status_Completed else R.string.Status_Pending),
-                                modifier = Modifier.size(20.dp),
-                                tint = if (entry.completed == true) MaterialTheme.colorScheme.primary
-                                    else MaterialTheme.colorScheme.outline)
                         }
                     }
                 }

@@ -8,7 +8,7 @@ import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
 class LabelRepositoryImpl @Inject constructor (
-    private val dao: LabelDao
+    private val dao: LabelDao,
 ) : LabelRepository {
     override suspend fun upsertLabel(label: LabelModel) {
         return withContext(Dispatchers.IO) { dao.upsertLabel(label) }

@@ -1,5 +1,6 @@
 package com.flux.ui.screens.todo
 
+import com.flux.ui.common.readableWidth
 import android.app.Activity
 import android.webkit.WebView
 import android.widget.Toast
@@ -30,7 +31,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.navigation.NavController
+import com.flux.navigation.FluxNavigator
 import com.flux.data.model.TodoModel
 import com.flux.ui.common.DeleteAlert
 import com.flux.ui.common.DetailTabs
@@ -48,10 +49,10 @@ import com.flux.data.model.toHtml
 import com.flux.data.model.toMarkdown
 import com.flux.data.model.toMarkdownContent
 import com.flux.navigation.NavRoutes
-import com.flux.other.ConvertType
-import com.flux.other.DataCopyType
-import com.flux.other.printPdf
-import com.flux.other.shareTodo
+import com.flux.other.shared.ConvertType
+import com.flux.other.shared.DataCopyType
+import com.flux.other.shared.printPdf
+import com.flux.other.shared.shareTodo
 import com.flux.ui.common.DataCopyDialog
 import com.flux.ui.common.TodoDropdownMenu
 import com.flux.ui.events.JournalEvents
@@ -64,7 +65,7 @@ import com.flux.ui.screens.notes.ShareDialog
 
 @Composable
 fun TodoDetail(
-    navController: NavController,
+    navController: FluxNavigator,
     radius: Int,
     list: TodoModel,
     workspaces: List<WorkspaceModel>,
@@ -175,7 +176,7 @@ fun TodoDetail(
         }
     ) { innerPadding ->
         LazyColumn(
-            Modifier.padding(innerPadding).padding(16.dp).fillMaxWidth(),
+            Modifier.padding(innerPadding).readableWidth(maxWidth = 1040.dp).padding(16.dp).fillMaxWidth(),
             state = if (showDetails) detailsScroll else checklistScroll,
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {

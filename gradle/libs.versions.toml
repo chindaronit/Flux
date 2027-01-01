@@ -13,7 +13,7 @@ activityCompose = "1.13.1"
 composeBom = "2026.09.00"
 material3 = "1.5.0"
 coreSplashscreen = "1.2.0"
-navigationCompose = "2.10.2"
+navigation3 = "1.2.2"
 reorderable = "3.1.0"
 room = "2.8.5"
 coilCompose = "2.7.0"
@@ -26,14 +26,13 @@ commonmark = "0.33.0"
 
 # Hilt
 hilt = "2.61"
-hiltNavigationCompose = "1.4.0"
+hiltLifecycleViewModel = "1.4.0"
 browser = "1.10.0"
 documentfile = "1.1.0"
 securityCrypto = "1.1.0"
 sqliteJdbc = "3.55.0.0"
 workRuntimeKtx = "2.12.0"
 adaptive = "1.3.0"
-navigationCommonKtx = "2.10.2"
 glanceAppwidget = "1.2.0"
 hiltCommon = "1.4.0"
 hiltWork = "1.4.0"
@@ -49,7 +48,9 @@ androidx-material3 = { group = "androidx.compose.material3", name = "material3",
 androidx-appcompat = { group = "androidx.appcompat", name = "appcompat", version.ref = "appcompat" }
 androidx-core-splashscreen = { group = "androidx.core", name = "core-splashscreen", version.ref = "coreSplashscreen" }
 androidx-compose-material-icons-extended = { group = "androidx.compose.material", name = "material-icons-extended" }
-androidx-navigation-compose = { module = "androidx.navigation:navigation-compose", version.ref = "navigationCompose" }
+androidx-navigation3-ui = { module = "androidx.navigation3:navigation3-ui", version.ref = "navigation3" }
+androidx-navigation3-runtime = { module = "androidx.navigation3:navigation3-runtime", version.ref = "navigation3" }
+androidx-adaptive-navigation3 = { module = "androidx.compose.material3.adaptive:adaptive-navigation3", version.ref = "adaptive" }
 
 #Room (Offline Database)
 androidx-room-compiler = { module = "androidx.room:room-compiler", version.ref = "room" }
@@ -62,7 +63,7 @@ gson = { module = "com.google.code.gson:gson", version.ref = "gson" }
 hilt-android = { module = "com.google.dagger:hilt-android", version.ref = "hilt" }
 hilt-android-compiler = { module = "com.google.dagger:hilt-android-compiler", version.ref = "hilt" }
 androidx-hilt-compiler = { group = "androidx.hilt", name = "hilt-compiler", version.ref = "hiltWork" }
-hilt-navigation-compose = { module = "androidx.hilt:hilt-navigation-compose", version.ref = "hiltNavigationCompose" }
+hilt-lifecycle-viewmodel-compose = { module = "androidx.hilt:hilt-lifecycle-viewmodel-compose", version.ref = "hiltLifecycleViewModel" }
 
 #Coil (Image rendering)
 coil-compose = { module = "io.coil-kt:coil-compose", version.ref = "coilCompose" }
@@ -87,7 +88,6 @@ androidx-work-runtime-ktx = { group = "androidx.work", name = "work-runtime-ktx"
 androidx-compose-foundation-layout = { group = "androidx.compose.foundation", name = "foundation-layout", version.ref = "foundationLayout" }
 androidx-compose-adaptive = { group = "androidx.compose.material3.adaptive", name = "adaptive", version.ref = "adaptive" }
 androidx-compose-foundation = { group = "androidx.compose.foundation", name = "foundation", version.ref = "foundation" }
-androidx-navigation-common-ktx = { group = "androidx.navigation", name = "navigation-common-ktx", version.ref = "navigationCommonKtx" }
 reorderable = { module = "sh.calvin.reorderable:reorderable", version.ref = "reorderable" }
 androidx-glance-appwidget = { group = "androidx.glance", name = "glance-appwidget", version.ref = "glanceAppwidget" }
 androidx-compose-ui-text = { group = "androidx.compose.ui", name = "ui-text", version.ref = "uiText" }

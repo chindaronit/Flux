@@ -42,7 +42,7 @@ import javax.inject.Singleton
 @Singleton
 class HabitTimerNotifications @Inject constructor(
     @ApplicationContext private val context: Context,
-    private val repository: HabitTimerRepository
+    private val repository: HabitTimerRepository,
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val refreshes = MutableStateFlow(0L)

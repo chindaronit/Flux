@@ -1,6 +1,5 @@
 package com.flux.data.database
 
-import com.flux.data.model.CalendarEventEntity
 import com.flux.data.model.EventCompletionEntity
 import com.flux.data.model.LegacyEventCompletionEntity
 
@@ -59,7 +58,7 @@ class CalendarMigrationTest {
                 }
                 sql.executeQuery("SELECT occurrenceKey FROM EventCompletionEntity WHERE eventId = 'event'").use {
                     assertTrue(it.next())
-                    assertEquals("T:" + millis / 1000, it.getString(1))
+                    assertEquals("T:" + (millis / 1000), it.getString(1))
                     assertEquals(false, it.next())
                 }
                 sql.executeQuery("SELECT COUNT(*) FROM LegacyEventCompletionEntity").use {
@@ -108,7 +107,7 @@ class CalendarMigrationTest {
         }
     }
 
-    private inline fun <reified T> proxy(handler: InvocationHandler): T =
+    private inline fun <reified T : Any> proxy(handler: InvocationHandler): T =
         T::class.java.cast(Proxy.newProxyInstance(T::class.java.classLoader, arrayOf(T::class.java), handler))
             ?: error("Could not create SQLite test adapter")
 }

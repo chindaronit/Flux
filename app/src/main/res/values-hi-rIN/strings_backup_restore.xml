@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="backup_restore_password_description">इस बैकअप फ़ाइल को एन्क्रिप्ट करने के लिए इस्तेमाल किया गया पासवर्ड दर्ज करें।</string>
+</resources>

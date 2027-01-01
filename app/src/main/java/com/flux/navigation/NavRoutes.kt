@@ -5,7 +5,6 @@ import android.os.Build
 import androidx.annotation.RequiresApi
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
-import androidx.navigation.NavController
 import com.flux.data.model.HabitModel
 import com.flux.data.model.JournalModel
 import com.flux.data.model.NotesModel
@@ -83,34 +82,35 @@ sealed class NavRoutes(val route: String) {
         return buildString {
             append(route)
             args.forEach { arg ->
-                append("/${arg}")
+                append("/$arg")
             }
         }
     }
 }
 
 val AuthScreen =
-    mapOf<String, @Composable (navController: NavController, states: States) -> Unit>(
+    mapOf<String, @Composable (navController: FluxNavigator, states: States) -> Unit>(
         NavRoutes.AuthScreen.route to { navController, states ->
-            AuthScreen(navController, states.settings.data, states.settings.data.isBiometricEnabled)
-        }
+            val settings = states.settings.data
+            AuthScreen(navController, settings, settings.isBiometricEnabled)
+        },
     )
 
-val StorageSelectionScreen = mapOf<String, @Composable (navController: NavController, states: States, viewModels: ViewModels) -> Unit>(
+val StorageSelectionScreen = mapOf<String, @Composable (navController: FluxNavigator, states: States, viewModels: ViewModels) -> Unit>(
     NavRoutes.StorageSelection.route to { navController, states, viewModels ->
         StorageSelectionScreen(navController, states.settings.data, viewModels.settingsViewModel, states.settings.data.storageRootUri!=null)
-    }
+    },
 )
 
-val SearchScreens = mapOf<String, @Composable (navController: NavController, states: States, viewModels: ViewModels) -> Unit>(
+val SearchScreens = mapOf<String, @Composable (navController: FluxNavigator, states: States, viewModels: ViewModels) -> Unit>(
     NavRoutes.Search.route to { navController, states, viewModels ->
         SearchScreen(navController, states, viewModels)
-    }
+    },
 )
 
 val NotesScreens =
-    mapOf<String, @Composable (navController: NavController, notesId: String, workspaceId: String, states: States, viewModels: ViewModels) -> Unit>(
-        NavRoutes.NoteDetails.route + "/{workspaceId}" + "/{notesId}" to screen@{ navController, notesId, workspaceId, states, viewModel ->
+    mapOf<String, @Composable (navController: FluxNavigator, notesId: String, workspaceId: String, states: States, viewModels: ViewModels) -> Unit>(
+        (NavRoutes.NoteDetails.route + "/{workspaceId}/{notesId}") to screen@{ navController, notesId, workspaceId, states, viewModel ->
             val scoped = states.collectScopedStates(viewModel, listOf(workspaceId), setOf(1), notesId, loadLabels = true)
             if (scoped.notesState.isLoading || scoped.labelState.isLoading) {
                 Loader()
@@ -126,7 +126,7 @@ val NotesScreens =
                     states.settings.data.isLintValid,
                     states.settings.data.isLineNumbersVisible,
                     states.settings.data.startWithReadView,
-                    scoped.notesState.allNotes.find { it.notesId == notesId } ?: NotesModel(workspaceId = workspaceId, notesId = notesId, folderId = navController.previousBackStackEntry?.savedStateHandle?.get<String>("newNoteFolder:$notesId")),
+                    scoped.notesState.allNotes.find { it.notesId == notesId } ?: NotesModel(workspaceId = workspaceId, notesId = notesId, folderId = navController.result("newNoteFolder:$notesId", fromPrevious = true)),
                     states.settings.data.storageRootUri,
                     scoped.labelState.allLabels.filter { it.workspaceId==workspaceId },
                     viewModel.settingsViewModel,
@@ -134,15 +134,15 @@ val NotesScreens =
                     viewModel.notesViewModel::onEvent,
                     viewModel.journalViewModel::onEvent,
                     viewModel.todoViewModel::onEvent,
-                    viewModel.workspaceViewModel::onEvent
+                    viewModel.workspaceViewModel::onEvent,
                 )
             }
-        }
+        },
     )
 
 val HabitScreens =
-    mapOf<String, @Composable (navController: NavController, habitId: String, workspaceId: String, states: States, viewModels: ViewModels) -> Unit>(
-        NavRoutes.HabitDetails.route + "/{workspaceId}" + "/{habitId}" to screen@{ navController, habitId, workspaceId, states, viewModel ->
+    mapOf<String, @Composable (navController: FluxNavigator, habitId: String, workspaceId: String, states: States, viewModels: ViewModels) -> Unit>(
+        (NavRoutes.HabitDetails.route + "/{workspaceId}" + "/{habitId}") to screen@{ navController, habitId, workspaceId, states, viewModel ->
             val scoped = states.collectScopedStates(viewModel, listOf(workspaceId), setOf(5), habitId)
             if (scoped.habitState.isLoading) {
                 Loader()
@@ -156,11 +156,11 @@ val HabitScreens =
                     scoped.habitState.allInstances.filter { it.habitId == habitId },
                     viewModel.habitViewModel::onEvent,
                     viewModel.workspaceViewModel::onEvent,
-                    viewModel.habitViewModel
+                    viewModel.habitViewModel,
                 )
             }
         },
-        NavRoutes.NewHabit.route + "/{workspaceId}" + "/{habitId}" to screen@{ navController, habitId, workspaceId, states, viewModel ->
+        (NavRoutes.NewHabit.route + "/{workspaceId}" + "/{habitId}") to screen@{ navController, habitId, workspaceId, states, viewModel ->
             val scoped = states.collectScopedStates(viewModel, listOf(workspaceId), setOf(5), habitId)
             if (scoped.habitState.isLoading) {
                 Loader()
@@ -169,15 +169,15 @@ val HabitScreens =
                     navController,
                     scoped.habitState.allHabits.find { it.id == habitId } ?: HabitModel(workspaceId=workspaceId, id = habitId),
                     states.settings,
-                    viewModel.habitViewModel::onEvent
+                    viewModel.habitViewModel::onEvent,
                 )
             }
-        }
+        },
     )
 
 val TodoScreens =
-    mapOf<String, @Composable (navController: NavController, listId: String, workspaceId: String, states: States, viewModels: ViewModels) -> Unit>(
-        NavRoutes.TodoDetail.route + "/{workspaceId}" + "/{listId}" to screen@{ navController, listId, workspaceId, states, viewModel ->
+    mapOf<String, @Composable (navController: FluxNavigator, listId: String, workspaceId: String, states: States, viewModels: ViewModels) -> Unit>(
+        (NavRoutes.TodoDetail.route + "/{workspaceId}" + "/{listId}") to screen@{ navController, listId, workspaceId, states, viewModel ->
             val scoped = states.collectScopedStates(viewModel, listOf(workspaceId), setOf(2), listId, loadTodoInstances = true)
             if (scoped.todoState.isLoading) {
                 Loader()
@@ -187,16 +187,16 @@ val TodoScreens =
                     states.settings.data.cornerRadius,
                     scoped.todoState.allLists.singleOrNull() ?: return@screen,
                     states.workspaceState.allWorkspaces,
-                    scoped.todoState.allInstances.filter { it.workspaceId==workspaceId && it.todoId==listId },
+                    scoped.todoState.allInstances.filter { (it.workspaceId == workspaceId) && (it.todoId == listId) },
                     workspaceId,
                     viewModel.todoViewModel::onEvent,
                     viewModel.notesViewModel::onEvent,
                     viewModel.journalViewModel::onEvent,
-                    viewModel.workspaceViewModel::onEvent
+                    viewModel.workspaceViewModel::onEvent,
                 )
             }
         },
-        NavRoutes.NewTodoList.route + "/{workspaceId}" + "/{listId}" to screen@{ navController, listId, workspaceId, states, viewModel ->
+        (NavRoutes.NewTodoList.route + "/{workspaceId}" + "/{listId}") to screen@{ navController, listId, workspaceId, states, viewModel ->
             val scoped = states.collectScopedStates(viewModel, listOf(workspaceId), setOf(2), listId)
             if (scoped.todoState.isLoading) {
                 Loader()
@@ -206,15 +206,15 @@ val TodoScreens =
                     states.settings.data.is24HourFormat,
                     scoped.todoState.allLists.find { it.id == listId } ?: TodoModel(workspaceId = workspaceId, id = listId),
                     workspaceId,
-                    viewModel.todoViewModel::onEvent
+                    viewModel.todoViewModel::onEvent,
                 )
             }
-        }
+        },
     )
 
 val ProgressBoardScreens =
-    mapOf<String, @Composable (navController: NavController, itemId: String, workspaceId: String, states: States, viewModels: ViewModels) -> Unit>(
-        NavRoutes.NewProgressItem.route + "/{workspaceId}" + "/{itemId}" to screen@{ navController, itemId, workspaceId, states, viewModel ->
+    mapOf<String, @Composable (navController: FluxNavigator, itemId: String, workspaceId: String, states: States, viewModels: ViewModels) -> Unit>(
+        (NavRoutes.NewProgressItem.route + "/{workspaceId}" + "/{itemId}") to screen@{ navController, itemId, workspaceId, states, viewModel ->
             val scoped = states.collectScopedStates(viewModel, listOf(workspaceId), setOf(7), itemId)
             if (scoped.progressBoardState.isLoading) {
                 Loader()
@@ -222,15 +222,15 @@ val ProgressBoardScreens =
                 NewProgressItem(
                     navController,
                     scoped.progressBoardState.allItems.find { it.itemId == itemId } ?: ProgressBoardModel(workspaceId = workspaceId, itemId = itemId),
-                    viewModel.progressBoardViewModel::onEvent
+                    viewModel.progressBoardViewModel::onEvent,
                 )
             }
-        }
+        },
     )
 
 val JournalScreens =
-    mapOf<String, @Composable (navController: NavController, journalId: String, journalDateTime: Long, workspaceId: String, states: States, viewModels: ViewModels) -> Unit>(
-        NavRoutes.EditJournal.route + "/{workspaceId}" + "/{journalId}" + "/{journalDateTime}" to screen@{ navController, journalId, journalDateTime, workspaceId, states, viewModel ->
+    mapOf<String, @Composable (navController: FluxNavigator, journalId: String, journalDateTime: Long, workspaceId: String, states: States, viewModels: ViewModels) -> Unit>(
+        (NavRoutes.EditJournal.route + "/{workspaceId}" + "/{journalId}" + "/{journalDateTime}") to screen@{ navController, journalId, journalDateTime, workspaceId, states, viewModel ->
             val scoped = states.collectScopedStates(viewModel, listOf(workspaceId), setOf(4), journalId, loadLabels = true)
             if (scoped.journalState.isLoading || scoped.labelState.isLoading) {
                 Loader()
@@ -254,15 +254,15 @@ val JournalScreens =
                     viewModel.journalViewModel::onEvent,
                     viewModel.notesViewModel::onEvent,
                     viewModel.todoViewModel::onEvent,
-                    viewModel.workspaceViewModel::onEvent
+                    viewModel.workspaceViewModel::onEvent,
                 )
             }
-        }
+        },
     )
 
 @RequiresApi(Build.VERSION_CODES.TIRAMISU)
 val SettingsScreens =
-    mapOf<String, @Composable (navController: NavController, snackbarHostState: SnackbarHostState, states: States, viewModels: ViewModels) -> Unit>(
+    mapOf<String, @Composable (navController: FluxNavigator, snackbarHostState: SnackbarHostState, states: States, viewModels: ViewModels) -> Unit>(
         NavRoutes.Settings.route to { navController, _, states, _ ->
             Settings(navController, states.settings)
         },
@@ -301,22 +301,22 @@ val SettingsScreens =
         },
         NavRoutes.DefaultWorkspace.route to { navController, _, states, viewModels ->
             DefaultWorkspace(navController, states.settings, states.workspaceState.allWorkspaces, viewModels.settingsViewModel::onEvent)
-        }
+        },
     )
 
 val EventScreens =
-    mapOf<String, @Composable (navController: NavController, states: States, viewModels: ViewModels, eventId: String, workspaceId: String, instanceDate: Long, eventDate: Long, occurrenceKey: String?) -> Unit>(
-        NavRoutes.EventDetails.route + "/{workspaceId}" + "/{eventId}" + "/{instanceDate}?occurrenceKey={occurrenceKey}" to screen@{ navController, states, viewModels, eventId, workspaceId, instanceDate, _, occurrenceKey ->
+    mapOf<String, @Composable (navController: FluxNavigator, states: States, viewModels: ViewModels, eventId: String, workspaceId: String, instanceDate: Long, eventDate: Long, occurrenceKey: String?) -> Unit>(
+        (NavRoutes.EventDetails.route + "/{workspaceId}" + "/{eventId}" + "/{instanceDate}?occurrenceKey={occurrenceKey}") to screen@{ navController, states, viewModels, eventId, workspaceId, instanceDate, _, occurrenceKey ->
             val scoped = states.collectScopedStates(viewModels, listOf(workspaceId), setOf(3), eventId)
             if (scoped.eventState.isAllEventsLoading) {
                 Loader()
             } else {
                 val series = scoped.eventState.calendarSeries.firstOrNull { it.event.id == eventId && it.event.workspaceId == workspaceId }
-                if (series != null) EventDetails(
+                EventDetails(
                     navController,
                     states.workspaceState.allWorkspaces,
                     workspaceId,
-                    series,
+                    series ?: return@screen,
                     instanceDate,
                     states.settings,
                     viewModels.eventViewModel::onEvent,
@@ -326,7 +326,7 @@ val EventScreens =
                 )
             }
         },
-        NavRoutes.NewEvent.route + "/{workspaceId}" + "/{eventId}" + "/{eventDate}?occurrenceKey={occurrenceKey}" to screen@{ navController, states, viewModels, eventId, workspaceId, _, eventDate, occurrenceKey ->
+        (NavRoutes.NewEvent.route + "/{workspaceId}" + "/{eventId}" + "/{eventDate}?occurrenceKey={occurrenceKey}") to screen@{ navController, states, viewModels, eventId, workspaceId, _, eventDate, occurrenceKey ->
             val scoped = states.collectScopedStates(viewModels, listOf(workspaceId), setOf(3), eventId)
             if (scoped.eventState.isAllEventsLoading) {
                 Loader()
@@ -343,17 +343,17 @@ val EventScreens =
                     occurrenceDateMillis = eventDate
                 )
             }
-        }
+        },
     )
 
 @RequiresApi(Build.VERSION_CODES.TIRAMISU)
 val WorkspaceScreens =
-    mapOf<String, @Composable (navController: NavController, snackbarHostState: SnackbarHostState, states: States, viewModels: ViewModels, workspaceId: String, spaceId: Int) -> Unit>(
+    mapOf<String, @Composable (navController: FluxNavigator, snackbarHostState: SnackbarHostState, states: States, viewModels: ViewModels, workspaceId: String, spaceId: Int) -> Unit>(
         NavRoutes.Workspace.route to { navController, snackbarHostState, states, viewModels, _, _ ->
             WorkspaceHomeScreen(snackbarHostState, navController, states, viewModels)
         },
 
-        NavRoutes.NewWorkspace.route + "/{workspaceId}" to { navController, _, states, viewModels, workspaceId, _ ->
+        (NavRoutes.NewWorkspace.route + "/{workspaceId}") to { navController, _, states, viewModels, workspaceId, _ ->
             NewWorkspaceScreen(
                 navController,
                 states.workspaceState.allWorkspaces.find { it.workspaceId == workspaceId } ?: WorkspaceModel(),
@@ -362,7 +362,7 @@ val WorkspaceScreens =
             )
         },
 
-        NavRoutes.WorkspaceHome.route + "/{workspaceId}?spaceId={spaceId}" to { navController, _, states, viewModels, workspaceId, spaceId ->
+        (NavRoutes.WorkspaceHome.route + "/{workspaceId}?spaceId={spaceId}") to { navController, _, states, viewModels, workspaceId, spaceId ->
             WorkspaceDetails(
                 navController,
                 states,
@@ -370,12 +370,12 @@ val WorkspaceScreens =
                 viewModels,
                 spaceId
             )
-        }
+        },
     )
 
 val LabelScreens =
-    mapOf<String, @Composable (navController: NavController, states: States, viewModels: ViewModels, workspaceId: String) -> Unit>(
-        NavRoutes.EditLabels.route + "/{workspaceId}" to { navController, states, viewModels, workspaceId ->
+    mapOf<String, @Composable (navController: FluxNavigator, states: States, viewModels: ViewModels, workspaceId: String) -> Unit>(
+        (NavRoutes.EditLabels.route + "/{workspaceId}") to { navController, states, viewModels, workspaceId ->
             val labelState = states.collectScopedStates(viewModels, listOf(workspaceId), emptySet(), loadLabels = true).labelState
             EditLabels(
                 navController,
@@ -384,5 +384,5 @@ val LabelScreens =
                 labelState.allLabels.filter { it.workspaceId==workspaceId },
                 viewModels.labelViewModel::onEvent
             )
-        }
+        },
     )

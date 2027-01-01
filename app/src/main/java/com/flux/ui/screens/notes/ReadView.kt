@@ -30,10 +30,10 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.net.toUri
 import androidx.documentfile.provider.DocumentFile
 import com.flux.R
-import com.flux.other.Constants
-import com.flux.other.MediaCache
-import com.flux.other.rememberCustomTabsIntent
-import com.flux.other.toHexColor
+import com.flux.other.shared.Constants
+import com.flux.other.media.MediaCache
+import com.flux.other.shared.rememberCustomTabsIntent
+import com.flux.other.shared.toHexColor
 import com.flux.ui.theme.FLUX_WEB_FONTS
 import com.flux.ui.theme.FontResourceMap
 import com.flux.ui.theme.toFontFaceCss

@@ -1,5 +1,6 @@
 package com.flux.ui.screens.settings
 
+import com.flux.ui.common.readableWidth
 import android.content.Intent
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
@@ -23,7 +24,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
-import androidx.navigation.NavController
+import com.flux.navigation.FluxNavigator
 import com.flux.BuildConfig
 import com.flux.R
 import com.flux.navigation.NavRoutes
@@ -31,7 +32,7 @@ import com.flux.ui.common.BasicScaffold
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun About(navController: NavController, radius: Int) {
+fun About(navController: FluxNavigator, radius: Int) {
     val context = LocalContext.current
     val appName = stringResource(R.string.app_name)
     val appShareInfo = stringResource(R.string.shareContent)
@@ -42,7 +43,7 @@ fun About(navController: NavController, radius: Int) {
     ) { innerPadding ->
         LazyColumn(
             modifier = Modifier
-                .padding(innerPadding)
+                .padding(innerPadding).readableWidth(maxWidth = 1040.dp)
                 .padding(16.dp, 8.dp, 16.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {

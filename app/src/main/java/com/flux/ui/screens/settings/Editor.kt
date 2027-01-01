@@ -1,5 +1,6 @@
 package com.flux.ui.screens.settings
 
+import com.flux.ui.common.readableWidth
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -29,7 +30,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.navigation.NavController
+import com.flux.navigation.FluxNavigator
 import com.flux.R
 import com.flux.navigation.NavRoutes
 import com.flux.ui.common.BasicScaffold
@@ -39,7 +40,7 @@ import com.flux.ui.state.Settings
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun Editor(
-    navController: NavController,
+    navController: FluxNavigator,
     settings: Settings,
     onSettingsEvents: (SettingEvents) -> Unit
 ) {
@@ -49,7 +50,7 @@ fun Editor(
     ) { innerPadding ->
         LazyColumn(
             modifier = Modifier
-                .padding(innerPadding)
+                .padding(innerPadding).readableWidth(maxWidth = 1040.dp)
                 .padding(16.dp, 8.dp, 16.dp, 16.dp)
         ) {
 

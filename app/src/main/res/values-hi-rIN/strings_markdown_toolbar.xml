@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="markdown_toolbar_undo">पूर्ववत करें</string>
+    <string name="markdown_toolbar_redo">फिर से करें</string>
+    <string name="markdown_toolbar_headings">शीर्षक का स्तर चुनें</string>
+    <string name="markdown_toolbar_bold">मोटा अक्षर</string>
+    <string name="markdown_toolbar_italic">तिरछा अक्षर</string>
+    <string name="markdown_toolbar_underline">रेखांकित करें</string>
+    <string name="markdown_toolbar_strikethrough">काटें</string>
+    <string name="markdown_toolbar_highlight">हाइलाइट करें</string>
+    <string name="markdown_toolbar_code">कोड डालें</string>
+    <string name="markdown_toolbar_brackets">वर्ग कोष्ठक डालें</string>
+    <string name="markdown_toolbar_braces">घुँघराले कोष्ठक डालें</string>
+    <string name="markdown_toolbar_math">गणित का सूत्र डालें</string>
+    <string name="markdown_toolbar_indent">इंडेंट बढ़ाएँ</string>
+    <string name="markdown_toolbar_outdent">इंडेंट घटाएँ</string>
+    <string name="markdown_toolbar_quote">उद्धरण डालें</string>
+    <string name="markdown_toolbar_rule">क्षैतिज रेखा डालें</string>
+    <string name="markdown_toolbar_alerts">सूचना का प्रकार चुनें</string>
+    <string name="markdown_toolbar_note">नोट डालें</string>
+    <string name="markdown_toolbar_tip">सुझाव डालें</string>
+    <string name="markdown_toolbar_important">महत्वपूर्ण सूचना डालें</string>
+    <string name="markdown_toolbar_warning">चेतावनी डालें</string>
+    <string name="markdown_toolbar_caution">सावधानी सूचना डालें</string>
+    <string name="markdown_toolbar_table">तालिका डालें</string>
+    <string name="markdown_toolbar_mermaid">Mermaid आरेख डालें</string>
+    <string name="markdown_toolbar_list">सूची डालें</string>
+    <string name="markdown_toolbar_task_list">कार्य सूची डालें</string>
+    <string name="markdown_toolbar_link">लिंक डालें</string>
+    <string name="markdown_toolbar_social">सोशल मीडिया लिंक जोड़ें</string>
+    <string name="markdown_toolbar_image">चित्र संलग्न करें</string>
+    <string name="markdown_toolbar_video">वीडियो संलग्न करें</string>
+    <string name="markdown_toolbar_audio">ऑडियो संलग्न करें</string>
+    <string name="markdown_toolbar_record">ऑडियो रिकॉर्ड करें</string>
+    <string name="markdown_toolbar_heading">शीर्षक स्तर %1$d</string>
+    <string name="markdown_toolbar_nothing_to_undo">पूर्ववत करने के लिए कुछ नहीं है</string>
+    <string name="markdown_toolbar_nothing_to_redo">फिर से करने के लिए कुछ नहीं है</string>
+</resources>

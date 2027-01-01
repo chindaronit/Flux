@@ -1,5 +1,6 @@
 package com.flux.ui.screens.settings
 
+import com.flux.ui.common.readableWidth
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
@@ -19,7 +20,6 @@ import androidx.compose.material.icons.rounded.Backup
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Restore
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
@@ -27,6 +27,7 @@ import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderState
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -37,7 +38,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -48,11 +48,11 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.navigation.NavController
+import com.flux.navigation.FluxNavigator
 import androidx.work.WorkManager
 import com.flux.R
-import com.flux.other.BackupFrequency
-import com.flux.other.BackupManager
+import com.flux.other.backup.BackupFrequency
+import com.flux.other.backup.BackupManager
 import com.flux.other.canScheduleReminder
 import com.flux.other.isNotificationPermissionGranted
 import com.flux.other.openAppNotificationSettings
@@ -71,17 +71,16 @@ import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
 @RequiresApi(Build.VERSION_CODES.TIRAMISU)
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun Data(
-    navController: NavController,
+    navController: FluxNavigator,
     radius: Int,
     settings: Settings,
     rootChangeState: RootChangeState,
     snackbarHostState: SnackbarHostState,
     backupViewModel: BackupViewModel,
     backupSettingsViewModel: BackupSettingsViewModel,
-    onSettingsEvents: (SettingEvents) -> Unit
+    onSettingsEvents: (SettingEvents) -> Unit,
 ) {
     val context = LocalContext.current
     val hapticFeedback = LocalHapticFeedback.current
@@ -89,7 +88,7 @@ fun Data(
     val operationSuccessful = stringResource(R.string.success)
     val operationFailed = stringResource(R.string.Failed)
 
-    var showRootChangeDialog by remember { mutableStateOf(false) }
+    var showRootChangeDialog by remember { mutableStateOf(value = false) }
     var showWarningDialog by remember { mutableStateOf(false) }
     var showAutoBackupNeedsPasswordDialog by remember { mutableStateOf(false) }
     var showSetPasswordDialog by remember { mutableStateOf(false) }
@@ -174,7 +173,7 @@ fun Data(
     ) { innerPadding ->
         LazyColumn(
             modifier = Modifier
-                .padding(innerPadding)
+                .padding(innerPadding).readableWidth(maxWidth = 1040.dp)
                 .padding(horizontal = 16.dp, vertical = 8.dp)
         ) {
             item {
@@ -220,8 +219,7 @@ fun Data(
                     title = stringResource(R.string.backup_password_setting),
                     description =
                         if (hasPassword) stringResource(R.string.backup_encrypted)
-                        else stringResource(R.string.backup_not_encrypted)
-                    ,
+                        else stringResource(R.string.backup_not_encrypted),
                     icon = Icons.Rounded.Lock,
                     radius = shapeManager(radius = radius, isLast = true),
                     actionType = ActionType.CUSTOM,
@@ -249,28 +247,33 @@ fun Data(
                     }
                 }
 
-                var currentSliderPosition by remember(settings.data.backupFrequency) {
-                    mutableFloatStateOf(mapDaysToSliderPosition(settings.data.backupFrequency))
+                val frequencySlider = remember(settings.data.backupFrequency) {
+                    SliderState(
+                        value = mapDaysToSliderPosition(settings.data.backupFrequency),
+                        steps = 2,
+                        trackRange = 0f..3f,
+                    )
                 }
-                val selectedFrequency = mapSliderPositionToFrequency(currentSliderPosition)
+                val selectedFrequency = mapSliderPositionToFrequency(frequencySlider.value)
 
                 ListItem(
                     modifier = Modifier.padding(top = 8.dp),
                     leadingContent = { Icon(Icons.Outlined.EditCalendar, contentDescription = "Auto backup") },
                     colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-                    headlineContent = { Text(stringResource(R.string.backup_frequency)) },
                     supportingContent = { Text(text = stringResource(selectedFrequency.textRes)) }
-                )
+                ) {
+                    Text(stringResource(R.string.backup_frequency))
+                }
 
                 Slider(
                     modifier = Modifier.padding(horizontal = 16.dp),
-                    value = currentSliderPosition,
+                    state = frequencySlider,
                     onValueChange = { newPosition ->
-                        currentSliderPosition = newPosition
+                        frequencySlider.value = newPosition
                         hapticFeedback.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick)
                     },
                     onValueChangeFinished = {
-                        val frequency = mapSliderPositionToFrequency(currentSliderPosition)
+                        val frequency = mapSliderPositionToFrequency(frequencySlider.value)
 
                         onSettingsEvents(
                             SettingEvents.UpdateSettings(
@@ -288,8 +291,6 @@ fun Data(
                             }
                         }
                     },
-                    valueRange = 0f..3f,
-                    steps = 2
                 )
             }
 
@@ -297,7 +298,6 @@ fun Data(
                 ListItem(
                     colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
                     leadingContent = { Icon(Icons.Outlined.Storage, contentDescription = "Storage") },
-                    headlineContent = { Text(stringResource(R.string.change_storage_root)) },
                     trailingContent = {
                         TextButton(
                             onClick = {
@@ -318,14 +318,15 @@ fun Data(
                         ) { Text(stringResource(R.string.change)) }
                     },
                     supportingContent = { Text(stringResource(R.string.change_root_directory)) }
-                )
+                ) {
+                    Text(stringResource(R.string.change_storage_root))
+                }
             }
 
             item {
                 ListItem(
                     colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
                     leadingContent = { Icon(Icons.Outlined.CleaningServices, contentDescription = "Reset") },
-                    headlineContent = { Text(stringResource(R.string.reset_database)) },
                     trailingContent = {
                         TextButton(
                             onClick = {
@@ -339,7 +340,9 @@ fun Data(
                         ) { Text(stringResource(R.string.reset)) }
                     },
                     supportingContent = { Text(stringResource(R.string.clear_app_data)) }
-                )
+                ) {
+                    Text(stringResource(R.string.reset_database))
+                }
             }
         }
 
@@ -412,6 +415,7 @@ fun Data(
         if (showImportPasswordDialog) {
             BackupPasswordEntryDialog(
                 title = stringResource(R.string.enter_backup_password_title),
+                restoringBackup = true,
                 onConfirm = { pw ->
                     showImportPasswordDialog = false
                     pendingImportUri?.let { backupViewModel.importBackupWithPassword(context, it, pw) }

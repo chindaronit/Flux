@@ -1,5 +1,6 @@
 package com.flux.ui.screens.todo
 
+import com.flux.ui.common.AdaptiveDialog
 import android.content.Context
 import android.widget.Toast
 import androidx.compose.foundation.background
@@ -90,8 +91,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
-import androidx.navigation.NavController
+import com.flux.navigation.FluxNavigator
 import com.flux.R
 import com.flux.data.model.ItemConsistency
 import com.flux.data.model.RecurrenceRule
@@ -101,7 +101,7 @@ import com.flux.data.model.TodoModel
 import com.flux.data.model.calculateItemConsistency
 import com.flux.data.model.isCompleted
 import com.flux.navigation.NavRoutes
-import com.flux.other.ConvertType
+import com.flux.other.shared.ConvertType
 import com.flux.ui.common.BarChart
 import com.flux.ui.common.HeatMapCard
 import com.flux.ui.common.SearchCancelIllustration
@@ -123,12 +123,11 @@ import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.time.format.TextStyle
-import java.time.temporal.ChronoUnit
 import kotlin.math.roundToInt
 
 @Composable
 fun TodoExpandableCard(
-    navController: NavController,
+    navController: FluxNavigator,
     modifier: Modifier = Modifier,
     radius: Int,
     context: Context,
@@ -369,7 +368,7 @@ fun TodoReminderDialog(
         stringResource(R.string.sunday_short)
     )
 
-    Dialog(onDismissRequest = onDismiss) {
+    AdaptiveDialog(onDismissRequest = onDismiss) {
         Card(modifier = Modifier.padding(8.dp)) {
             Column(
                 modifier = Modifier
@@ -648,7 +647,7 @@ fun TodoHeatMap(radius: Int, todoModel: TodoModel, instances: List<TodoInstance>
     val jan1DayOfWeek = yearStart.dayOfWeek.value // Monday = 1, Sunday = 7
     val offsetFromMonday = jan1DayOfWeek - 1 // 0 for Monday, 6 for Sunday
 
-    val totalDays = ChronoUnit.DAYS.between(yearStart, today).toInt() + 1
+    val totalDays = yearStart.lengthOfYear()
     val allDates = (0 until totalDays).map { yearStart.plusDays(it.toLong()) }
 
     val heatMap = remember(instances, todoModel) {
@@ -685,18 +684,13 @@ fun TodoHeatMap(radius: Int, todoModel: TodoModel, instances: List<TodoInstance>
     val lazyListState = rememberLazyListState()
 
     // Calculate the index of the current month's first week
-    val currentMonthStartIndex = remember(weekColumns) {
-        val currentMonth = today.month
-        weekColumns.indexOfFirst { week ->
-            week.any { date -> date?.month == currentMonth }
-        }.takeIf { it != -1 } ?: 0
+    val currentWeekIndex = remember(weekColumns, today) {
+        weekColumns.indexOfFirst { today in it }.coerceAtLeast(0)
     }
 
     // Auto-scroll to current month on first composition
-    LaunchedEffect(currentMonthStartIndex) {
-        if (currentMonthStartIndex > 0) {
-            lazyListState.scrollToItem(index = maxOf(0, currentMonthStartIndex - 2))
-        }
+    LaunchedEffect(today.year) {
+        lazyListState.scrollToItem(index = (currentWeekIndex - 2).coerceAtLeast(0))
     }
 
     HeatMapCard(
@@ -716,7 +710,7 @@ fun ConvertTODODialog(
     onConfirm: (ConvertType) -> Unit,
     onDismiss: () -> Unit
 ) {
-    Dialog(onDismissRequest = onDismiss) {
+    AdaptiveDialog(onDismissRequest = onDismiss) {
         Card(
             shape = RoundedCornerShape(16.dp),
             elevation = CardDefaults.cardElevation(8.dp),

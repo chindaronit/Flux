@@ -4,7 +4,7 @@ import com.flux.data.model.EventCompletionEntity
 import com.flux.data.model.EventInstanceModel
 import com.flux.data.model.EventModel
 import com.flux.data.model.RecurrenceRule
-import com.flux.other.ICalendarCodec
+import com.flux.other.calendar.ICalendarCodec
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import java.time.Instant

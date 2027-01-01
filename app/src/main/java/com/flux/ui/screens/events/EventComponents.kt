@@ -1,5 +1,6 @@
 package com.flux.ui.screens.events
 
+import com.flux.ui.common.AdaptiveDialog
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.material3.LocalContentColor
 import java.time.DayOfWeek
@@ -59,7 +60,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
 import com.flux.R
 import com.flux.data.model.RecurrenceRule
 import com.flux.ui.screens.settings.CircleWrapper
@@ -92,7 +92,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import com.flux.other.ICalendarCodec
+import com.flux.other.calendar.ICalendarCodec
 import com.flux.data.model.ImportedCalendarSeries
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -118,7 +118,7 @@ fun EventNotificationDialog(
     // Convert to minutes for comparison
     val currentMinutes = currentOffset / 1000 / 60
 
-    Dialog(onDismissRequest = onDismissRequest) {
+    AdaptiveDialog(onDismissRequest = onDismissRequest) {
         Card(Modifier.fillMaxWidth()) {
             Column(
                 Modifier
@@ -210,7 +210,7 @@ fun CustomNotificationDialog(
         else -> 0L
     }
 
-    Dialog(onDismissRequest = onDismissRequest) {
+    AdaptiveDialog(onDismissRequest = onDismissRequest) {
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp)) {
                 Text(

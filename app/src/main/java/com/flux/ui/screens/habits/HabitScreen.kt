@@ -1,5 +1,6 @@
 package com.flux.ui.screens.habits
 
+import com.flux.ui.common.workspaceContentWidth
 import android.os.Build
 import android.widget.Toast
 import androidx.annotation.RequiresApi
@@ -8,17 +9,18 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.itemsIndexed
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.EventAvailable
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.LockOpen
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -37,9 +39,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.navigation.NavController
+import com.flux.navigation.FluxNavigator
 import com.flux.R
 import com.flux.data.model.HabitInstanceModel
 import com.flux.data.model.RecurrenceRule
@@ -63,15 +67,14 @@ import com.flux.ui.screens.workspaces.SpacesToolBar
 import com.flux.ui.state.HabitState
 import com.flux.ui.state.Settings
 import sh.calvin.reorderable.ReorderableItem
-import sh.calvin.reorderable.rememberReorderableLazyListState
+import sh.calvin.reorderable.rememberReorderableLazyGridState
 import java.time.LocalDate
 import java.util.UUID
 
 @RequiresApi(Build.VERSION_CODES.TIRAMISU)
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HabitScreen(
-    navController: NavController,
+    navController: FluxNavigator,
     state: HabitState,
     settings: Settings,
     workspace: WorkspaceModel,
@@ -81,7 +84,7 @@ fun HabitScreen(
     onRemoveCover: () -> Unit,
     onDeleteWorkspace: () -> Unit,
     onToggleLock: () -> Unit,
-    onEvent: (HabitEvents) -> Unit
+    onEvent: (HabitEvents) -> Unit,
 ){
     val context = LocalContext.current
     val workspaceId = workspace.workspaceId
@@ -89,14 +92,14 @@ fun HabitScreen(
     val allInstances = state.allInstances
     val radius = settings.data.cornerRadius
     val is24HourFormat = settings.data.is24HourFormat
-    var query by remember { mutableStateOf("") }
+    var query by rememberSaveable { mutableStateOf("") }
     val allHabits = state.allHabits
         .filter { it.workspaceId == workspaceId }
         .filter { it.title.contains(query, ignoreCase = true) || it.description.contains(query, ignoreCase = true) }
     val currentHabits = allHabits.filter { it.isLive() }
     val pastHabits = allHabits.filter { !it.isLive() }
-    var showSearchBar by remember { mutableStateOf(false) }
-    var showSpacesMenu by remember { mutableStateOf(false) }
+    var showSearchBar by rememberSaveable { mutableStateOf(false) }
+    var showSpacesMenu by rememberSaveable { mutableStateOf(false) }
     var reorderEnabled by rememberSaveable { mutableStateOf(false) }
     val notificationPermissionLabel = stringResource(R.string.Notification_Permission)
     val reminderPermissionLabel = stringResource(R.string.Reminder_Permission)
@@ -104,14 +107,15 @@ fun HabitScreen(
 
     // Reorderable state for the "current" habits section only
     val habitList = remember(currentHabits) { currentHabits.toMutableStateList() }
-    val lazyListState = rememberLazyListState()
-    val headerOffset = 1
+    val gridState = rememberLazyGridState()
+    val windowWidth = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() }
+    val columns = if (windowWidth >= 700.dp) 2 else 1
 
-    val reorderState = rememberReorderableLazyListState(lazyListState = lazyListState) { from, to ->
-        if (!reorderEnabled) return@rememberReorderableLazyListState
+    val reorderState = rememberReorderableLazyGridState(gridState) { from, to ->
+        if (!reorderEnabled) return@rememberReorderableLazyGridState
 
-        val fromIndex = from.index - headerOffset
-        val toIndex = to.index - headerOffset
+        val fromIndex = habitList.indexOfFirst { it.id == from.key }
+        val toIndex = habitList.indexOfFirst { it.id == to.key }
 
         if (fromIndex in habitList.indices && toIndex in habitList.indices) {
             habitList.move(fromIndex, toIndex)
@@ -157,16 +161,18 @@ fun HabitScreen(
         when {
             isLoading -> Loader()
             else -> {
-                LazyColumn(
-                    state = lazyListState,
+                LazyVerticalGrid(
+                    columns = GridCells.Fixed(columns),
+                    state = gridState,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(innerPadding)
-                        .padding(12.dp)
+                        .padding(innerPadding).workspaceContentWidth()
+                        .padding(vertical = 12.dp)
                         .nestedScroll(scrollBehavior.nestedScrollConnection),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    item {
+                    item(span = { GridItemSpan(maxLineSpan) }) {
                         Row(
                             Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically,
@@ -197,7 +203,7 @@ fun HabitScreen(
                             }
                         }
                     }
-                    if(allHabits.isEmpty())  item { EmptyData() }
+                    if(allHabits.isEmpty())  item(span = { GridItemSpan(maxLineSpan) }) { EmptyData() }
                     itemsIndexed(
                         habitList,
                         key = { _, habit -> habit.id }
@@ -243,7 +249,7 @@ fun HabitScreen(
                         }
                     }
                     if(pastHabits.isNotEmpty()) {
-                        item {
+                        item(span = { GridItemSpan(maxLineSpan) }) {
                             Text(
                                 stringResource(R.string.past_habits),
                                 style = MaterialTheme.typography.titleLarge,

@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="markdown_toolbar_undo">Отменить</string>
+    <string name="markdown_toolbar_redo">Повторить</string>
+    <string name="markdown_toolbar_headings">Выбрать уровень заголовка</string>
+    <string name="markdown_toolbar_bold">Полужирный</string>
+    <string name="markdown_toolbar_italic">Курсив</string>
+    <string name="markdown_toolbar_underline">Подчеркнуть</string>
+    <string name="markdown_toolbar_strikethrough">Зачеркнуть</string>
+    <string name="markdown_toolbar_highlight">Выделить</string>
+    <string name="markdown_toolbar_code">Вставить код</string>
+    <string name="markdown_toolbar_brackets">Вставить квадратные скобки</string>
+    <string name="markdown_toolbar_braces">Вставить фигурные скобки</string>
+    <string name="markdown_toolbar_math">Вставить формулу</string>
+    <string name="markdown_toolbar_indent">Увеличить отступ</string>
+    <string name="markdown_toolbar_outdent">Уменьшить отступ</string>
+    <string name="markdown_toolbar_quote">Вставить цитату</string>
+    <string name="markdown_toolbar_rule">Вставить горизонтальную линию</string>
+    <string name="markdown_toolbar_alerts">Выбрать тип уведомления</string>
+    <string name="markdown_toolbar_note">Вставить примечание</string>
+    <string name="markdown_toolbar_tip">Вставить совет</string>
+    <string name="markdown_toolbar_important">Вставить важное уведомление</string>
+    <string name="markdown_toolbar_warning">Вставить предупреждение</string>
+    <string name="markdown_toolbar_caution">Вставить предостережение</string>
+    <string name="markdown_toolbar_table">Вставить таблицу</string>
+    <string name="markdown_toolbar_mermaid">Вставить диаграмму Mermaid</string>
+    <string name="markdown_toolbar_list">Вставить список</string>
+    <string name="markdown_toolbar_task_list">Вставить список задач</string>
+    <string name="markdown_toolbar_link">Вставить ссылку</string>
+    <string name="markdown_toolbar_social">Добавить ссылку на соцсеть</string>
+    <string name="markdown_toolbar_image">Прикрепить изображение</string>
+    <string name="markdown_toolbar_video">Прикрепить видео</string>
+    <string name="markdown_toolbar_audio">Прикрепить аудио</string>
+    <string name="markdown_toolbar_record">Записать аудио</string>
+    <string name="markdown_toolbar_heading">Заголовок уровня %1$d</string>
+    <string name="markdown_toolbar_nothing_to_undo">Нечего отменять</string>
+    <string name="markdown_toolbar_nothing_to_redo">Нечего повторять</string>
+</resources>

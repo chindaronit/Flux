@@ -8,7 +8,7 @@ import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
 class JournalRepositoryImpl @Inject constructor(
-    private val dao: JournalDao
+    private val dao: JournalDao,
 ) : JournalRepository {
     override suspend fun upsertEntry(entry: JournalModel) {
         return withContext(Dispatchers.IO) { dao.upsertEntry(entry) }

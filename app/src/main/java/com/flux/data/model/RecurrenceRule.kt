@@ -26,7 +26,7 @@ sealed class RecurrenceRule {
 
 fun RecurrenceRule.isActiveOn(
     date: LocalDate,
-    startDate: LocalDate
+    startDate: LocalDate,
 ): Boolean {
     if(startDate>date) return false
 

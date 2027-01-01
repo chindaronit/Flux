@@ -27,9 +27,8 @@ import androidx.compose.ui.Modifier
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.navigation.compose.rememberNavController
 import com.flux.navigation.AppNavHost
-import com.flux.other.Constants.Other
+import com.flux.other.shared.Constants.Other
 import com.flux.other.createNotificationChannel
 import com.flux.ui.effects.ScreenEffect
 import com.flux.ui.state.States
@@ -213,7 +212,7 @@ class MainActivity : AppCompatActivity() {
                         color = MaterialTheme.colorScheme.surfaceContainerLow
                     ) {
                         AppNavHost(
-                            navController = rememberNavController(),
+
                             snackbarHostState = snackBarHostState,
                             reminderLink = reminderLink.value,
                             onReminderConsumed = { reminderLink.value = null },

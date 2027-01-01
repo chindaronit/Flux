@@ -6,7 +6,7 @@ import androidx.annotation.StringRes
 sealed class BackupCryptoException(
     @param:StringRes val messageRes: Int,
     vararg val formatArgs: Any,
-    cause: Throwable? = null
+    cause: Throwable? = null,
 ) : Exception(null, cause) {
 
     class WrongPasswordOrCorrupted(cause: Throwable) : BackupCryptoException(

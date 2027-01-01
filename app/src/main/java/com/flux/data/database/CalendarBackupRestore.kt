@@ -1,14 +1,14 @@
 package com.flux.data.database
 
 import com.flux.data.repository.CalendarLegacyBridge
-import com.flux.other.ICalendarCodec
+import com.flux.other.calendar.ICalendarCodec
 import com.flux.data.model.ScheduleRequest
 import com.flux.data.model.toScheduleRequest
 
 /** Called within the transaction that restores the rest of the workspace. */
 internal suspend fun FluxDatabase.restoreEventBackup(backup: FluxBackup): List<ScheduleRequest> {
     val payload = backup.calendar
-    require(payload == null || payload.version == 1) { "Unsupported calendar backup version" }
+    require((payload == null) || (payload.version == 1)) { "Unsupported calendar backup version" }
     val bridge = CalendarLegacyBridge(this)
     val added = mutableSetOf<String>()
     val canonicalIds = payload?.events?.mapTo(mutableSetOf()) { it.id }.orEmpty()

@@ -5,7 +5,7 @@ import android.net.Uri
 import android.webkit.WebView
 import androidx.compose.foundation.text.input.TextFieldState
 import com.flux.data.model.NotesModel
-import com.flux.other.ExportType
+import com.flux.other.shared.ExportType
 
 sealed class NotesEvents {
     data class DeleteAllWorkspaceNotes(val workspaceId: String) : NotesEvents()

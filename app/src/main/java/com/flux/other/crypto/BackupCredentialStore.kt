@@ -29,7 +29,7 @@ interface BackupCredentialsStore {
 
 @Singleton
 class EncryptedPrefsBackupCredentialsStore @Inject constructor(
-    @param:ApplicationContext private val context: Context
+    @param:ApplicationContext private val context: Context,
 ) : BackupCredentialsStore {
 
     private val masterKey = MasterKey.Builder(context)

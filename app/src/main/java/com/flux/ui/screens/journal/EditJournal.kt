@@ -1,5 +1,6 @@
 package com.flux.ui.screens.journal
 
+import com.flux.ui.common.readableWidth
 import android.app.Activity
 import android.content.Intent
 import android.net.Uri
@@ -64,14 +65,14 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastJoinToString
-import androidx.navigation.NavController
+import com.flux.navigation.FluxNavigator
 import com.flux.data.model.JournalModel
-import com.flux.other.AudioRecorder
-import com.flux.other.Constants
-import com.flux.other.HeaderNode
-import com.flux.other.ensureStorageRoot
-import com.flux.other.printPdf
-import com.flux.other.shareJournal
+import com.flux.other.media.AudioRecorder
+import com.flux.other.shared.Constants
+import com.flux.other.shared.HeaderNode
+import com.flux.other.shared.ensureStorageRoot
+import com.flux.other.shared.printPdf
+import com.flux.other.shared.shareJournal
 import com.flux.ui.common.DeleteAlert
 import com.flux.ui.common.JournalDetailsTopBar
 import com.flux.ui.common.convertMillisToDate
@@ -108,8 +109,8 @@ import com.flux.data.model.TodoModel
 import com.flux.data.model.WorkspaceModel
 import com.flux.data.model.getSocialCategory
 import com.flux.navigation.NavRoutes
-import com.flux.other.ConvertType
-import com.flux.other.DataCopyType
+import com.flux.other.shared.ConvertType
+import com.flux.other.shared.DataCopyType
 import com.flux.ui.common.DataCopyDialog
 import com.flux.ui.common.DatePickerModal
 import com.flux.ui.common.SocialCategoryCard
@@ -134,7 +135,7 @@ import kotlinx.coroutines.channels.Channel
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
 fun EditJournal(
-    navController: NavController,
+    navController: FluxNavigator,
     workspaces: List<WorkspaceModel>,
     workspaceId: String,
     journal: JournalModel,
@@ -395,7 +396,7 @@ fun EditJournal(
     ) { innerPadding ->
         Column(modifier = Modifier
             .fillMaxSize()
-            .padding(innerPadding)) {
+            .padding(innerPadding).readableWidth(maxWidth = 820.dp)) {
             AnimatedContent(
                 modifier = Modifier
                     .fillMaxWidth()

@@ -1,5 +1,6 @@
 package com.flux.ui.screens.habits
 
+import com.flux.ui.common.readableWidth
 import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -15,7 +16,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.flux.R
-import androidx.navigation.NavController
+import com.flux.navigation.FluxNavigator
 import com.flux.data.model.HabitConfig
 import com.flux.data.model.isActiveOn
 import com.flux.data.model.startDateAsLocalDate
@@ -26,7 +27,7 @@ import com.flux.data.model.HabitInstanceModel
 import com.flux.data.model.HabitModel
 import com.flux.data.model.WorkspaceModel
 import com.flux.navigation.NavRoutes
-import com.flux.other.DataCopyType
+import com.flux.other.shared.DataCopyType
 import com.flux.ui.common.DataCopyDialog
 import com.flux.ui.common.DeleteAlert
 import com.flux.ui.common.HabitScaffold
@@ -36,7 +37,7 @@ import java.time.LocalDate
 
 @Composable
 fun HabitDetails(
-    navController: NavController,
+    navController: FluxNavigator,
     radius: Int,
     workspaceId: String,
     habit: HabitModel,
@@ -80,7 +81,7 @@ fun HabitDetails(
         content = { innerPadding ->
             LazyColumn(
                 Modifier
-                    .padding(innerPadding)
+                    .padding(innerPadding).readableWidth(maxWidth = 1040.dp)
                     .padding(16.dp)
                     .fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(8.dp)

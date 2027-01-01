@@ -1,5 +1,6 @@
 package com.flux.ui.screens.workspaces
 
+import com.flux.ui.common.workspaceContentWidth
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -21,7 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.navigation.NavController
+import com.flux.navigation.FluxNavigator
 import com.flux.R
 import com.flux.data.model.WorkspaceModel
 import com.flux.navigation.NavRoutes
@@ -30,7 +31,7 @@ import com.flux.ui.common.SpaceTopBar
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun EmptyWorkspace(
-    navController: NavController,
+    navController: FluxNavigator,
     workspace: WorkspaceModel,
     onShowSpaceBottomSheet: () -> Unit,
     onAddCover: () -> Unit,
@@ -62,8 +63,8 @@ fun EmptyWorkspace(
     ) { innerPadding ->
         LazyColumn(
             Modifier.fillMaxSize()
-                .padding(innerPadding)
-                .padding(12.dp)
+                .padding(innerPadding).workspaceContentWidth()
+                .padding(vertical = 12.dp)
                 .nestedScroll(scrollBehavior.nestedScrollConnection)
         ) {
             item {

@@ -1,7 +1,7 @@
 package com.flux.ui.state
 
 import com.flux.data.model.JournalModel
-import com.flux.other.HeaderNode
+import com.flux.other.shared.HeaderNode
 import java.time.LocalDate
 
 data class JournalState(

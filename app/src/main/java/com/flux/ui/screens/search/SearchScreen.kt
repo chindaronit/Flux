@@ -1,5 +1,9 @@
 package com.flux.ui.screens.search
 
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.BoxWithConstraints
+import com.flux.ui.common.readableWidth
 import androidx.compose.material3.ListItem
 import androidx.compose.foundation.clickable
 import androidx.compose.material.icons.filled.Folder
@@ -70,7 +74,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.navigation.NavController
+import com.flux.navigation.FluxNavigator
 import com.flux.R
 import android.net.Uri
 import com.flux.data.model.CalendarOccurrence
@@ -141,7 +145,7 @@ import kotlin.collections.plus
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SearchScreen(navController: NavController, baseStates: States, viewModels: ViewModels){
+fun SearchScreen(navController: FluxNavigator, baseStates: States, viewModels: ViewModels){
     val context = LocalContext.current
     var query by rememberSaveable { mutableStateOf("") }
     val allSpaces = getSpacesList().filter { it.id!=6 }
@@ -237,6 +241,8 @@ fun SearchScreen(navController: NavController, baseStates: States, viewModels: V
             it.description.contains(query, ignoreCase = true)
         }.filterNot { lockedWorkspace.contains(it.workspaceId) }
 
+    val searchWindowWidth = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() }
+    val habitColumns = if (searchWindowWidth >= 700.dp) 2 else 1
     val currentHabits = habits.filter { it.isLive() }
     val pastHabits = habits.filter { !it.isLive() }
     val selectedDate = states.eventState.selectedDate
@@ -385,7 +391,7 @@ fun SearchScreen(navController: NavController, baseStates: States, viewModels: V
                     LazyColumn(
                         Modifier
                             .fillMaxSize()
-                            .padding(horizontal = 12.dp),
+                            .readableWidth(maxWidth = 1060.dp, compactGutter = 12.dp),
                         contentPadding = PaddingValues(
                             top = 16.dp,
                             bottom = 112.dp
@@ -404,7 +410,7 @@ fun SearchScreen(navController: NavController, baseStates: States, viewModels: V
                                     items(selectedSpaces){ space->
                                         FilterChip(
                                             onClick = { selectedSpace.intValue = space.id },
-                                            label = { Text(space.title) },
+                                            label = { Text(space.title, style = MaterialTheme.typography.labelLarge) },
                                             selected = selectedSpace.intValue == space.id,
                                             leadingIcon = {
                                                 Icon(
@@ -427,7 +433,7 @@ fun SearchScreen(navController: NavController, baseStates: States, viewModels: V
                                             leadingContent = { Icon(Icons.Default.Folder, null) },
                                             modifier = Modifier.clickable {
                                                 navController.navigate(NavRoutes.WorkspaceHome.withArgs(folder.workspaceId) + "?spaceId=1")
-                                                navController.currentBackStackEntry?.savedStateHandle?.set("openNoteFolder:${folder.workspaceId}", folder.id)
+                                                navController.setResult("openNoteFolder:${folder.workspaceId}", folder.id)
                                             }
                                         )
                                     }
@@ -447,7 +453,7 @@ fun SearchScreen(navController: NavController, baseStates: States, viewModels: V
                                 }, viewModels.todoViewModel::onEvent)
                                 3 -> searchedEvent(navController, radius, is24HourFormat,matchingDayEvents, seriesById, states.eventState.calendarCompletions, eventResults.isLoading, selectedDate, selectedMonth, isMonthlyView, monthlyEventCount, viewModels.eventViewModel::onEvent)
                                 4 -> searchedJournal(navController, radius, journals, labels)
-                                5 -> searchedHabits(navController, radius, is24HourFormat, currentHabits, pastHabits, states.habitState.allInstances, viewModels.habitViewModel::onEvent)
+                                5 -> searchedHabits(navController, radius, is24HourFormat, currentHabits, pastHabits, states.habitState.allInstances, viewModels.habitViewModel::onEvent, habitColumns)
                                 7 -> searchedProgressBoard(navController, radius, notStartedItems, inProgressItems, completedItems)
                                 else -> {}
                             }
@@ -492,7 +498,7 @@ fun SearchScreen(navController: NavController, baseStates: States, viewModels: V
 
 @OptIn(ExperimentalMaterial3Api::class)
 fun LazyListScope.searchedNotes(
-    navController: NavController,
+    navController: FluxNavigator,
     notesPreviewMode: Int,
     radius: Int,
     notes: List<NotesModel>,
@@ -512,7 +518,7 @@ fun LazyListScope.searchedNotes(
                 onClick = { navController.navigate(NavRoutes.NoteDetails.withArgs(note.workspaceId, note.notesId)) },
                 onLongPressed = {
                     navController.navigate(NavRoutes.WorkspaceHome.withArgs(note.workspaceId) + "?spaceId=1")
-                    navController.currentBackStackEntry?.savedStateHandle?.set("openNoteFolder:${note.workspaceId}", note.folderId)
+                    navController.setResult("openNoteFolder:${note.workspaceId}", note.folderId)
                 },
                 modifier = Modifier.fillMaxWidth()
             )
@@ -521,7 +527,7 @@ fun LazyListScope.searchedNotes(
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
-fun LazyListScope.searchedJournal(navController: NavController, radius: Int, allEntries: List<JournalModel>, labels: List<LabelModel>){
+fun LazyListScope.searchedJournal(navController: FluxNavigator, radius: Int, allEntries: List<JournalModel>, labels: List<LabelModel>){
     if(allEntries.isEmpty()) item { EmptyData() }
     items(allEntries, key = { it.journalId }) { journal ->
         JournalCardHeader(convertMillisToDate(journal.dateTime) + ", " + convertMillisToTime(journal.dateTime))
@@ -547,16 +553,21 @@ fun LazyListScope.searchedJournal(navController: NavController, radius: Int, all
 
 @OptIn(ExperimentalMaterial3Api::class)
 fun LazyListScope.searchedHabits(
-    navController: NavController,
+    navController: FluxNavigator,
     radius: Int,
     is24HourFormat: Boolean,
     currentHabits: List<HabitModel>,
     pastHabits: List<HabitModel>,
     instances: List<HabitInstanceModel>,
-    onEvent: (HabitEvents) -> Unit
+    onEvent: (HabitEvents) -> Unit,
+    columns: Int
 ) {
     if((currentHabits+pastHabits).isEmpty())  item { EmptyData() }
-    items(currentHabits) { habit ->
+    items(currentHabits.chunked(columns), key = { row -> "current:" + row.first().workspaceId + ":" + row.first().id }) { row ->
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            row.forEach { habit ->
+                androidx.compose.runtime.key(habit.workspaceId, habit.id) {
+                    Box(Modifier.weight(1f)) {
         val habitInstances = instances.filter { it.habitId == habit.id }
         HabitPreviewCard(
             radius = radius,
@@ -585,6 +596,11 @@ fun LazyListScope.searchedHabits(
             onLongPressed = { navController.navigate(NavRoutes.WorkspaceHome.withArgs(habit.workspaceId) + "?spaceId=5") },
             onAnalyticsClicked = { navController.navigate(NavRoutes.HabitDetails.withArgs(habit.workspaceId, habit.id)) }
         )
+                    }
+                }
+            }
+            if (columns == 2 && row.size == 1) Spacer(Modifier.weight(1f))
+        }
     }
     if(pastHabits.isNotEmpty()) {
         item {
@@ -595,7 +611,11 @@ fun LazyListScope.searchedHabits(
             )
         }
     }
-    items(pastHabits) { habit ->
+    items(pastHabits.chunked(columns), key = { row -> "past:" + row.first().workspaceId + ":" + row.first().id }) { row ->
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            row.forEach { habit ->
+                androidx.compose.runtime.key(habit.workspaceId, habit.id) {
+                    Box(Modifier.weight(1f)) {
         val habitInstances = instances.filter { it.habitId == habit.id }
         HabitPreviewCard (
             radius = radius,
@@ -613,12 +633,17 @@ fun LazyListScope.searchedHabits(
                 )
             }
         )
+                    }
+                }
+            }
+            if (columns == 2 && row.size == 1) Spacer(Modifier.weight(1f))
+        }
     }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 fun LazyListScope.searchedEvent(
-    navController: NavController,
+    navController: FluxNavigator,
     radius: Int,
     is24HourFormat: Boolean,
     occurrences: List<CalendarOccurrence>,
@@ -680,51 +705,71 @@ fun LazyListScope.searchedEvent(
 
 @OptIn(ExperimentalMaterial3Api::class)
 fun LazyListScope.searchedProgressBoard(
-    navController: NavController,
+    navController: FluxNavigator,
     radius: Int,
     notStartedItems: List<ProgressBoardModel>,
     inProgressItems: List<ProgressBoardModel>,
     completedItems: List<ProgressBoardModel>
 ) {
-    if((notStartedItems + inProgressItems + completedItems).isEmpty()) item { EmptyData() }
-    if (notStartedItems.isNotEmpty()) {
-        item {
-            BoardContainer(
-                failed,
-                stringResource(R.string.not_started),
-                radius,
-                notStartedItems,
-                { navController.navigate(NavRoutes.NewProgressItem.withArgs(it.workspaceId, it.itemId)) }
-            ) { navController.navigate(NavRoutes.WorkspaceHome.withArgs(it.workspaceId) + "?spaceId=7") }
-        }
-    }
-    if (inProgressItems.isNotEmpty()) {
-        item {
-            BoardContainer(
-                pending,
-                stringResource(R.string.in_progress),
-                radius,
-                inProgressItems,
-                { navController.navigate(NavRoutes.NewProgressItem.withArgs(it.workspaceId, it.itemId)) }
-            ) { navController.navigate(NavRoutes.WorkspaceHome.withArgs(it.workspaceId) + "?spaceId=7") }
-        }
-    }
-    if (completedItems.isNotEmpty()) {
-        item {
-            BoardContainer(
-                completed,
-                stringResource(R.string.Completed),
-                radius,
-                completedItems,
-                { navController.navigate(NavRoutes.NewProgressItem.withArgs(it.workspaceId, it.itemId)) }
-            ) { navController.navigate(NavRoutes.WorkspaceHome.withArgs(it.workspaceId) + "?spaceId=7") }
+    item(key = "progress-status-results") {
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            val wide = maxWidth >= 600.dp
+            val laneWidth = ((maxWidth - 24.dp) / 3).coerceAtLeast(220.dp)
+            val openItem: (ProgressBoardModel) -> Unit = {
+                navController.navigate(NavRoutes.NewProgressItem.withArgs(it.workspaceId, it.itemId))
+            }
+            val openWorkspace: (ProgressBoardModel) -> Unit = {
+                navController.navigate(NavRoutes.WorkspaceHome.withArgs(it.workspaceId) + "?spaceId=7")
+            }
+            if (wide) {
+                if (notStartedItems.isEmpty() && inProgressItems.isEmpty() && completedItems.isEmpty()) {
+                    EmptyData()
+                } else {
+                    Row(
+                        modifier = Modifier.horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalAlignment = Alignment.Top
+                    ) {
+                        if (notStartedItems.isNotEmpty()) {
+                            BoardContainer(failed, stringResource(R.string.not_started), radius, notStartedItems,
+                                onClick = openItem, modifier = Modifier.width(laneWidth), onLongPressed = openWorkspace)
+                        }
+                        if (inProgressItems.isNotEmpty()) {
+                            BoardContainer(pending, stringResource(R.string.in_progress), radius, inProgressItems,
+                                onClick = openItem, modifier = Modifier.width(laneWidth), onLongPressed = openWorkspace)
+                        }
+                        if (completedItems.isNotEmpty()) {
+                            BoardContainer(completed, stringResource(R.string.Completed), radius, completedItems,
+                                onClick = openItem, modifier = Modifier.width(laneWidth), onLongPressed = openWorkspace)
+                        }
+                    }
+                }
+            } else {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (notStartedItems.isNotEmpty()) {
+                        BoardContainer(failed, stringResource(R.string.not_started), radius, notStartedItems,
+                            onClick = openItem, onLongPressed = openWorkspace)
+                    }
+                    if (inProgressItems.isNotEmpty()) {
+                        BoardContainer(pending, stringResource(R.string.in_progress), radius, inProgressItems,
+                            onClick = openItem, onLongPressed = openWorkspace)
+                    }
+                    if (completedItems.isNotEmpty()) {
+                        BoardContainer(completed, stringResource(R.string.Completed), radius, completedItems,
+                            onClick = openItem, onLongPressed = openWorkspace)
+                    }
+                    if (notStartedItems.isEmpty() && inProgressItems.isEmpty() && completedItems.isEmpty()) {
+                        EmptyData()
+                    }
+                }
+            }
         }
     }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 fun LazyListScope.searchedTodo(
-    navController: NavController,
+    navController: FluxNavigator,
     radius: Int,
     context: Context,
     expandedTODOIds: Set<String>,

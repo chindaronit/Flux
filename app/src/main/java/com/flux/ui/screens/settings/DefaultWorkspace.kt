@@ -1,5 +1,6 @@
 package com.flux.ui.screens.settings
 
+import com.flux.ui.common.readableWidth
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -27,10 +28,10 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.navigation.NavController
+import com.flux.navigation.FluxNavigator
 import com.flux.R
 import com.flux.data.model.WorkspaceModel
-import com.flux.other.icons
+import com.flux.other.media.icons
 import com.flux.ui.common.BasicScaffold
 import com.flux.ui.events.SettingEvents
 import com.flux.ui.state.Settings
@@ -38,7 +39,7 @@ import com.flux.ui.state.Settings
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DefaultWorkspace(
-    navController: NavController,
+    navController: FluxNavigator,
     settings: Settings,
     workspaces: List<WorkspaceModel>,
     onSettingsEvents: (SettingEvents) -> Unit
@@ -49,7 +50,7 @@ fun DefaultWorkspace(
         title = stringResource(R.string.default_screen),
         onBackClicked = { navController.popBackStack() }
     ){ innerPadding ->
-        LazyColumn(Modifier.padding(innerPadding).padding(16.dp)) {
+        LazyColumn(Modifier.padding(innerPadding).readableWidth(maxWidth = 1040.dp).padding(16.dp)) {
             item {
                 WorkspaceItem(
                     title = stringResource(R.string.default_screen),

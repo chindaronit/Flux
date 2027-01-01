@@ -1,7 +1,7 @@
 package com.flux.ui.state
 
 import com.flux.data.model.NotesModel
-import com.flux.other.HeaderNode
+import com.flux.other.shared.HeaderNode
 
 data class NotesState(
     val isLoading: Boolean = true,

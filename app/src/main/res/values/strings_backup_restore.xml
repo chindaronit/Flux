@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="backup_restore_password_description">Enter the password used to encrypt this backup file.</string>
+</resources>

@@ -22,7 +22,7 @@ data class HabitModel(
     val notificationOffset: Long = 0L,
     val workspaceId: String = "",
     val order: Int = 0,
-    val habitConfig: HabitConfig = HabitConfig.Simple
+    val habitConfig: HabitConfig = HabitConfig.Simple,
 )
 
 @Serializable
@@ -47,13 +47,12 @@ data class HabitDataItem(
 )
 
 fun HabitModel.isLive(): Boolean {
-    return endDateTime == -1L || endDateTime > System.currentTimeMillis()
+    return (endDateTime == -1L) || (endDateTime > System.currentTimeMillis())
 }
 
 fun HabitModel.startDateAsLocalDate(zoneId: ZoneId): LocalDate =
     Instant.ofEpochMilli(startDateTime).atZone(zoneId).toLocalDate()
 
-val HabitModel.isSimple get() = habitConfig is HabitConfig.Simple
 val HabitModel.isTimed get() = habitConfig is HabitConfig.Timed
 val HabitModel.isCounted get() = habitConfig is HabitConfig.Counted
 

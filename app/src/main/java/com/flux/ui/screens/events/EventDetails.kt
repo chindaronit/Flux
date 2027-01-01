@@ -1,11 +1,12 @@
 package com.flux.ui.screens.events
 
+import com.flux.ui.common.readableWidth
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import java.time.format.FormatStyle
-import com.flux.other.ICalendarCodec
+import com.flux.other.calendar.ICalendarCodec
 import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -68,7 +69,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.navigation.NavController
+import com.flux.navigation.FluxNavigator
 import com.flux.R
 import com.flux.data.model.ImportedCalendarSeries
 import com.flux.ui.state.CalendarFormSession
@@ -78,7 +79,7 @@ import java.time.LocalDate
 import com.flux.data.model.RecurrenceRule
 import com.flux.data.model.WorkspaceModel
 import com.flux.navigation.NavRoutes
-import com.flux.other.DataCopyType
+import com.flux.other.shared.DataCopyType
 import com.flux.ui.common.DataCopyDialog
 import com.flux.ui.common.DeleteAlert
 import com.flux.ui.common.EventDropdownMenu
@@ -92,7 +93,7 @@ import java.time.format.DateTimeFormatter
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun EventDetails(
-    navController: NavController,
+    navController: FluxNavigator,
     workspaces: List<WorkspaceModel>,
     workspaceId: String,
     series: ImportedCalendarSeries,
@@ -228,7 +229,7 @@ fun EventDetails(
         LazyColumn(
             Modifier
                 .fillMaxSize()
-                .padding(innerPadding)
+                .padding(innerPadding).readableWidth(maxWidth = 1040.dp)
                 .padding(16.dp),
             contentPadding = PaddingValues(bottom = 96.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)

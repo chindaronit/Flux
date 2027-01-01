@@ -1,5 +1,7 @@
 package com.flux.ui.screens.habits
 
+import com.flux.ui.common.AdaptiveDialog
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -67,7 +69,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
 import com.flux.R
 import com.flux.data.model.HabitConfig
 import com.flux.data.model.HabitInstanceModel
@@ -136,8 +137,8 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.Dp
 import com.flux.data.model.HabitAchievementStats
 import com.flux.data.model.isActiveOn
-import com.flux.other.saveBitmapAndGetUri
-import com.flux.other.shareImageUri
+import com.flux.other.shared.saveBitmapAndGetUri
+import com.flux.other.shared.shareImageUri
 import com.flux.ui.common.BarChart
 import com.flux.ui.common.HeatMapCard
 import com.flux.ui.common.WeeklyAnalytics
@@ -169,7 +170,7 @@ fun TimerDialog(
         }
     }
 
-    Dialog(onDismissRequest = onDismiss) {
+    AdaptiveDialog(onDismissRequest = onDismiss) {
         Surface(shape = RoundedCornerShape(24.dp)) {
             Column(Modifier
                 .padding(16.dp)
@@ -781,7 +782,7 @@ fun SingleHabitHeatMap(
     val jan1DayOfWeek = yearStart.dayOfWeek.value // Monday = 1, Sunday = 7
     val offsetFromMonday = jan1DayOfWeek - 1 // 0 for Monday, 6 for Sunday
 
-    val totalDays = ChronoUnit.DAYS.between(yearStart, today).toInt() + 1
+    val totalDays = yearStart.lengthOfYear()
     val allDates = (0 until totalDays).map { yearStart.plusDays(it.toLong()) }
 
     val heatMap = remember(instances, habit) {
@@ -818,18 +819,13 @@ fun SingleHabitHeatMap(
     val lazyListState = rememberLazyListState()
 
     // Calculate the index of the current month's first week
-    val currentMonthStartIndex = remember(weekColumns) {
-        val currentMonth = today.month
-        weekColumns.indexOfFirst { week ->
-            week.any { date -> date?.month == currentMonth }
-        }.takeIf { it != -1 } ?: 0
+    val currentWeekIndex = remember(weekColumns, today) {
+        weekColumns.indexOfFirst { today in it }.coerceAtLeast(0)
     }
 
     // Auto-scroll to current month on first composition
-    LaunchedEffect(currentMonthStartIndex) {
-        if (currentMonthStartIndex > 0) {
-            lazyListState.scrollToItem(index = maxOf(0, currentMonthStartIndex - 2))
-        }
+    LaunchedEffect(today.year) {
+        lazyListState.scrollToItem(index = (currentWeekIndex - 2).coerceAtLeast(0))
     }
 
     HeatMapCard(
@@ -907,6 +903,7 @@ fun HabitPreviewCard(
     onLongPressed: () -> Unit,
     onAnalyticsClicked: () -> Unit
 ) {
+    val wide = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 600
     val todayEpoch = LocalDate.now().toEpochDay()
     val instance = instances.firstOrNull { it.instanceDate == todayEpoch }
     val isTodayDone = instance?.isCompleted(habit) ?: false
@@ -941,7 +938,7 @@ fun HabitPreviewCard(
     }
 
     Card(
-        modifier = modifier.fillMaxWidth()
+        modifier = modifier.then(if (wide) Modifier.widthIn(max = 720.dp) else Modifier).fillMaxWidth()
             .combinedClickable(
                 onClick = { onClick(todayEpoch) },
                 onLongClick = handleLongPress
@@ -952,13 +949,13 @@ fun HabitPreviewCard(
         ),
         shape = shapeManager(radius = radius * 2)
     ) {
-        Column {
+        Column(Modifier.padding(if (wide) 12.dp else 0.dp)) {
             Row(
                 Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Row {
+                Row(Modifier.then(if (wide) Modifier.weight(1f) else Modifier)) {
                     IconRadioButton(
                         selected = isTodayDone,
                     ) { onClick(todayEpoch) }
@@ -1003,8 +1000,8 @@ fun HabitPreviewCard(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 4.dp, vertical = 6.dp),
-                horizontalArrangement = Arrangement.spacedBy(2.dp),
+                    .padding(horizontal = if (wide) 8.dp else 4.dp, vertical = 6.dp),
+                horizontalArrangement = Arrangement.spacedBy(if (wide) 6.dp else 2.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 weekDates.forEach { epochDay ->

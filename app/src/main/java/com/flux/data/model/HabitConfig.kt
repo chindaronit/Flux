@@ -17,7 +17,7 @@ sealed class HabitConfig {
         val unit: String = "",
         val intervalMillis: Long = 60_000L,      // reminder interval
         val activeStartTime: Long = System.currentTimeMillis(),     // millis of day
-        val activeEndTime: Long = System.currentTimeMillis()
+        val activeEndTime: Long = System.currentTimeMillis(),
     ) : HabitConfig()
 
     @Serializable

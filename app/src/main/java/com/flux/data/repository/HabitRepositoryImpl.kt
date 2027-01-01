@@ -12,26 +12,32 @@ import com.flux.data.model.HabitModel
 import com.flux.data.model.HabitWithStatus
 import com.flux.data.model.isActiveOn
 import com.flux.data.model.isCompleted
+import com.flux.data.model.isLive
 import com.flux.data.model.startDateAsLocalDate
 import com.flux.widgets.habits.HabitWidgetUpdater
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.withContext
 import java.time.LocalDate
 import java.time.ZoneId
 import javax.inject.Inject
+import kotlin.time.Duration.Companion.minutes
 
 class HabitRepositoryImpl @Inject constructor(
     private val dao: HabitsDao,
     private val instanceDao: HabitInstanceDao,
     private val workspaceDao: WorkspaceDao,
     private val widgetUpdater: HabitWidgetUpdater,
-    private val db: FluxDatabase
+    private val db: FluxDatabase,
 ) : HabitRepository {
 
     override suspend fun getHabitInstance(habitId: String, instanceDate: Long): HabitInstanceModel? {
@@ -92,13 +98,24 @@ class HabitRepositoryImpl @Inject constructor(
     }
 
     override suspend fun toggleHabit(habit: HabitModel, currentlyCompleted: Boolean) {
-        val todayEpoch = LocalDate.now().toEpochDay()
-        val oldInstance = instanceDao.getHabitInstance(habit.id, todayEpoch)
+        val today = LocalDate.now()
+        val todayEpoch = today.toEpochDay()
+        val zoneId = ZoneId.systemDefault()
+        db.withTransaction {
+            val currentHabit = dao.getHabitById(habit.id) ?: return@withTransaction
+            val startDate = currentHabit.startDateAsLocalDate(zoneId)
+            if (!currentHabit.isLive() || (startDate > today) ||
+                !currentHabit.recurrence.isActiveOn(today, startDate)
+            ) return@withTransaction
 
-        when (habit.habitConfig) {
-            is HabitConfig.Simple -> toggleSimpleHabit(habit, todayEpoch, currentlyCompleted, oldInstance)
-            is HabitConfig.Counted -> incrementCountedHabit(habit, todayEpoch, oldInstance)
-            is HabitConfig.Timed -> Unit
+            val oldInstance = instanceDao.getHabitInstance(currentHabit.id, todayEpoch)
+            when (currentHabit.habitConfig) {
+                is HabitConfig.Simple -> toggleSimpleHabit(
+                    currentHabit, todayEpoch, oldInstance != null, oldInstance,
+                )
+                is HabitConfig.Counted -> incrementCountedHabit(currentHabit, todayEpoch, oldInstance)
+                is HabitConfig.Timed -> Unit
+            }
         }
         widgetUpdater.refreshAll()
     }
@@ -139,33 +156,39 @@ class HabitRepositoryImpl @Inject constructor(
 
     @OptIn(ExperimentalCoroutinesApi::class)
     override fun observeTodayHabitStatuses(): Flow<List<HabitWithStatus>> {
-        val today = LocalDate.now()
-        val todayEpoch = today.toEpochDay()
-        val zoneId = ZoneId.systemDefault()
-        val todayEndMillis = today.plusDays(1).atStartOfDay(zoneId).toInstant().toEpochMilli()
+        return flow {
+            while (currentCoroutineContext().isActive) {
+                emit(Unit)
+                delay(1.minutes)
+            }
+        }.flatMapLatest {
+            val today = LocalDate.now()
+            val todayEpoch = today.toEpochDay()
+            val zoneId = ZoneId.systemDefault()
+            val todayEndMillis = today.plusDays(1).atStartOfDay(zoneId).toInstant().toEpochMilli()
 
-        return workspaceDao.observePublicWorkspaceIds()
-            .flatMapLatest { publicWorkspaceIds ->
-                if (publicWorkspaceIds.isEmpty()) {
-                    flowOf(emptyList())
-                } else {
-                    combine(
-                        dao.loadCandidateHabits(publicWorkspaceIds, todayEpoch, todayEndMillis),
-                        instanceDao.loadInstancesForDate(todayEpoch),
-                    ) { candidateHabits, instances ->
-                        val instanceByHabitId = instances.associateBy { it.habitId }
-
-                        candidateHabits.asSequence()
-                            .filter { it.recurrence.isActiveOn(today, it.startDateAsLocalDate(zoneId)) }
-                            .map { habit ->
-                                val instance = instanceByHabitId[habit.id]
-                                HabitWithStatus(habit, instance?.isCompleted(habit) ?: false)
-                            }
-                            .toList()
+            workspaceDao.observePublicWorkspaceIds()
+                .flatMapLatest { publicWorkspaceIds ->
+                    if (publicWorkspaceIds.isEmpty()) {
+                        flowOf(emptyList())
+                    } else {
+                        combine(
+                            dao.loadCandidateHabits(publicWorkspaceIds, System.currentTimeMillis(), todayEndMillis),
+                            instanceDao.loadInstancesForDate(todayEpoch),
+                        ) { candidateHabits, instances ->
+                            val instanceByHabitId = instances.associateBy(HabitInstanceModel::habitId)
+                            candidateHabits.asSequence()
+                                .filter { it.isLive() }
+                                .filter { it.recurrence.isActiveOn(today, it.startDateAsLocalDate(zoneId)) }
+                                .map { habit ->
+                                    val instance = instanceByHabitId[habit.id]
+                                    HabitWithStatus(habit, instance?.isCompleted(habit) ?: false)
+                                }
+                                .toList()
+                        }
                     }
                 }
-            }
-            .flowOn(Dispatchers.Default)
+        }.flowOn(Dispatchers.Default)
     }
 
     override fun observeHabitDataItem(habitId: String): Flow<HabitDataItem?> {

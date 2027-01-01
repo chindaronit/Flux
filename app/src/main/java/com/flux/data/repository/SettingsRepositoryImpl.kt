@@ -15,7 +15,7 @@ import javax.inject.Inject
 
 class SettingsRepositoryImpl @Inject constructor(
     private val dao: SettingsDao,
-    @param:ApplicationContext private val context: Context
+    @param:ApplicationContext private val context: Context,
 ) : SettingsRepository {
 
     override suspend fun upsertSettings(settings: SettingsModel) {
@@ -30,7 +30,7 @@ class SettingsRepositoryImpl @Inject constructor(
             val uriString = settings.storageRootUri ?: return@withContext false
             val uri = uriString.toUri()
 
-            context.contentResolver.persistedUriPermissions.any { it.uri == uri && it.isWritePermission }
+            context.contentResolver.persistedUriPermissions.any { (it.uri == uri) && it.isWritePermission }
         }
 
     override suspend fun saveStorageRoot(uri: Uri) =

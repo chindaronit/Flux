@@ -1,5 +1,6 @@
 package com.flux.ui.screens.settings
 
+import com.flux.ui.common.readableWidth
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -12,7 +13,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.navigation.NavController
+import com.flux.navigation.FluxNavigator
 import com.flux.R
 import com.flux.ui.common.BasicScaffold
 import com.flux.ui.events.SettingEvents
@@ -21,7 +22,7 @@ import com.flux.ui.state.Settings
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun Privacy(
-    navController: NavController,
+    navController: FluxNavigator,
     settings: Settings,
     onSettingsEvents: (SettingEvents) -> Unit
 ) {
@@ -33,7 +34,7 @@ fun Privacy(
     ) { innerPadding ->
         LazyColumn(
             modifier = Modifier
-                .padding(innerPadding)
+                .padding(innerPadding).readableWidth(maxWidth = 1040.dp)
                 .padding(horizontal = 16.dp, vertical = 8.dp)
         ) {
             item {

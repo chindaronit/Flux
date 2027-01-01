@@ -1,4 +1,4 @@
-package com.yangdai.opennote.presentation.util.extension.highlight
+package com.flux.other.highlight
 
 import org.commonmark.node.Nodes
 import org.commonmark.node.SourceSpans
@@ -20,7 +20,7 @@ class HighlightDelimiterProcessor : DelimiterProcessor {
 
     override fun process(
         openingRun: DelimiterRun,
-        closingRun: DelimiterRun
+        closingRun: DelimiterRun,
     ): Int {
         if (openingRun.length() >= 2 && closingRun.length() >= 2) {
             val opener = openingRun.opener

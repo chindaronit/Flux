@@ -7,9 +7,9 @@ import androidx.lifecycle.viewModelScope
 import com.flux.data.model.WorkspaceModel
 import com.flux.data.repository.SettingsRepository
 import com.flux.data.repository.WorkspaceRepository
-import com.flux.other.Constants
-import com.flux.other.getFileName
-import com.flux.other.getOrCreateDirectory
+import com.flux.other.shared.Constants
+import com.flux.other.shared.getFileName
+import com.flux.other.shared.getOrCreateDirectory
 import com.flux.ui.effects.ScreenEffect
 import com.flux.ui.events.WorkspaceEvents
 import com.flux.ui.state.WorkspaceState

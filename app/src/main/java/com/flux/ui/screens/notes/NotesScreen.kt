@@ -1,5 +1,7 @@
 package com.flux.ui.screens.notes
 
+import androidx.compose.foundation.layout.FlowRow
+import com.flux.ui.common.workspaceContentWidth
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -58,7 +60,7 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.navigation.NavController
+import com.flux.navigation.FluxNavigator
 import com.flux.data.model.LabelModel
 import com.flux.data.model.NotesModel
 import com.flux.data.model.WorkspaceModel
@@ -89,7 +91,7 @@ data class FilterState(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun NotesScreen(
-    navController: NavController,
+    navController: FluxNavigator,
     allLabels: List<LabelModel>,
     settings: Settings,
     workspace: WorkspaceModel,
@@ -103,13 +105,13 @@ fun NotesScreen(
     onSettingChange: (SettingEvents) -> Unit,
     notesViewModel: NotesViewModel
 ){
-    var query by remember { mutableStateOf("") }
+    var query by rememberSaveable { mutableStateOf("") }
     val context = LocalContext.current
     val workspaceId = workspace.workspaceId
     val isGridView = settings.data.isGridView
     val radius = settings.data.cornerRadius
     var currentFolderId by rememberSaveable(workspaceId) {
-        mutableStateOf(navController.currentBackStackEntry?.savedStateHandle?.get<String>("openNoteFolder:$workspaceId"))
+        mutableStateOf(navController.result("openNoteFolder:$workspaceId"))
     }
     val folders by remember(workspaceId) { notesViewModel.observeFolders(workspaceId) }
         .collectAsStateWithLifecycle(initialValue = null)
@@ -122,11 +124,11 @@ fun NotesScreen(
         }.collectAsStateWithLifecycle(initialValue = null).value
     }
     val isLoading = folders == null || folderNotes == null
-    var createFolder by remember { mutableStateOf(false) }
+    var createFolder by rememberSaveable { mutableStateOf(false) }
     var editingFolder by remember { mutableStateOf<NoteFolder?>(null) }
     var movingFolder by remember { mutableStateOf<NoteFolder?>(null) }
     var deletingFolder by remember { mutableStateOf<NoteFolder?>(null) }
-    var movingNotes by remember { mutableStateOf(false) }
+    var movingNotes by rememberSaveable { mutableStateOf(false) }
     val folderList = folders.orEmpty()
     val currentFolder = folderList.find { it.id == currentFolderId }
     LaunchedEffect(folders, currentFolderId) {
@@ -141,11 +143,11 @@ fun NotesScreen(
     LaunchedEffect(currentFolderId) { selectedNotes.clear() }
     val importSuccess = stringResource(R.string.import_success)
     val importFailed = stringResource(R.string.import_failed)
-    var isToolsSheetVisible by remember { mutableStateOf(false) }
-    var showSearchBar by remember { mutableStateOf(false) }
-    var isDialogVisible by remember { mutableStateOf(false) }
-    var showSpacesMenu by remember { mutableStateOf(false) }
-    var isActionButtonExpanded by remember { mutableStateOf(false) }
+    var isToolsSheetVisible by rememberSaveable { mutableStateOf(false) }
+    var showSearchBar by rememberSaveable { mutableStateOf(false) }
+    var isDialogVisible by rememberSaveable { mutableStateOf(false) }
+    var showSpacesMenu by rememberSaveable { mutableStateOf(false) }
+    var isActionButtonExpanded by rememberSaveable { mutableStateOf(false) }
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     var filterState by remember { mutableStateOf(FilterState()) }
     val labelMap = remember(allLabels) { allLabels.associateBy { it.labelId } }
@@ -245,7 +247,8 @@ fun NotesScreen(
     val foldersToShow = remember(folderList, currentFolderId, query) {
         folderList.filter { it.parentId == currentFolderId && it.name.contains(query, true) }
     }
-    val headerOffset = 1 + foldersToShow.size
+    val wideFolders = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 600
+    val headerOffset = 1 + if (wideFolders && foldersToShow.isNotEmpty()) 1 else foldersToShow.size
     val reorderState = rememberReorderableLazyStaggeredGridState(lazyStaggeredGridState) { from, to ->
         if (!reorderEnabled) return@rememberReorderableLazyStaggeredGridState
 
@@ -304,7 +307,7 @@ fun NotesScreen(
                     onClick = {
                         isActionButtonExpanded = false
                         val newId = UUID.randomUUID().toString()
-                        navController.currentBackStackEntry?.savedStateHandle?.set("newNoteFolder:$newId", currentFolderId)
+                        navController.setResult("newNoteFolder:$newId", currentFolderId)
                         navController.navigate(NavRoutes.NoteDetails.withArgs(workspaceId, newId))
                     },
                     icon = { Icon(Icons.Outlined.Create, contentDescription = null) },
@@ -322,14 +325,12 @@ fun NotesScreen(
                     verticalItemSpacing = 8.dp,
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     contentPadding = PaddingValues(
-                        start = 12.dp,
-                        end = 12.dp,
                         top = 12.dp,
                         bottom = 80.dp
                     ),
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(innerPadding)
+                        .padding(innerPadding).workspaceContentWidth()
                         .nestedScroll(scrollBehavior.nestedScrollConnection)
                 ) {
                     item(span = StaggeredGridItemSpan.FullLine) {
@@ -411,18 +412,43 @@ fun NotesScreen(
                         }
                         }
                     }
-                    foldersToShow.forEach { folder ->
-                        item(key = "folder:${folder.id}") {
-                            NotesFolderCard(
-                                folder = folder,
-                                noteCount = countsByFolder?.get(folder.id),
-                                radius = radius,
-                                isGrid = isGridView,
-                                onOpen = { currentFolderId = folder.id; selectedNotes.clear() },
-                                onRename = { editingFolder = folder },
-                                onMove = { movingFolder = folder },
-                                onDelete = { deletingFolder = folder }
-                            )
+                    if (wideFolders && foldersToShow.isNotEmpty()) {
+                        item(key = "workspace-folders", span = StaggeredGridItemSpan.FullLine) {
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                foldersToShow.forEach { folder ->
+                                    androidx.compose.runtime.key(folder.id) {
+                                        NotesFolderCard(
+                                            folder = folder,
+                                            noteCount = countsByFolder?.get(folder.id),
+                                            radius = radius,
+                                            isGrid = false,
+                                            compactWide = true,
+                                            onOpen = { currentFolderId = folder.id; selectedNotes.clear() },
+                                            onRename = { editingFolder = folder },
+                                            onMove = { movingFolder = folder },
+                                            onDelete = { deletingFolder = folder }
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    } else {
+                        foldersToShow.forEach { folder ->
+                            item(key = "folder:${folder.id}") {
+                                NotesFolderCard(
+                                    folder = folder,
+                                    noteCount = countsByFolder?.get(folder.id),
+                                    radius = radius,
+                                    isGrid = isGridView,
+                                    onOpen = { currentFolderId = folder.id; selectedNotes.clear() },
+                                    onRename = { editingFolder = folder },
+                                    onMove = { movingFolder = folder },
+                                    onDelete = { deletingFolder = folder }
+                                )
+                            }
                         }
                     }
                     if (allNotes.isEmpty() && foldersToShow.isEmpty()) item(span = StaggeredGridItemSpan.FullLine) { EmptyData() }

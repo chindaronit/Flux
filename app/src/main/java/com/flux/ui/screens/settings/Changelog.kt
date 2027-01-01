@@ -1,5 +1,6 @@
 package com.flux.ui.screens.settings
 
+import com.flux.ui.common.readableWidth
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -38,7 +39,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.navigation.NavController
+import com.flux.navigation.FluxNavigator
 import com.flux.R
 import com.flux.ui.common.BasicScaffold
 
@@ -48,7 +49,7 @@ import com.flux.ui.common.BasicScaffold
 
 @Composable
 fun Changelog(
-    navController: NavController,
+    navController: FluxNavigator,
 ) {
     // Sort once instead of on every recomposition
     val entries = remember { CHANGELOG_DATA.sortedByDescending { it.versionCode } }
@@ -60,7 +61,7 @@ fun Changelog(
 
         LazyColumn(
             modifier = Modifier
-                .padding(innerPadding)
+                .padding(innerPadding).readableWidth(maxWidth = 1040.dp)
                 .padding(horizontal = 16.dp),
             contentPadding = androidx.compose.foundation.layout.PaddingValues(
                 top = 8.dp,

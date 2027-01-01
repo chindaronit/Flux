@@ -9,13 +9,13 @@ data class CalendarDisplayAlarm(
     val relatedToEnd: Boolean,
     val description: String,
     val repeat: Int,
-    val interval: Duration
+    val interval: Duration,
 ) {
     internal fun nextAfter(from: Instant, base: Instant): Instant? {
         if (base > from) return base
-        if (repeat <= 0 || interval.seconds <= 0) return null
+        if ((repeat <= 0) || (interval.seconds <= 0)) return null
         val next = Duration.between(base, from).seconds / interval.seconds + 1
-        return if (next <= repeat.toLong()) base.plus(interval.multipliedBy(next)) else null
+        return if (next <= repeat.toLong()) base + interval.multipliedBy(next) else null
     }
 }
 

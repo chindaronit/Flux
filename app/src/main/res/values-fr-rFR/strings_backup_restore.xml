@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="backup_restore_password_description">Saisissez le mot de passe utilisé pour chiffrer ce fichier de sauvegarde.</string>
+</resources>

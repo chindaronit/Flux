@@ -17,7 +17,7 @@ import javax.inject.Inject
 
 class HabitTimerRepository @Inject constructor(
     private val db: FluxDatabase,
-    private val widgets: HabitWidgetUpdater
+    private val widgets: HabitWidgetUpdater,
 ) {
     private val timer get() = db.habitTimerDao
 
@@ -37,7 +37,7 @@ class HabitTimerRepository @Inject constructor(
 
     suspend fun start(habitId: String, now: Long, bootCount: Int, scheduled: Boolean = false): Boolean = db.withTransaction {
         val habit = db.habitDao.getHabitById(habitId) ?: return@withTransaction false
-        val config = habit.habitConfig as? HabitConfig.Timed ?: return@withTransaction false
+        val config = (habit.habitConfig as? HabitConfig.Timed) ?: return@withTransaction false
         if (!db.workspaceDao.exists(habit.workspaceId)) return@withTransaction false
         val zone = ZoneId.systemDefault()
         val today = LocalDate.now(zone)
@@ -118,7 +118,7 @@ class HabitTimerRepository @Inject constructor(
             val config = habit.habitConfig as? HabitConfig.Timed ?: return@withTransaction
             var current = restoreSession(bootCount)
             if (current != null && (current.habitId != habitId || current.instanceDate != date)) return@withTransaction
-            if (current != null && current.startedElapsedMillis != null && current.elapsedAt(now) >= current.targetMillis) {
+            if (current?.startedElapsedMillis != null && (current.elapsedAt(now) >= current.targetMillis)) {
                 addTime(habit.id, habit.workspaceId, date, current.targetMillis)
                 timer.deleteForHabit(habitId)
                 current = null

@@ -1,7 +1,8 @@
 package com.flux.ui.screens.habits
 
+import com.flux.ui.common.readableWidth
 import android.widget.Toast
-import androidx.activity.compose.BackHandler
+import com.flux.navigation.NavigationExitHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -71,7 +72,7 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.navigation.NavController
+import com.flux.navigation.FluxNavigator
 import com.flux.R
 import com.flux.data.model.HabitConfig
 import com.flux.data.model.HabitModel
@@ -92,7 +93,7 @@ import kotlin.math.max
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun NewHabit(
-    navController: NavController,
+    navController: FluxNavigator,
     habit: HabitModel,
     settings: Settings,
     onHabitEvents: (HabitEvents) -> Unit
@@ -177,7 +178,7 @@ fun NewHabit(
         return true
     }
 
-    BackHandler {
+    NavigationExitHandler {
         if (saveHabitIfPossible()) {
             navController.popBackStack()
         }
@@ -204,7 +205,7 @@ fun NewHabit(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding)
+                .padding(innerPadding).readableWidth(maxWidth = 820.dp)
         ) {
             LazyColumn(
                 Modifier

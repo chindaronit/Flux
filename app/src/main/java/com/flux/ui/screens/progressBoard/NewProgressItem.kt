@@ -1,7 +1,8 @@
 package com.flux.ui.screens.progressBoard
 
+import com.flux.ui.common.readableWidth
 import android.widget.Toast
-import androidx.activity.compose.BackHandler
+import com.flux.navigation.NavigationExitHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -53,10 +54,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
-import androidx.navigation.NavController
+import com.flux.navigation.FluxNavigator
 import com.flux.R
 import com.flux.data.model.ProgressBoardModel
-import com.flux.other.icons
+import com.flux.other.media.icons
 import com.flux.ui.common.ChangeIconSheet
 import com.flux.ui.common.DateOnlyPickerModal
 import com.flux.ui.common.DeleteAlert
@@ -71,7 +72,7 @@ import com.flux.ui.theme.pending
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun NewProgressItem(
-    navController: NavController,
+    navController: FluxNavigator,
     boardItem: ProgressBoardModel,
     onEvent: (ProgressBoardEvents) -> Unit
 ){
@@ -126,7 +127,7 @@ fun NewProgressItem(
         return true
     }
 
-    BackHandler { if (saveIfPossible()) { navController.popBackStack() } }
+    NavigationExitHandler { if (saveIfPossible()) { navController.popBackStack() } }
 
     if(showDeleteDialog){
         DeleteAlert({
@@ -157,7 +158,7 @@ fun NewProgressItem(
             )
         },
     ) { innerPadding ->
-        Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp).padding(innerPadding)) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp).padding(innerPadding).readableWidth(maxWidth = 820.dp)) {
             IconButton(
                 { isChangeIcon=true },
                 modifier = Modifier.align(Alignment.CenterHorizontally).size(56.dp),

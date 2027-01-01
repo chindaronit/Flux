@@ -11,13 +11,13 @@ import com.flux.data.model.EventModel
 import com.flux.data.model.toScheduleRequest
 import com.flux.data.repository.EventRepository
 import com.flux.data.repository.SettingsRepository
-import com.flux.other.Constants
-import com.flux.other.ICalendarCodec
-import com.flux.other.ImportedEventReminders
+import com.flux.other.shared.Constants
+import com.flux.other.calendar.ICalendarCodec
+import com.flux.other.calendar.ImportedEventReminders
 import com.flux.data.model.ImportedCalendarSeries
 import com.flux.R
 import com.flux.other.cancelReminder
-import com.flux.other.getOrCreateDirectory
+import com.flux.other.shared.getOrCreateDirectory
 import com.flux.ui.events.TaskEvents
 import com.flux.ui.state.EventState
 import dagger.hilt.android.lifecycle.HiltViewModel

@@ -1,5 +1,6 @@
 package com.flux.ui.screens.journal
 
+import com.flux.ui.common.AdaptiveDialog
 import android.annotation.SuppressLint
 import android.content.Context
 import androidx.compose.foundation.Canvas
@@ -64,13 +65,12 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
 import com.flux.R
 import com.flux.data.model.LabelModel
-import com.flux.other.ConvertType
-import com.flux.other.MarkdownBlock
-import com.flux.other.MediaChipsRow
-import com.flux.other.extractMedia
+import com.flux.other.shared.ConvertType
+import com.flux.other.markdown.MarkdownBlock
+import com.flux.other.markdown.MediaChipsRow
+import com.flux.other.markdown.extractMedia
 import com.flux.ui.common.CategoryRow
 import com.flux.ui.common.DateOptionRow
 import com.flux.ui.common.DatePickerModal
@@ -468,7 +468,7 @@ fun ConvertJournalDialog(
     onConfirm: (ConvertType) -> Unit,
     onDismiss: () -> Unit
 ) {
-    Dialog(onDismissRequest = onDismiss) {
+    AdaptiveDialog(onDismissRequest = onDismiss) {
         Card(
             shape = RoundedCornerShape(16.dp),
             elevation = CardDefaults.cardElevation(8.dp),

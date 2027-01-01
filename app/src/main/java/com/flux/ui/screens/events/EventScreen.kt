@@ -1,5 +1,6 @@
 package com.flux.ui.screens.events
 
+import com.flux.ui.common.workspaceContentWidth
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import androidx.compose.material3.Checkbox
@@ -42,7 +43,7 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.navigation.NavController
+import com.flux.navigation.FluxNavigator
 import com.flux.ui.common.SpaceFabMenu
 import com.flux.R
 import com.flux.data.model.EventCompletionEntity
@@ -71,7 +72,7 @@ private enum class EventCalendarMode { MONTH, AGENDA }
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun EventScreen(
-    navController: NavController,
+    navController: FluxNavigator,
     state: EventState,
     settings: Settings,
     workspace: WorkspaceModel,
@@ -99,11 +100,11 @@ fun EventScreen(
     val calendarSeries = remember(state.calendarSeries, workspaceId) {
         state.calendarSeries.filter { it.event.workspaceId == workspaceId }
     }
-    var query by remember { mutableStateOf("") }
-    var showSearchBar by remember { mutableStateOf(false) }
-    var showSpacesMenu by remember { mutableStateOf(false) }
+    var query by rememberSaveable { mutableStateOf("") }
+    var showSearchBar by rememberSaveable { mutableStateOf(false) }
+    var showSpacesMenu by rememberSaveable { mutableStateOf(false) }
     val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
-    var isActionButtonExpanded by remember { mutableStateOf(false) }
+    var isActionButtonExpanded by rememberSaveable { mutableStateOf(false) }
     var importPreview by remember { mutableStateOf<List<ImportedCalendarSeries>?>(null) }
     val importLauncher = rememberIcsImportLauncher(context, workspaceId) { importPreview = it }
     val selected = LocalDate.ofEpochDay(selectedDate)
@@ -206,8 +207,8 @@ fun EventScreen(
             else ->
                 LazyColumn(Modifier
                     .fillMaxSize()
-                    .padding(innerPadding)
-                    .padding(12.dp)
+                    .padding(innerPadding).workspaceContentWidth()
+                    .padding(vertical = 12.dp)
                     .nestedScroll(scrollBehavior.nestedScrollConnection),
                     verticalArrangement = Arrangement.spacedBy(2.dp)
                 ) {

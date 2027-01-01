@@ -40,8 +40,8 @@ import com.flux.data.model.SettingsModel
 import com.flux.data.model.TodoInstance
 import com.flux.data.model.TodoModel
 import com.flux.data.model.WorkspaceModel
-import com.flux.other.LegacyCalendarEvent
-import com.flux.other.PasswordHasher
+import com.flux.other.calendar.LegacyCalendarEvent
+import com.flux.other.auth.PasswordHasher
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
 import kotlinx.serialization.json.Json
@@ -49,9 +49,26 @@ import java.time.ZoneId
 import java.util.UUID
 
 @Database(
-    entities = [NoteFolder::class, EventModel::class, LabelModel::class, EventInstanceModel::class, SettingsModel::class, NotesModel::class, HabitModel::class, HabitInstanceModel::class, WorkspaceModel::class, TodoModel::class, JournalModel::class, ProgressBoardModel::class, TodoInstance::class,
-        CalendarEventEntity::class, CalendarEventOverrideEntity::class,
-        EventCompletionEntity::class, LegacyEventCompletionEntity::class, HabitTimerSession::class],
+    entities = [
+        NoteFolder::class,
+        EventModel::class,
+        LabelModel::class,
+        EventInstanceModel::class,
+        SettingsModel::class,
+        NotesModel::class,
+        HabitModel::class,
+        HabitInstanceModel::class,
+        WorkspaceModel::class,
+        TodoModel::class,
+        JournalModel::class,
+        ProgressBoardModel::class,
+        TodoInstance::class,
+        CalendarEventEntity::class,
+        CalendarEventOverrideEntity::class,
+        EventCompletionEntity::class,
+        LegacyEventCompletionEntity::class,
+        HabitTimerSession::class,
+    ],
     version = 19,
     exportSchema = false
 )
@@ -126,7 +143,7 @@ val MIGRATION_3_4 = object : Migration(3, 4) {
             val spaces = try {
                 Json.decodeFromString<List<Int>>(raw).toMutableSet()
             } catch (_: Exception) {
-                raw.split(",").mapNotNull { it.trim().toIntOrNull() }.toMutableSet()
+                raw.splitToSequence(",").mapNotNull { it.trim().toIntOrNull() }.toMutableSet()
             }
             if (spaces.remove(4)) spaces.add(3)
             val normalized = spaces.map { if (it > 4) it - 1 else it }.toSet()
@@ -550,7 +567,7 @@ val MIGRATION_12_13 = object : Migration(12, 13) {
             while (cursor.moveToNext()) {
                 db.execSQL(
                     "UPDATE TodoModel SET `order` = ? WHERE id = ?",
-                    arrayOf(order++, cursor.getString(0))
+                    arrayOf<Any>(order++, cursor.getString(0))
                 )
             }
         }
@@ -572,7 +589,7 @@ val MIGRATION_12_13 = object : Migration(12, 13) {
             while (cursor.moveToNext()) {
                 db.execSQL(
                     "UPDATE HabitModel SET `order` = ? WHERE id = ?",
-                    arrayOf(order++, cursor.getString(0))
+                    arrayOf<Any>(order++, cursor.getString(0))
                 )
             }
         }
@@ -594,7 +611,7 @@ val MIGRATION_12_13 = object : Migration(12, 13) {
             while (cursor.moveToNext()) {
                 db.execSQL(
                     "UPDATE NotesModel SET `order` = ? WHERE notesId = ?",
-                    arrayOf(order++, cursor.getString(0))
+                    arrayOf<Any>(order++, cursor.getString(0))
                 )
             }
         }

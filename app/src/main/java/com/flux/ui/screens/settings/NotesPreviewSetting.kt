@@ -1,5 +1,6 @@
 package com.flux.ui.screens.settings
 
+import com.flux.ui.common.readableWidth
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -29,7 +30,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.navigation.NavController
+import com.flux.navigation.FluxNavigator
 import com.flux.R
 import com.flux.ui.common.BasicScaffold
 import com.flux.ui.events.SettingEvents
@@ -37,7 +38,7 @@ import com.flux.ui.state.Settings
 
 @Composable
 fun NotesPreviewSetting(
-    navController: NavController,
+    navController: FluxNavigator,
     settings: Settings,
     onSettingsEvents: (SettingEvents) -> Unit
 ){
@@ -57,7 +58,7 @@ fun NotesPreviewSetting(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding)
+                .padding(innerPadding).readableWidth(maxWidth = 1040.dp)
         ) {
             LazyVerticalStaggeredGrid(
                 columns = StaggeredGridCells.Fixed(2),

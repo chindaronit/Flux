@@ -24,6 +24,8 @@ import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import javax.inject.Singleton
 
+// Hilt invokes these bindings from generated code.
+@Suppress("unused")
 @Module
 @InstallIn(SingletonComponent::class)
 abstract class RepositoryModule {
@@ -31,54 +33,54 @@ abstract class RepositoryModule {
     @Binds
     @Singleton
     abstract fun bindNoteRepository(
-        impl: NoteRepositoryImpl
+        impl: NoteRepositoryImpl,
     ): NoteRepository
 
     @Binds
     @Singleton
     abstract fun bindWorkspaceRepository(
-        impl: WorkspaceRepositoryImpl
+        impl: WorkspaceRepositoryImpl,
     ): WorkspaceRepository
 
     @Binds
     @Singleton
     abstract fun bindEventRepository(
-        impl: EventRepositoryImpl
+        impl: EventRepositoryImpl,
     ): EventRepository
 
     @Binds
     @Singleton
     abstract fun bindSettingsRepository(
-        impl: SettingsRepositoryImpl
+        impl: SettingsRepositoryImpl,
     ): SettingsRepository
 
     @Binds
     @Singleton
     abstract fun bindHabitsRepository(
-        impl: HabitRepositoryImpl
+        impl: HabitRepositoryImpl,
     ): HabitRepository
 
     @Binds
     @Singleton
     abstract fun bindTodoRepository(
-        impl: TodoRepositoryImpl
+        impl: TodoRepositoryImpl,
     ): TodoRepository
 
     @Binds
     @Singleton
     abstract fun bindJournalRepository(
-        impl: JournalRepositoryImpl
+        impl: JournalRepositoryImpl,
     ): JournalRepository
 
     @Binds
     @Singleton
     abstract fun bindProgressBoardRepository(
-        impl: ProgressBoardRepositoryImpl
+        impl: ProgressBoardRepositoryImpl,
     ): ProgressBoardRepository
 
     @Binds
     @Singleton
     abstract fun bindLabelRepository(
-        impl: LabelRepositoryImpl
+        impl: LabelRepositoryImpl,
     ): LabelRepository
 }

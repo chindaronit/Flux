@@ -27,17 +27,19 @@ data class TodoModel(
 data class TodoItem(
     val id: String = UUID.randomUUID().toString(),
     val value: String = "",
-    val isChecked: Boolean = false
+    val isChecked: Boolean = false,
 )
 
 @Serializable
 @Entity(
-    foreignKeys = [ForeignKey(
-        entity = TodoModel::class,
-        parentColumns = ["id"],
-        childColumns = ["todoId"],
-        onDelete = ForeignKey.CASCADE
-    )],
+    foreignKeys = [
+        ForeignKey(
+            entity = TodoModel::class,
+            parentColumns = ["id"],
+            childColumns = ["todoId"],
+            onDelete = ForeignKey.CASCADE,
+        ),
+    ],
     indices = [
         Index(value = ["workspaceId", "instanceDate"]),
         Index(
@@ -69,18 +71,18 @@ data class ItemConsistency(
 fun TodoModel.calculateItemConsistency(
     instances: List<TodoInstance>
 ): List<ItemConsistency> {
-    val templateIds = items.map { it.id }.toSet()
-    val labelMap = items.associateBy({ it.id }, { it.value })
+    val templateIds = items.mapTo(mutableSetOf(), TodoItem::id)
+    val labelMap = items.associateBy(TodoItem::id, TodoItem::value)
     val counts = mutableMapOf<String, Pair<Int, Int>>() // itemId -> (checkedCount, totalCount)
 
     instances.forEach { instance ->
         instance.items.forEach { item ->
-            val (checked, total) = counts.getOrDefault(item.id, 0 to 0)
+            val [checked, total] = counts.getOrDefault(item.id, 0 to 0)
             counts[item.id] = (checked + if (item.isChecked) 1 else 0) to (total + 1)
         }
     }
 
-    return counts.map { (id, pair) ->
+    return counts.map { [id, pair] ->
         ItemConsistency(
             itemId = id,
             label = labelMap[id] ?: item(id, instances) ?: "Unknown item",

@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="backup_restore_password_description">Introduce la contraseña usada para cifrar este archivo de copia de seguridad.</string>
+</resources>

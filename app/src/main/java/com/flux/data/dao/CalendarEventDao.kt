@@ -16,7 +16,7 @@ import kotlinx.coroutines.flow.Flow
 data class CalendarSeriesRow(
     @Embedded val event: CalendarEventEntity,
     @Relation(parentColumn = "id", entityColumn = "eventId")
-    val overrides: List<CalendarEventOverrideEntity>
+    val overrides: List<CalendarEventOverrideEntity>,
 )
 
 @Dao

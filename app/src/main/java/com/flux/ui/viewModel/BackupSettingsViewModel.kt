@@ -1,7 +1,7 @@
 package com.flux.ui.viewModel
 
 import androidx.lifecycle.viewModelScope
-import com.flux.other.BackupFrequency
+import com.flux.other.backup.BackupFrequency
 import com.flux.other.crypto.BackupCredentialsStore
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.StateFlow

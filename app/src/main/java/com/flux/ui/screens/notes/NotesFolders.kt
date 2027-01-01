@@ -127,17 +127,22 @@ internal fun NotesFolderCard(
     onOpen: () -> Unit,
     onRename: () -> Unit,
     onMove: () -> Unit,
-    onDelete: () -> Unit
+    onDelete: () -> Unit,
+    compactWide: Boolean = false
 ) {
     var menu by remember { mutableStateOf(false) }
     Card(
         onClick = onOpen,
-        modifier = if (isGrid) Modifier.widthIn(max = 144.dp).fillMaxWidth().aspectRatio(1f) else Modifier.fillMaxWidth(),
+        modifier = when {
+            compactWide -> Modifier.widthIn(max = 220.dp).fillMaxWidth()
+            isGrid -> Modifier.widthIn(max = 144.dp).fillMaxWidth().aspectRatio(1f)
+            else -> Modifier.fillMaxWidth()
+        },
         shape = shapeManager(isBoth = true, radius = radius / 2),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceColorAtElevation(6.dp)),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
-        Box(Modifier.fillMaxSize()) {
+        Box(if (compactWide) Modifier.fillMaxWidth() else Modifier.fillMaxSize()) {
             if (isGrid) {
                 val decorationColor = MaterialTheme.colorScheme.primary
                 Canvas(Modifier.align(Alignment.BottomEnd).size(width = 78.dp, height = 44.dp)) {
@@ -185,7 +190,7 @@ internal fun NotesFolderCard(
                 }
             } else {
                 Row(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = if (compactWide) 2.dp else 10.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Icon(Icons.Default.FolderOpen, null, Modifier.size(26.dp), tint = MaterialTheme.colorScheme.primary)

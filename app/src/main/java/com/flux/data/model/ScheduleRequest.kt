@@ -19,7 +19,7 @@ data class ScheduleRequest(
     val workspaceId: String,
     val habitConfig: HabitConfig? = null,
     val eventOccurrenceDate: Long? = null,
-    val eventOccurrenceKey: String? = null
+    val eventOccurrenceKey: String? = null,
 ) {
     companion object {
         fun fromIntent(intent: Intent): ScheduleRequest? {

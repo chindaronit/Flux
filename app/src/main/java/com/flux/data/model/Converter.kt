@@ -55,7 +55,7 @@ class Converter {
                     TodoItem(
                         id = UUID.randomUUID().toString(),
                         value = oldItem.value,
-                        isChecked = oldItem.isChecked
+                        isChecked = oldItem.isChecked,
                     )
                 }
             } catch (_: Exception) {

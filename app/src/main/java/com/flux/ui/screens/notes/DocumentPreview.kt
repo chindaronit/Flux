@@ -7,8 +7,8 @@ import android.webkit.JavascriptInterface
 import android.webkit.WebView
 import androidx.core.net.toUri
 import com.flux.R
-import com.flux.other.NoteDocuments
-import com.flux.other.OfficeDocuments
+import com.flux.other.documents.NoteDocuments
+import com.flux.other.documents.OfficeDocuments
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers

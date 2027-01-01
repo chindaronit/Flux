@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="markdown_toolbar_undo">Ongedaan maken</string>
+    <string name="markdown_toolbar_redo">Opnieuw uitvoeren</string>
+    <string name="markdown_toolbar_headings">Kopniveau kiezen</string>
+    <string name="markdown_toolbar_bold">Vet</string>
+    <string name="markdown_toolbar_italic">Cursief</string>
+    <string name="markdown_toolbar_underline">Onderstrepen</string>
+    <string name="markdown_toolbar_strikethrough">Doorhalen</string>
+    <string name="markdown_toolbar_highlight">Markeren</string>
+    <string name="markdown_toolbar_code">Code invoegen</string>
+    <string name="markdown_toolbar_brackets">Vierkante haken invoegen</string>
+    <string name="markdown_toolbar_braces">Accolades invoegen</string>
+    <string name="markdown_toolbar_math">Formule invoegen</string>
+    <string name="markdown_toolbar_indent">Inspringen</string>
+    <string name="markdown_toolbar_outdent">Inspringing verkleinen</string>
+    <string name="markdown_toolbar_quote">Citaat invoegen</string>
+    <string name="markdown_toolbar_rule">Horizontale lijn invoegen</string>
+    <string name="markdown_toolbar_alerts">Type melding kiezen</string>
+    <string name="markdown_toolbar_note">Notitie invoegen</string>
+    <string name="markdown_toolbar_tip">Tip invoegen</string>
+    <string name="markdown_toolbar_important">Belangrijke melding invoegen</string>
+    <string name="markdown_toolbar_warning">Waarschuwing invoegen</string>
+    <string name="markdown_toolbar_caution">Voorzorgsmelding invoegen</string>
+    <string name="markdown_toolbar_table">Tabel invoegen</string>
+    <string name="markdown_toolbar_mermaid">Mermaid-diagram invoegen</string>
+    <string name="markdown_toolbar_list">Lijst invoegen</string>
+    <string name="markdown_toolbar_task_list">Takenlijst invoegen</string>
+    <string name="markdown_toolbar_link">Link invoegen</string>
+    <string name="markdown_toolbar_social">Link naar sociale media toevoegen</string>
+    <string name="markdown_toolbar_image">Afbeelding bijvoegen</string>
+    <string name="markdown_toolbar_video">Video bijvoegen</string>
+    <string name="markdown_toolbar_audio">Audio bijvoegen</string>
+    <string name="markdown_toolbar_record">Audio opnemen</string>
+    <string name="markdown_toolbar_heading">Kopniveau %1$d</string>
+    <string name="markdown_toolbar_nothing_to_undo">Niets om ongedaan te maken</string>
+    <string name="markdown_toolbar_nothing_to_redo">Niets om opnieuw uit te voeren</string>
+</resources>
