@@ -7,7 +7,7 @@ import java.time.YearMonth
 sealed class TaskEvents {
     data class DeleteAllWorkspaceEvents(val workspaceId: String, val context: Context) : TaskEvents()
     data class ImportIcsEvents(
-        val context: Context, val series: List<ImportedCalendarSeries>, val replaceExisting: Boolean = false
+        val context: Context, val series: List<ImportedCalendarSeries>, val replaceExisting: Boolean = false,
     ) : TaskEvents()
     data class SaveCalendarDocument(
         val context: Context,

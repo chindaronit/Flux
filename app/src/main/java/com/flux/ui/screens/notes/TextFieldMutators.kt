@@ -6,7 +6,7 @@ import androidx.compose.ui.text.TextRange
 private fun TextFieldBuffer.inlineWrap(
     startWrappedString: String,
     endWrappedString: String = startWrappedString,
-    initialSelection: TextRange = selection
+    initialSelection: TextRange = selection,
 ) = if (initialSelection.collapsed) {
     // No text selected, insert at cursor position and place cursor in the middle
     replace(initialSelection.min, initialSelection.min, startWrappedString + endWrappedString)

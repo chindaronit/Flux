@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.FilterList
@@ -55,7 +54,7 @@ fun CombinedCalendarScreen(
     settings: Settings,
     workspaces: List<WorkspaceModel>,
     workspaceLoading: Boolean,
-    onEvent: (TaskEvents) -> Unit
+    onEvent: (TaskEvents) -> Unit,
 ) {
     var selectedDay by rememberSaveable { mutableLongStateOf(LocalDate.now().toEpochDay()) }
     var selectedMonth by rememberSaveable { mutableStateOf(YearMonth.now().toString()) }
@@ -260,7 +259,7 @@ fun CombinedCalendarScreen(
                         Loader(Modifier.fillMaxWidth().height(96.dp))
                     } else if (agenda.isEmpty()) item { EmptyData() }
                     agenda.groupBy { byId[it.eventId]?.event?.workspaceId.orEmpty() }
-                        .forEach { (workspaceId, workspaceEvents) ->
+                        .forEach { [workspaceId, workspaceEvents] ->
                             item(key = "workspace:$workspaceId", contentType = "workspaceHeader") {
                                 Text(
                                     workspaceNames[workspaceId].orEmpty(),

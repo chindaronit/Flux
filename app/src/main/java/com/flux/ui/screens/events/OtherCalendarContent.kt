@@ -2,7 +2,6 @@ package com.flux.ui.screens.events
 
 import com.flux.ui.common.readableWidth
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.EventAvailable
@@ -48,7 +47,7 @@ private data class CalendarEntry(
     val workspaceId: String,
     val title: String,
     val instant: Instant,
-    val completed: Boolean? = null
+    val completed: Boolean? = null,
 )
 
 @Composable
@@ -107,17 +106,20 @@ internal fun OtherCalendarContent(
                         else -> runCatching { todo.recurrence.isActiveOn(day, start.toLocalDate()) }.getOrDefault(false)
                     }
                     if (!scheduled) continue
-                    items += CalendarEntry(todo.id, todo.workspaceId, todo.title,
+
+                    val completed = if (todo.recurrence is RecurrenceRule.NONE) {
+                        todo.items.all { it.isChecked }
+                    } else {
+                        instance?.items?.all { it.isChecked } ?: false
+                    }
+
+                    items += CalendarEntry(
+                        todo.id,
+                        todo.workspaceId,
+                        todo.title,
                         day.atTime(start.toLocalTime()).atZone(zone).toInstant(),
-                        if (todo.recurrence is RecurrenceRule.NONE) {
-                            todo.items.all { it.isChecked }
-                        } else {
-                            val today = LocalDate.now(zone).toEpochDay()
-                            val todayInstance = todos.allInstances.firstOrNull {
-                                it.todoId == todo.id && it.instanceDate == today
-                            }
-                            todayInstance == null || todayInstance.items.all { it.isChecked }
-                        })
+                        completed
+                    )
                 }
             }
             CalendarContent.JOURNALS -> for (journal in journals.data) {
@@ -189,7 +191,7 @@ internal fun OtherCalendarContent(
                         }
                     }
                 } else {
-                    selected.groupBy { it.workspaceId }.forEach { (workspaceId, workspaceEntries) ->
+                    selected.groupBy { it.workspaceId }.forEach { [workspaceId, workspaceEntries] ->
                         Text(names[workspaceId].orEmpty(), Modifier.padding(start = 8.dp, top = 8.dp),
                             style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
                         workspaceEntries.forEach { entry ->

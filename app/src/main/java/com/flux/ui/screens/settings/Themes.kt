@@ -53,7 +53,7 @@ import com.flux.ui.theme.lightSchemes
 fun Themes(
     navController: FluxNavigator,
     settings: Settings,
-    onSettingsEvents: (SettingEvents) -> Unit
+    onSettingsEvents: (SettingEvents) -> Unit,
 ){
 
     val options = listOf(

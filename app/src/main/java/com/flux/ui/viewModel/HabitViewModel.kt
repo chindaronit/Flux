@@ -22,23 +22,19 @@ import com.flux.ui.events.HabitEvents
 import com.flux.ui.state.HabitState
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import javax.inject.Inject
 
-@OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class HabitViewModel @Inject constructor(
     private val repository: HabitRepository,
     private val timerRepository: HabitTimerRepository,
     private val timer: HabitTimerNotifications,
-    @ApplicationContext private val context: Context
+    @ApplicationContext private val context: Context,
 ) : ViewModel() {
     val timerSession = timer.session
 
@@ -71,7 +67,6 @@ class HabitViewModel @Inject constructor(
 
     private val _state: MutableStateFlow<HabitState> = MutableStateFlow(HabitState())
     val state: StateFlow<HabitState> = _state.asStateFlow()
-    private val mutex = Mutex()
 
     fun observeScoped(workspaceIds: List<String>, itemId: String? = null, from: Long = Long.MIN_VALUE, until: Long = Long.MAX_VALUE): Flow<HabitState> =
         combine(state, repository.observeScoped(workspaceIds, itemId), repository.observeScopedInstances(workspaceIds, itemId, from, until)) { current, rows, instances ->
@@ -80,10 +75,6 @@ class HabitViewModel @Inject constructor(
 
     fun onEvent(event: HabitEvents) {
         viewModelScope.launch { reduce(event = event) }
-    }
-
-    private suspend fun updateState(reducer: (HabitState) -> HabitState) {
-        mutex.withLock { _state.value = reducer(_state.value) }
     }
 
     private fun reduce(event: HabitEvents) {

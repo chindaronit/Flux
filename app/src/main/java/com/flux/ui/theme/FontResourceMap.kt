@@ -48,6 +48,6 @@ object FontResourceMap {
         "quantico_regular.ttf" to R.font.quantico_regular,
         "quantico_italic.ttf" to R.font.quantico_italic,
         "quantico_bold.ttf" to R.font.quantico_bold,
-        "quantico_bold_italic.ttf" to R.font.quantico_bold_italic
+        "quantico_bold_italic.ttf" to R.font.quantico_bold_italic,
     )
 }

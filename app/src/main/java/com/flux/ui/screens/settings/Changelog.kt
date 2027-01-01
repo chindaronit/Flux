@@ -56,7 +56,7 @@ fun Changelog(
 
     BasicScaffold(
         title = stringResource(R.string.changelog),
-        onBackClicked = { navController.popBackStack() }
+        onBackClicked = { navController.popBackStack() },
     ) { innerPadding ->
 
         LazyColumn(

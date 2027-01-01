@@ -4,5 +4,5 @@ import com.flux.data.model.SettingsModel
 
 data class Settings(
     val isLoading: Boolean = true,
-    val data: SettingsModel = SettingsModel()
+    val data: SettingsModel = SettingsModel(),
 )

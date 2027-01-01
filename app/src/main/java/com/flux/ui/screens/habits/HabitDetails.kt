@@ -45,7 +45,7 @@ fun HabitDetails(
     habitInstances: List<HabitInstanceModel>,
     onHabitEvents: (HabitEvents) -> Unit,
     onWorkspaceEvents: (WorkspaceEvents) -> Unit,
-    habitViewModel: HabitViewModel
+    habitViewModel: HabitViewModel,
 ) {
     val context = LocalContext.current
     var showDeleteDialog by remember { mutableStateOf(false) }

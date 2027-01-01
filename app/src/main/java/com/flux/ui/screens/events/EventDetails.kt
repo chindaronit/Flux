@@ -43,7 +43,6 @@ import androidx.compose.material.icons.outlined.NotificationsActive
 import androidx.compose.material.icons.outlined.Pending
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -63,7 +62,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -90,7 +88,6 @@ import java.time.ZoneId
 import java.time.Instant
 import java.time.format.DateTimeFormatter
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun EventDetails(
     navController: FluxNavigator,
@@ -102,7 +99,7 @@ fun EventDetails(
     onTaskEvents: (TaskEvents) -> Unit,
     onWorkspaceEvents: (WorkspaceEvents) -> Unit,
     occurrenceKey: String? = null,
-    completions: Collection<EventCompletionEntity> = emptyList()
+    completions: Collection<EventCompletionEntity> = emptyList(),
 ) {
     val event = series.event
     val day = LocalDate.ofEpochDay(instanceDate)
@@ -288,10 +285,11 @@ fun EventDetails(
 
             item {
                 val alarms = selected?.displayAlarms
-                val offsets = if (alarms == null) schedule?.initial?.reminders else alarms.mapNotNull { alarm ->
+                val offsets = alarms?.mapNotNull { alarm ->
                     alarm.relative?.takeIf { !alarm.relatedToEnd && alarm.repeat == 0 && it.seconds <= 0 &&
-                        it.seconds % 60 == 0L && it.nano == 0 }?.let { -it.toMinutes() }
+                            it.seconds % 60 == 0L && it.nano == 0 }?.let { -it.toMinutes() }
                 }
+                    ?: schedule?.initial?.reminders
                 val hasOther = if (alarms == null) schedule?.hasOtherAlarms == true else alarms.size > offsets.orEmpty().size
                 val reminders = when {
                     offsets == null -> emptyList()
@@ -382,30 +380,6 @@ fun formatYearly(selectedDateTime: Long): String {
     return stringResource(R.string.recurrence_yearly_on, date)
 }
 
-@Composable
-fun getNotificationText(offsetMillis: Long): String {
-    val locale = LocalConfiguration.current.locales[0]
-    val isEnglish = locale.language == "en"
-
-    return when (offsetMillis) {
-        0L -> stringResource(R.string.On_Time)
-        5 * 60 * 1000L -> stringResource(R.string.five_minutes_before)
-        30 * 60 * 1000L -> stringResource(R.string.thirty_minutes_before)
-        else -> {
-            val totalMinutes = offsetMillis / (60 * 1000)
-            val days = totalMinutes / (24 * 60)
-            val hours = (totalMinutes % (24 * 60)) / 60
-            val minutes = totalMinutes % 60
-
-            buildString {
-                if (days > 0) append("$days ${stringResource(R.string.day)}${if (isEnglish && days > 1) "s" else ""} ")
-                if (hours > 0) append("$hours ${stringResource(R.string.hour)}${if (isEnglish && hours > 1) "s" else ""} ")
-                if (minutes > 0) append("$minutes ${stringResource(R.string.minute)}${if (isEnglish && minutes > 1) "s" else ""} ")
-                append(stringResource(R.string.before))
-            }.trim()
-        }
-    }
-}
 
 @Composable
 fun getTextFieldColors(): TextFieldColors {

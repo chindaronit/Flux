@@ -41,7 +41,7 @@ class EventAnalyticsTest {
             END:VEVENT
             END:VCALENDAR
             """.trimIndent().replace("\n", "\r\n") + "\r\n",
-            "workspace"
+            "workspace",
         ).single()
 
         val legacyShadow = EventModel(

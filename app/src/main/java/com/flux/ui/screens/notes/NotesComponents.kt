@@ -209,7 +209,7 @@ import kotlin.time.Duration.Companion.milliseconds
 fun AddLabelDialog(
     initialValue: String,
     onConfirmation: (String) -> Unit,
-    onDismissRequest: () -> Unit
+    onDismissRequest: () -> Unit,
 ) {
     var label by remember { mutableStateOf(initialValue) }
 

@@ -429,13 +429,12 @@ fun SearchScreen(navController: FluxNavigator, baseStates: States, viewModels: V
                                     items(matchingFolders, key = { "folder:" + it.id }) { folder ->
                                         val path = folderPath(folders, folder.id).joinToString(" / ") { it.name }
                                         ListItem(
-                                            headlineContent = { Text(path) },
                                             leadingContent = { Icon(Icons.Default.Folder, null) },
                                             modifier = Modifier.clickable {
                                                 navController.navigate(NavRoutes.WorkspaceHome.withArgs(folder.workspaceId) + "?spaceId=1")
                                                 navController.setResult("openNoteFolder:${folder.workspaceId}", folder.id)
                                             }
-                                        )
+                                        ) { Text(path) }
                                     }
                                     if (notes.isEmpty() && matchingFolders.isEmpty()) item { EmptyData() }
                                     searchedNotes(navController, notesPreviewMode, radius, notes, labels, folders)
@@ -496,7 +495,6 @@ fun SearchScreen(navController: FluxNavigator, baseStates: States, viewModels: V
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 fun LazyListScope.searchedNotes(
     navController: FluxNavigator,
     notesPreviewMode: Int,
@@ -526,7 +524,6 @@ fun LazyListScope.searchedNotes(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 fun LazyListScope.searchedJournal(navController: FluxNavigator, radius: Int, allEntries: List<JournalModel>, labels: List<LabelModel>){
     if(allEntries.isEmpty()) item { EmptyData() }
     items(allEntries, key = { it.journalId }) { journal ->
@@ -551,7 +548,6 @@ fun LazyListScope.searchedJournal(navController: FluxNavigator, radius: Int, all
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 fun LazyListScope.searchedHabits(
     navController: FluxNavigator,
     radius: Int,
@@ -566,7 +562,7 @@ fun LazyListScope.searchedHabits(
     items(currentHabits.chunked(columns), key = { row -> "current:" + row.first().workspaceId + ":" + row.first().id }) { row ->
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             row.forEach { habit ->
-                androidx.compose.runtime.key(habit.workspaceId, habit.id) {
+                key(habit.workspaceId, habit.id) {
                     Box(Modifier.weight(1f)) {
         val habitInstances = instances.filter { it.habitId == habit.id }
         HabitPreviewCard(
@@ -614,7 +610,7 @@ fun LazyListScope.searchedHabits(
     items(pastHabits.chunked(columns), key = { row -> "past:" + row.first().workspaceId + ":" + row.first().id }) { row ->
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             row.forEach { habit ->
-                androidx.compose.runtime.key(habit.workspaceId, habit.id) {
+                key(habit.workspaceId, habit.id) {
                     Box(Modifier.weight(1f)) {
         val habitInstances = instances.filter { it.habitId == habit.id }
         HabitPreviewCard (
@@ -641,7 +637,6 @@ fun LazyListScope.searchedHabits(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 fun LazyListScope.searchedEvent(
     navController: FluxNavigator,
     radius: Int,
@@ -703,7 +698,6 @@ fun LazyListScope.searchedEvent(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 fun LazyListScope.searchedProgressBoard(
     navController: FluxNavigator,
     radius: Int,
@@ -767,7 +761,6 @@ fun LazyListScope.searchedProgressBoard(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 fun LazyListScope.searchedTodo(
     navController: FluxNavigator,
     radius: Int,

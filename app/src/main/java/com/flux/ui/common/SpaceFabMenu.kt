@@ -32,7 +32,7 @@ import com.flux.R
 fun SpaceFabMenu(
     expanded: Boolean,
     onExpandedChange: (Boolean) -> Unit,
-    content: @Composable FloatingActionButtonMenuScope.() -> Unit
+    content: @Composable FloatingActionButtonMenuScope.() -> Unit,
 ) {
     if (!expanded) {
         FloatingActionButton(onClick = { onExpandedChange(true) }) {

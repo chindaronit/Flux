@@ -15,7 +15,6 @@ import androidx.compose.material.icons.rounded.Commit
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.IosShare
 import androidx.compose.material.icons.rounded.PrivacyTip
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -30,7 +29,6 @@ import com.flux.R
 import com.flux.navigation.NavRoutes
 import com.flux.ui.common.BasicScaffold
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun About(navController: FluxNavigator, radius: Int) {
     val context = LocalContext.current
@@ -39,7 +37,7 @@ fun About(navController: FluxNavigator, radius: Int) {
 
     BasicScaffold(
         title = stringResource(R.string.About),
-        onBackClicked = { navController.popBackStack() }
+        onBackClicked = { navController.popBackStack() },
     ) { innerPadding ->
         LazyColumn(
             modifier = Modifier

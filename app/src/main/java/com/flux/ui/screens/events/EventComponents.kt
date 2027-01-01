@@ -1,6 +1,5 @@
 package com.flux.ui.screens.events
 
-import com.flux.ui.common.AdaptiveDialog
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.material3.LocalContentColor
 import java.time.DayOfWeek
@@ -24,33 +23,23 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.RadioButtonUnchecked
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Today
 import androidx.compose.material.icons.filled.AccessTime
-import androidx.compose.material.icons.outlined.NotificationsActive
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.surfaceColorAtElevation
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -58,11 +47,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.flux.R
 import com.flux.data.model.RecurrenceRule
-import com.flux.ui.screens.settings.CircleWrapper
 import com.flux.ui.screens.settings.shapeManager
 import java.text.SimpleDateFormat
 import java.time.Instant
@@ -100,174 +87,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.time.LocalDate
 import java.time.YearMonth
-
-// ------------- Dialogs -------------
-@Composable
-fun EventNotificationDialog(
-    currentOffset: Long,
-    onChange: (Long) -> Unit,
-    onCustomClick: () -> Unit,
-    onDismissRequest: () -> Unit
-) {
-    val options = listOf(
-        0L to stringResource(R.string.On_Time),
-        5L to stringResource(R.string.five_minutes_before),
-        30L to stringResource(R.string.thirty_minutes_before)
-    )
-
-    // Convert to minutes for comparison
-    val currentMinutes = currentOffset / 1000 / 60
-
-    AdaptiveDialog(onDismissRequest = onDismissRequest) {
-        Card(Modifier.fillMaxWidth()) {
-            Column(
-                Modifier
-                    .fillMaxWidth()
-                    .padding(16.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                CircleWrapper(MaterialTheme.colorScheme.primary) {
-                    Icon(
-                        Icons.Outlined.NotificationsActive,
-                        contentDescription = "Notification Icon",
-                        tint = MaterialTheme.colorScheme.onPrimary
-                    )
-                }
-
-                Text(
-                    stringResource(R.string.Add_Notification),
-                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold)
-                )
-                Spacer(Modifier.height(16.dp))
-                options.forEach { (minutesBefore, label) ->
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(8.dp))
-                            .clickable {
-                                onChange(minutesBefore * 60 * 1000)
-                                onDismissRequest()
-                            }
-                            .padding(8.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(label)
-                        RadioButton(
-                            selected = currentMinutes == minutesBefore,
-                            onClick = {
-                                onChange(minutesBefore * 60 * 1000)
-                                onDismissRequest()
-                            }
-                        )
-                    }
-                }
-
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(8.dp))
-                        .clickable {
-                            onCustomClick()
-                            onDismissRequest()
-                        }
-                        .padding(8.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(stringResource(R.string.Custom))
-                    RadioButton(
-                        selected = options.none { it.first == currentMinutes },
-                        onClick = {
-                            onCustomClick()
-                            onDismissRequest()
-                        }
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-fun CustomNotificationDialog(
-    onDismissRequest: () -> Unit,
-    onConfirm: (offsetMillis: Long) -> Unit
-) {
-    val timeUnits = listOf(
-        stringResource(R.string.minutes),
-        stringResource(R.string.hours),
-        stringResource(R.string.days)
-    )
-    var selectedUnit by remember { mutableStateOf(timeUnits[0]) }
-    var amountText by remember { mutableStateOf("1") }
-    val amount = amountText.toIntOrNull()?.coerceAtLeast(1) ?: 1
-
-    val offsetMillis = when (selectedUnit) {
-        stringResource(R.string.minutes) -> amount * 60_000L
-        stringResource(R.string.hours) -> amount * 60 * 60_000L
-        stringResource(R.string.days) -> amount * 24 * 60 * 60_000L
-        else -> 0L
-    }
-
-    AdaptiveDialog(onDismissRequest = onDismissRequest) {
-        Card(Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(16.dp)) {
-                Text(
-                    stringResource(R.string.Custom_Notification),
-                    style = MaterialTheme.typography.titleLarge
-                )
-                Spacer(Modifier.height(8.dp))
-
-                timeUnits.forEach { unit ->
-                    Row(
-                        Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(8.dp))
-                            .selectable(
-                                selected = selectedUnit == unit,
-                                onClick = { selectedUnit = unit }
-                            )
-                            .padding(2.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        RadioButton(
-                            selected = selectedUnit == unit,
-                            onClick = { selectedUnit = unit }
-                        )
-                        Text(unit, modifier = Modifier.padding(start = 8.dp))
-                    }
-                }
-                Spacer(Modifier.height(16.dp))
-                OutlinedTextField(
-                    value = amountText,
-                    onValueChange = { if (it.all { c -> c.isDigit() }) amountText = it },
-                    label = { Text(stringResource(R.string.Amount)) },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions.Default.copy(
-                        keyboardType = KeyboardType.Number
-                    ),
-                    modifier = Modifier.fillMaxWidth()
-                )
-
-                Spacer(Modifier.height(16.dp))
-                Row(
-                    Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.End
-                ) {
-                    TextButton(onClick = onDismissRequest) { Text(stringResource(R.string.Cancel)) }
-                    Spacer(Modifier.width(8.dp))
-                    Button(onClick = {
-                        onConfirm(offsetMillis)
-                        onDismissRequest()
-                    }) {
-                        Text(stringResource(R.string.Set))
-                    }
-                }
-            }
-        }
-    }
-}
+import androidx.compose.ui.platform.LocalResources
 
 @Composable
 fun IconRadioButton(
@@ -540,7 +360,6 @@ fun MonthlyViewDateCard(
     val isWeekend = highlightWeekends && localDate.dayOfWeek in
         setOf(DayOfWeek.SATURDAY, DayOfWeek.SUNDAY)
     val weekendRed = Color(0xFFCF3338)
-    val accent = if (isWeekend) weekendRed else scheme.primary
     Box(
         modifier = Modifier.fillMaxWidth().height(if (highlightWeekends) 40.dp else 48.dp),
         contentAlignment = Alignment.Center
@@ -803,7 +622,7 @@ fun rememberIcsImportLauncher(
                                 val read = reader.read(chars)
                                 if (read == -1) break
                                 require(length + read <= 8 * 1024 * 1024) { "Calendar is too large" }
-                                append(chars, 0, read)
+                                appendRange(chars, 0, read)
                             }
                         }
                     }
@@ -827,7 +646,7 @@ internal fun formatReminderOffset(minutes: Long): String {
     val hours = minutes % 1440 / 60
     val remainingMinutes = minutes % 60
     val parts = mutableListOf<String>()
-    val resources = LocalContext.current.resources
+    val resources = LocalResources.current
     fun quantity(id: Int, amount: Long): String =
         resources.getQuantityString(id, amount.coerceAtMost(Int.MAX_VALUE.toLong()).toInt(), amount)
     if (days > 0) parts += quantity(R.plurals.event_reminder_days, days)

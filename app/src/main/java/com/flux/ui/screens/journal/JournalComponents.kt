@@ -87,7 +87,7 @@ import kotlin.collections.set
 fun JournalCardHeader(
     formattedTimestamp: String,
     colorScheme: ColorScheme = MaterialTheme.colorScheme,
-    typography: Typography = MaterialTheme.typography
+    typography: Typography = MaterialTheme.typography,
 ) {
     Box(modifier = Modifier
         .wrapContentWidth()
@@ -116,7 +116,6 @@ fun JournalCardHeader(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun JournalPreview(
     radius: Int,
@@ -402,8 +401,6 @@ fun JournalFilterSheet(
                                     }
                                 )
                             }
-
-                            else -> {}
                         }
                     }
                 }

@@ -32,7 +32,7 @@ data class CopyResult(
     val success: Boolean,
     val totalFiles: Int,
     val copiedFiles: Int,
-    val failedFiles: List<String>
+    val failedFiles: List<String>,
 )
 
 @HiltViewModel

@@ -82,7 +82,7 @@ fun StorageSelectionScreen(
     navController: FluxNavigator,
     settings: SettingsModel,
     settingsViewModel: SettingsViewModel,
-    isStorageRootSelected: Boolean
+    isStorageRootSelected: Boolean,
 ) {
     LaunchedEffect(isStorageRootSelected) {
         if (isStorageRootSelected) {

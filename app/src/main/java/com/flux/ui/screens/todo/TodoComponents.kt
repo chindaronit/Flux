@@ -139,7 +139,7 @@ fun TodoExpandableCard(
     workspaceId: String,
     onExpandToggle: (String) -> Unit,
     onLongPressed: () -> Unit,
-    onTodoEvents: (TodoEvents) -> Unit
+    onTodoEvents: (TodoEvents) -> Unit,
 ) {
     val hapticFeedback = LocalHapticFeedback.current
     val handleLongPress = {

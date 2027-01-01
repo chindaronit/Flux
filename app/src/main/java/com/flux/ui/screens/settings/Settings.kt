@@ -19,7 +19,6 @@ import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.PrivacyTip
 import androidx.compose.material3.CenterAlignedTopAppBar
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -37,7 +36,6 @@ import com.flux.navigation.NavRoutes
 import com.flux.ui.common.WorkspaceFloatingToolbar
 import com.flux.ui.state.Settings
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun Settings(
     navController: FluxNavigator,
@@ -59,7 +57,7 @@ fun Settings(
                 Modifier.fillMaxSize().readableWidth(maxWidth = 760.dp, compactGutter = 12.dp),
                 contentPadding = PaddingValues(
                     top = 16.dp,
-                    bottom = 112.dp
+                    bottom = 112.dp,
                 ),
             ) {
                 item {

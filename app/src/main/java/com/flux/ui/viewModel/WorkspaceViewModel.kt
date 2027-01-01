@@ -27,7 +27,7 @@ import javax.inject.Inject
 @HiltViewModel
 class WorkspaceViewModel @Inject constructor(
     val repository: WorkspaceRepository,
-    private val settingsRepository: SettingsRepository
+    private val settingsRepository: SettingsRepository,
 ) : ViewModel() {
 
     private val _state: MutableStateFlow<WorkspaceState> = MutableStateFlow(WorkspaceState())

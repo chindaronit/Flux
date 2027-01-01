@@ -74,7 +74,7 @@ import com.flux.ui.theme.pending
 fun NewProgressItem(
     navController: FluxNavigator,
     boardItem: ProgressBoardModel,
-    onEvent: (ProgressBoardEvents) -> Unit
+    onEvent: (ProgressBoardEvents) -> Unit,
 ){
     val context = LocalContext.current
     val originalItem = remember { boardItem }

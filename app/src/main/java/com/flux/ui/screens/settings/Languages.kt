@@ -20,7 +20,6 @@ import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Language
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -49,7 +48,6 @@ import org.xmlpull.v1.XmlPullParserException
 import java.io.IOException
 import java.util.Locale
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun Languages(navController: FluxNavigator, settings: Settings) {
     val context = LocalContext.current
@@ -67,7 +65,7 @@ fun Languages(navController: FluxNavigator, settings: Settings) {
                 onSearch = { query = it },
                 onLeadingIconClicked = { navController.popBackStack() },
                 onTrailingIconClicked = {  },
-                onCloseClicked = { query = "" }
+                onCloseClicked = { query = "" },
             )
         }
     ) { innerPadding ->
@@ -97,7 +95,7 @@ fun Languages(navController: FluxNavigator, settings: Settings) {
                 item { EmptyData() }
             }
 
-            itemsIndexed(filteredLanguages) { index, (displayName, languageCode) ->
+            itemsIndexed(filteredLanguages) { index, [displayName, languageCode] ->
                 val languageInfo = getLanguageInfo(languageCode)
 
                 LanguageItem(

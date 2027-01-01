@@ -5,5 +5,5 @@ import com.flux.data.model.WorkspaceModel
 data class WorkspaceState(
     val isLoading: Boolean = true,
     val currentWorkspace: WorkspaceModel? = null,
-    val allWorkspaces: List<WorkspaceModel> = emptyList()
+    val allWorkspaces: List<WorkspaceModel> = emptyList(),
 )

@@ -8,7 +8,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Fingerprint
 import androidx.compose.material.icons.filled.RemoveRedEye
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -19,12 +18,11 @@ import com.flux.ui.common.BasicScaffold
 import com.flux.ui.events.SettingEvents
 import com.flux.ui.state.Settings
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun Privacy(
     navController: FluxNavigator,
     settings: Settings,
-    onSettingsEvents: (SettingEvents) -> Unit
+    onSettingsEvents: (SettingEvents) -> Unit,
 ) {
     val data = settings.data
 

@@ -15,7 +15,7 @@ data class States(
     val progressBoardState: ProgressBoardState,
     val labelState: LabelState,
     val settings: Settings,
-    val rootChangeState: RootChangeState
+    val rootChangeState: RootChangeState,
 )
 /** Collect only the feature data needed by this destination. Scope changes reset the loading value. */
 @Composable

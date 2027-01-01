@@ -39,7 +39,7 @@ fun Modifier.readableWidth(
         }.roundToPx()
         val contentWidth = (width - (2 * gutter)).coerceIn(0, maxWidth.roundToPx())
         val placeable = measurable.measure(
-            constraints.copy(minWidth = contentWidth, maxWidth = contentWidth)
+            constraints.copy(minWidth = contentWidth, maxWidth = contentWidth),
         )
         layout(width, placeable.height) { placeable.placeRelative((width - contentWidth) / 2, 0) }
     }

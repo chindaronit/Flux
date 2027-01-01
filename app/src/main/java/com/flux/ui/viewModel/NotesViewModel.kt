@@ -71,7 +71,7 @@ import kotlin.collections.forEachIndexed
 @HiltViewModel
 class NotesViewModel @Inject constructor(
     val repository: NoteRepository,
-    private val settingsRepository: SettingsRepository
+    private val settingsRepository: SettingsRepository,
 ) : ViewModel() {
 
     private val mutex = Mutex()
@@ -230,7 +230,7 @@ class NotesViewModel @Inject constructor(
 
                             val timestamp = System.currentTimeMillis()
                             val name = getFileName(context, uri)
-                            val fileName = "${name?.substringBeforeLast(".")}_${timestamp}.${name?.substringAfterLast(".")}"
+                            val fileName = "${name?.substringBeforeLast(".")}_$timestamp.${name?.substringAfterLast(".")}"
 
                             try {
                                 contentResolver.openInputStream(uri)?.use { input ->
@@ -450,7 +450,7 @@ class NotesViewModel @Inject constructor(
         noteDescription: String,
         type: ExportType
     ): Boolean {
-        val (mime, extension, content) = when (type) {
+        val [mime, extension, content] = when (type) {
             ExportType.TXT ->
                 Triple("text/plain", ".txt", noteDescription)
 

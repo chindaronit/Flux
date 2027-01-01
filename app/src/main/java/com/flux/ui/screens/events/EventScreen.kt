@@ -24,7 +24,6 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.outlined.Create
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButtonMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -69,7 +68,6 @@ import java.time.ZonedDateTime
 private enum class EventCalendarMode { MONTH, AGENDA }
 
 @RequiresApi(Build.VERSION_CODES.TIRAMISU, Build.VERSION_CODES.S)
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun EventScreen(
     navController: FluxNavigator,
@@ -83,7 +81,7 @@ fun EventScreen(
     onDeleteWorkspace: () -> Unit,
     onToggleLock: () -> Unit,
     onSettingEvents: (SettingEvents) -> Unit,
-    onEvent: (TaskEvents) -> Unit
+    onEvent: (TaskEvents) -> Unit,
 ){
     val context = LocalContext.current
     val workspaceId = workspace.workspaceId

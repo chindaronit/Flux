@@ -4,5 +4,5 @@ import com.flux.data.model.LabelModel
 
 data class LabelState(
     val isLoading: Boolean = true,
-    val allLabels: List<LabelModel> = emptyList()
+    val allLabels: List<LabelModel> = emptyList(),
 )

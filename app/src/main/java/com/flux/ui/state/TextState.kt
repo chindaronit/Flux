@@ -8,7 +8,7 @@ data class TextState(
     val wordCountWithPunctuation: Int = 0,
     val wordCountWithoutPunctuation: Int = 0,
     val lineCount: Int = 0,
-    val paragraphCount: Int = 0
+    val paragraphCount: Int = 0,
 ) {
     companion object {
         private val cjkRanges = arrayOf(

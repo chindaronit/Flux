@@ -99,7 +99,7 @@ fun StandardTextField(
     ) { indices, currentIndex, actualLinePositions ->
         val currentLine by remember(state.selection, actualLinePositions) {
             derivedStateOf {
-                actualLinePositions.indexOfLast { (startIndex, _) ->
+                actualLinePositions.indexOfLast { [startIndex, _] ->
                     startIndex <= state.selection.start
                 }.coerceAtLeast(0)
             }
@@ -142,7 +142,7 @@ fun StandardTextField(
                                                 scrollOffset.y
                                             )
                                         }) {
-                                            indices.forEachIndexed { index, (start, end) ->
+                                            indices.forEachIndexed { index, [start, end] ->
                                                 if (start < end && end <= text.length) {
                                                     val path =
                                                         layoutResult.getPathForRange(start, end)
@@ -163,7 +163,7 @@ fun StandardTextField(
                                                 scrollOffset.y
                                             )
                                         }) {
-                                            lintErrors.forEach { (start, end) ->
+                                            lintErrors.forEach { [start, end] ->
                                                 if (start < end && end <= text.length) {
                                                     val path =
                                                         layoutResult.getPathForRange(start, end)

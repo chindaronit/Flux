@@ -16,7 +16,6 @@ import com.flux.ui.events.TodoEvents
 import com.flux.ui.state.TodoState
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -26,10 +25,9 @@ import kotlinx.coroutines.launch
 import java.time.LocalDate
 import javax.inject.Inject
 
-@OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class TodoViewModel @Inject constructor(
-    private val repository: TodoRepository
+    private val repository: TodoRepository,
 ) : ViewModel() {
     private val _state: MutableStateFlow<TodoState> = MutableStateFlow(TodoState())
     val state: StateFlow<TodoState> = _state.asStateFlow()
@@ -44,10 +42,6 @@ class TodoViewModel @Inject constructor(
 
     fun onEvent(event: TodoEvents) {
         viewModelScope.launch { reduce(event = event) }
-    }
-
-    private fun updateState(reducer: (TodoState) -> TodoState) {
-        _state.value = reducer(_state.value)
     }
 
     private fun reduce(event: TodoEvents) {

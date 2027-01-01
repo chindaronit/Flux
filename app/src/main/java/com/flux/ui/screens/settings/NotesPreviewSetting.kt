@@ -40,7 +40,7 @@ import com.flux.ui.state.Settings
 fun NotesPreviewSetting(
     navController: FluxNavigator,
     settings: Settings,
-    onSettingsEvents: (SettingEvents) -> Unit
+    onSettingsEvents: (SettingEvents) -> Unit,
 ){
     val radius = settings.data.cornerRadius
     val notesPreviewMode = settings.data.notesPreviewMode

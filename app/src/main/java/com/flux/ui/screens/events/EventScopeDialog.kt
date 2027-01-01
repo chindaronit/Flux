@@ -1,6 +1,5 @@
 package com.flux.ui.screens.events
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -27,7 +26,7 @@ internal fun EventScopeDialog(
     choices: List<EventEditScope>,
     repeatChanged: Boolean = false,
     onDismiss: () -> Unit,
-    onConfirm: (EventEditScope) -> Unit
+    onConfirm: (EventEditScope) -> Unit,
 ) {
     var selected by remember(choices) { mutableStateOf(choices.first()) }
     AlertDialog(

@@ -38,7 +38,7 @@ internal fun EventTimeZoneSheet(
     current: String,
     instant: Instant,
     onDismiss: () -> Unit,
-    onSelect: (String) -> Unit
+    onSelect: (String) -> Unit,
 ) {
     val device = ZoneId.systemDefault()
     val selected = current.ifEmpty { device.id }
@@ -47,7 +47,7 @@ internal fun EventTimeZoneSheet(
     val zones by produceState(emptyList(), instant, locale) {
         value = withContext(Dispatchers.Default) {
             val ids = ZoneId.getAvailableZoneIds() + device.id
-            ids.groupBy(::canonicalZoneId).map { (canonical, aliases) ->
+            ids.groupBy(::canonicalZoneId).map { [canonical, aliases] ->
                 val preferred = modernZoneNames[canonical]?.takeIf { it in ids }
                     ?: canonical.takeIf { it in ids }
                     ?: aliases.first()
@@ -228,5 +228,5 @@ private fun wheelStart(valueCount: Int): Int =
 private fun LazyListState.centerItem(): Int {
     val layout = layoutInfo
     val center = (layout.viewportStartOffset + layout.viewportEndOffset) / 2
-    return layout.visibleItemsInfo.minByOrNull { kotlin.math.abs(it.offset + it.size / 2 - center) }?.index ?: firstVisibleItemIndex
+    return layout.visibleItemsInfo.minByOrNull { abs(it.offset + it.size / 2 - center) }?.index ?: firstVisibleItemIndex
 }

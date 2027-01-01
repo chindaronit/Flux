@@ -21,7 +21,7 @@ internal fun CalendarContentLayout(
     splitMonth: Boolean,
     selectedDate: LocalDate,
     datePicker: @Composable () -> Unit,
-    agenda: LazyListScope.() -> Unit
+    agenda: LazyListScope.() -> Unit,
 ) {
     val listState = rememberLazyListState()
     val monthScroll = rememberScrollState()

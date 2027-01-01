@@ -1,6 +1,5 @@
 package com.flux.ui.screens.analytics
 
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.foundation.layout.widthIn
 import com.flux.ui.common.workspaceContentWidth
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -30,7 +29,6 @@ import androidx.compose.material.icons.filled.LocalFireDepartment
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -50,6 +48,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
@@ -83,7 +83,6 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.time.temporal.TemporalAdjusters
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AnalyticScreen(
     navController: FluxNavigator,
@@ -96,7 +95,7 @@ fun AnalyticScreen(
     onAddCover: () -> Unit,
     onRemoveCover: () -> Unit,
     onDeleteWorkspace: () -> Unit,
-    onToggleLock: () -> Unit
+    onToggleLock: () -> Unit,
 ){
     val workspaceId = workspace.workspaceId
     val today = LocalDate.now()
@@ -127,7 +126,8 @@ fun AnalyticScreen(
     var showSpacesMenu by remember { mutableStateOf(false) }
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
 
-    val wideAnalytics = LocalConfiguration.current.screenWidthDp >= 600
+    val density = LocalDensity.current
+    val wideAnalytics = with(density) { LocalWindowInfo.current.containerSize.width.toDp() } >= 600.dp
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
@@ -360,7 +360,7 @@ fun HabitHeatMap(radius: Int, habits: List<HabitModel>, allHabitInstances: List<
     val heatMap = remember(allHabitInstances, habits) {
         allHabitInstances
             .groupBy { LocalDate.ofEpochDay(it.instanceDate) }
-            .mapValues { (_, instances) ->
+            .mapValues { [_, instances] ->
                 instances.count { instance ->
                     val habit = habitMapById[instance.habitId] ?: return@count false
                     instance.isCompleted(habit)
@@ -569,7 +569,7 @@ private fun ChartCirclePie(
 
 @Composable
 fun JournalAnalytics(radius: Int, entries: List<JournalModel>) {
-    val (thisWeek, thisMonth) = countJournalsThisWeekAndMonth(entries)
+    val [thisWeek, thisMonth] = countJournalsThisWeekAndMonth(entries)
     val daysInMonth = LocalDate.now().lengthOfMonth()
 
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

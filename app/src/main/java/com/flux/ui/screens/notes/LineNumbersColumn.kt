@@ -24,7 +24,7 @@ import androidx.compose.ui.unit.dp
 fun LineNumbersColumn(
     currentLine: Int,
     actualLinePositions: List<Pair<Int, Float>>,
-    scrollProvider: () -> Int
+    scrollProvider: () -> Int,
 ) {
     val textMeasurer = rememberTextMeasurer()
     val density = LocalDensity.current
@@ -65,7 +65,7 @@ fun LineNumbersColumn(
             val visibleEnd = scrollOffset + height
 
             // Only draw line numbers that are visible in the viewport, measuring on demand.
-            actualLinePositions.forEachIndexed { index, (_, top) ->
+            actualLinePositions.forEachIndexed { index, [_, top] ->
                 val lineY = top - scrollOffset
 
                 if (lineY >= -50 && lineY <= visibleEnd) {

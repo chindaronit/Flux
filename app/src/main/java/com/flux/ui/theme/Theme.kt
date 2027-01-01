@@ -23,7 +23,7 @@ fun getColorScheme(
     dynamicColor: Boolean,
     amoledScreen: Boolean,
     contrast: Int,
-    themeNumber: Int
+    themeNumber: Int,
 ): ColorScheme {
     val context = LocalContext.current
 

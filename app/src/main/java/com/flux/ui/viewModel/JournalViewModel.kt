@@ -29,7 +29,6 @@ import com.flux.ui.state.TextState
 import com.flux.other.highlight.HighlightExtension
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -52,11 +51,10 @@ import org.commonmark.renderer.html.HtmlRenderer
 import java.io.OutputStreamWriter
 import javax.inject.Inject
 
-@OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class JournalViewModel @Inject constructor(
     val repository: JournalRepository,
-    private val settingsRepository: SettingsRepository
+    private val settingsRepository: SettingsRepository,
 ) : ViewModel() {
     private val _state: MutableStateFlow<JournalState> = MutableStateFlow(JournalState())
     val state: StateFlow<JournalState> = _state.asStateFlow()
@@ -200,7 +198,7 @@ class JournalViewModel @Inject constructor(
 
                             val timestamp = System.currentTimeMillis()
                             val name = getFileName(context, uri)
-                            val fileName = "${name?.substringBeforeLast(".")}_${timestamp}.${name?.substringAfterLast(".")}"
+                            val fileName = "${name?.substringBeforeLast(".")}_$timestamp.${name?.substringAfterLast(".")}"
 
                             try {
                                 contentResolver.openInputStream(uri)?.use { input ->
@@ -322,7 +320,7 @@ class JournalViewModel @Inject constructor(
         noteDescription: String,
         type: ExportType
     ): Boolean {
-        val (mime, extension, content) = when (type) {
+        val [mime, extension, content] = when (type) {
             ExportType.TXT ->
                 Triple("text/plain", ".txt", noteDescription)
 

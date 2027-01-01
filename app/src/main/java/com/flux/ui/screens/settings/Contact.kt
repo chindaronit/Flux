@@ -10,7 +10,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Lightbulb
 import androidx.compose.material.icons.rounded.Email
 import androidx.compose.material.icons.rounded.Feedback
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -21,7 +20,6 @@ import com.flux.navigation.FluxNavigator
 import com.flux.R
 import com.flux.ui.common.BasicScaffold
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun Contact(navController: FluxNavigator, radius: Int) {
     val context = LocalContext.current
@@ -29,7 +27,7 @@ fun Contact(navController: FluxNavigator, radius: Int) {
 
     BasicScaffold(
         title = stringResource(R.string.Contact),
-        onBackClicked = { navController.popBackStack() }
+        onBackClicked = { navController.popBackStack() },
     ) { innerPadding ->
         LazyColumn(
             modifier = Modifier

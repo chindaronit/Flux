@@ -16,7 +16,6 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.surfaceColorAtElevation
@@ -36,13 +35,12 @@ import com.flux.ui.common.BasicScaffold
 import com.flux.ui.events.SettingEvents
 import com.flux.ui.state.Settings
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DefaultWorkspace(
     navController: FluxNavigator,
     settings: Settings,
     workspaces: List<WorkspaceModel>,
-    onSettingsEvents: (SettingEvents) -> Unit
+    onSettingsEvents: (SettingEvents) -> Unit,
 ) {
     val icons = icons
     val filteredWorkspaces = workspaces.filter { !it.isLocked }

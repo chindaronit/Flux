@@ -119,7 +119,7 @@ fun NewWorkspaceScreen(
             title = title,
             description = description,
             icon = icon,
-            selectedSpaces = selectedSpacesId.toList()
+            selectedSpaces = selectedSpacesId.toList(),
         )
 
         val resolvedWorkspace = when {

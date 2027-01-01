@@ -7,20 +7,19 @@ import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SearchBar
-import androidx.compose.material3.SearchBarDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextField
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.surfaceColorAtElevation
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -32,7 +31,6 @@ import androidx.compose.ui.semantics.traversalIndex
 import androidx.compose.ui.unit.dp
 import com.flux.R
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun GeneralSearchBar(
     textFieldState: TextFieldState,
@@ -45,58 +43,45 @@ fun GeneralSearchBar(
     onCloseClicked: () -> Unit,
 ) {
     val query = textFieldState.text.toString()
-    var expanded by rememberSaveable { mutableStateOf(false) }
     val keyboardController = LocalSoftwareKeyboardController.current
 
     Box(
         modifier = Modifier
             .fillMaxWidth()
             .semantics { isTraversalGroup = true }) {
-        SearchBar(
-            modifier = Modifier
-                .align(Alignment.TopCenter)
+        GeneralSearchInputField(
+            query = query,
+            modifier = Modifier.align(Alignment.TopCenter)
                 .readableWidth(maxWidth = 1060.dp, compactGutter = 12.dp)
                 .fillMaxWidth()
                 .wrapContentHeight()
                 .semantics { traversalIndex = 0f },
-            inputField = {
-                GeneralSearchInputField(
-                    query,
-                    onQueryChange = {
-                        textFieldState.edit { replace(0, length, it) }
-                        onSearch(it)
-                        if (it.isBlank()) {
-                            expanded = false
-                        }
-                    },
-                    onSearch = {
-                        keyboardController?.hide()
-                        onSearch(query)
-                    },
-                    onSearchClosed = {
-                        textFieldState.edit { replace(0, length, "") }
-                        onCloseClicked()
-                        onSearch("")
-                        expanded = false
-                    },
-                    onAddClicked = onAddClicked,
-                    leadingIcon = leadingIcon,
-                    trailingIcon = trailingIcon,
-                    onLeadingIconClicked = onLeadingIconClicked,
-                    onTrailingIconClicked = onTrailingIconClicked
-                )
+            leadingIcon = leadingIcon,
+            trailingIcon = trailingIcon,
+            onQueryChange = {
+                textFieldState.edit { replace(0, length, it) }
+                onSearch(it)
             },
-            colors = SearchBarDefaults.colors(MaterialTheme.colorScheme.surfaceColorAtElevation(6.dp)),
-            expanded = expanded,
-            onExpandedChange = { },
-        ) {}
+            onSearch = {
+                keyboardController?.hide()
+                onSearch(it)
+            },
+            onSearchClosed = {
+                textFieldState.edit { replace(0, length, "") }
+                onCloseClicked()
+                onSearch("")
+            },
+            onAddClicked = onAddClicked,
+            onLeadingIconClicked = onLeadingIconClicked,
+            onTrailingIconClicked = onTrailingIconClicked,
+        )
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun GeneralSearchInputField(
+private fun GeneralSearchInputField(
     query: String,
+    modifier: Modifier,
     leadingIcon: ImageVector?,
     trailingIcon: ImageVector?,
     onQueryChange: (String) -> Unit,
@@ -106,12 +91,14 @@ fun GeneralSearchInputField(
     onLeadingIconClicked: () -> Unit = {},
     onTrailingIconClicked: () -> Unit = {}
 ) {
-    SearchBarDefaults.InputField(
-        query = query,
-        onQueryChange = onQueryChange,
-        onSearch = onSearch,
-        expanded = false,
-        onExpandedChange = { },
+    TextField(
+        value = query,
+        onValueChange = onQueryChange,
+        modifier = modifier,
+        singleLine = true,
+        shape = CircleShape,
+        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+        keyboardActions = KeyboardActions(onSearch = { onSearch(query) }),
         placeholder = { Text(stringResource(R.string.Search_Here)) },
         leadingIcon = leadingIcon?.let {
             {
@@ -147,6 +134,11 @@ fun GeneralSearchInputField(
                 }
             }
         },
-        colors = TextFieldDefaults.colors(unfocusedContainerColor = MaterialTheme.colorScheme.surfaceColorAtElevation(6.dp), focusedContainerColor = MaterialTheme.colorScheme.surfaceColorAtElevation(6.dp))
+        colors = TextFieldDefaults.colors(
+            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceColorAtElevation(6.dp),
+            focusedContainerColor = MaterialTheme.colorScheme.surfaceColorAtElevation(6.dp),
+            focusedIndicatorColor = Color.Transparent,
+            unfocusedIndicatorColor = Color.Transparent,
+        ),
     )
 }

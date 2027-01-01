@@ -90,7 +90,7 @@ fun NewBoardItemSheet(
     progressBoardItem: ProgressBoardModel,
     onDismiss: () -> Unit,
     onConfirm: (ProgressBoardModel) -> Unit,
-    onDelete: (ProgressBoardModel) -> Unit
+    onDelete: (ProgressBoardModel) -> Unit,
 ) {
     val context = LocalContext.current
     val focusRequesterDesc = remember { FocusRequester() }

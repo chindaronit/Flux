@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -42,7 +41,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
@@ -71,7 +69,7 @@ private const val MINUTES_PER_DAY = 24 * 60
 internal data class TimelineResult(
     val occurrences: List<CalendarOccurrence> = emptyList(),
     val failed: Boolean = false,
-    val isLoading: Boolean = false
+    val isLoading: Boolean = false,
 )
 
 @Composable
@@ -283,7 +281,7 @@ private fun TimelineDay(
     clockFormat: DateTimeFormatter,
     eventTimeFormat: DateTimeFormatter,
     modifier: Modifier,
-    week: Boolean,
+    week: Boolean=false,
     onOpen: (CalendarOccurrence, LocalDate) -> Unit
 ) {
     val start = date.atStartOfDay(zone).toInstant()

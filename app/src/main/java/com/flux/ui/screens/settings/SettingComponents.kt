@@ -70,7 +70,7 @@ fun SelectableColorPlatte(
     modifier: Modifier = Modifier,
     selected: Boolean,
     colorScheme: ColorScheme,
-    onClick: () -> Unit
+    onClick: () -> Unit,
 ) = Box(modifier = modifier.clip(MaterialTheme.shapes.large)) {
     Surface(
         modifier = Modifier

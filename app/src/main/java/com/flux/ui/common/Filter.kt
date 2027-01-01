@@ -29,14 +29,13 @@ enum class SelectionType {
     SINGLE,
     MULTIPLE,
     DATE,
-    RECURRENCE
 }
 
 data class FilterOption(
     val id: String,
     val label: String,
     val date: Long?= null,
-    val recurrenceRule: RecurrenceRule? = null
+    val recurrenceRule: RecurrenceRule? = null,
 )
 
 data class FilterCategory(

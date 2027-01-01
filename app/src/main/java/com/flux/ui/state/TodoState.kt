@@ -7,5 +7,5 @@ data class TodoState(
     val isLoading: Boolean = true,
     val workspaceId: String? = null,
     val allLists: List<TodoModel> = emptyList(),
-    val allInstances: List<TodoInstance> = emptyList()
+    val allInstances: List<TodoInstance> = emptyList(),
 )

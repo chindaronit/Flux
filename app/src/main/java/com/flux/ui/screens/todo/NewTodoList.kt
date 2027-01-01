@@ -27,7 +27,6 @@ import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.SubdirectoryArrowRight
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -77,14 +76,13 @@ import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
 import androidx.compose.runtime.saveable.Saver
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun NewTodoList(
     navController: FluxNavigator,
     is24HoursFormat: Boolean,
     list: TodoModel,
     workspaceId: String,
-    onTodoEvents: (TodoEvents) -> Unit
+    onTodoEvents: (TodoEvents) -> Unit,
 ) {
     val context = LocalContext.current
     var title by rememberSaveable { mutableStateOf(list.title) }

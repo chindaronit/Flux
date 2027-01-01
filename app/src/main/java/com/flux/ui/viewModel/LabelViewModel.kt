@@ -10,17 +10,15 @@ import com.flux.ui.events.LabelEvents
 import com.flux.ui.state.LabelState
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
-@OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class LabelViewModel @Inject constructor(
-    private val repository: LabelRepository
+    private val repository: LabelRepository,
 ) : ViewModel() {
     private val _state: MutableStateFlow<LabelState> = MutableStateFlow(LabelState())
     val state: StateFlow<LabelState> = _state.asStateFlow()
@@ -34,9 +32,6 @@ class LabelViewModel @Inject constructor(
         viewModelScope.launch { reduce(event = event) }
     }
 
-    private fun updateState(reducer: (LabelState) -> LabelState) {
-        _state.value = reducer(_state.value)
-    }
 
     private fun reduce(event: LabelEvents) {
         when (event) {

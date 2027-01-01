@@ -25,11 +25,11 @@ import androidx.compose.material.icons.rounded.ViewCompactAlt
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderState
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -243,17 +243,17 @@ fun OnRadiusClicked(
     onExit: (Int) -> Unit
 ) {
 
-    var sliderPosition by remember {
-        mutableFloatStateOf(
-            settings.data.cornerRadius
-                .coerceIn(5, 44)
-                .toFloat()
+    val radiusSlider = remember {
+        SliderState(
+            value = settings.data.cornerRadius.coerceIn(5, 44).toFloat(),
+            steps = 38,
+            trackRange = 5f..44f,
         )
     }
     val hapticFeedback = LocalHapticFeedback.current
-    var lastHapticValue by remember { mutableIntStateOf(sliderPosition.toInt()) }
+    var lastHapticValue by remember { mutableIntStateOf(radiusSlider.value.toInt()) }
 
-    val realRadius = sliderPosition.toInt()
+    val realRadius = radiusSlider.value.toInt()
 
     @Composable
     fun Example(shape: RoundedCornerShape) {
@@ -318,9 +318,9 @@ fun OnRadiusClicked(
             )
 
             Slider(
-                value = sliderPosition,
+                state = radiusSlider,
                 onValueChange = {
-                    sliderPosition = it
+                    radiusSlider.value = it
 
                     val currentValue = it.toInt()
                     if (currentValue != lastHapticValue) {
@@ -328,8 +328,6 @@ fun OnRadiusClicked(
                         lastHapticValue = currentValue
                     }
                 },
-                valueRange = 5f..44f,
-                steps = 38,
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp),
                 colors = SliderDefaults.colors(inactiveTrackColor = MaterialTheme.colorScheme.surfaceContainerHigh)
             )

@@ -69,7 +69,7 @@ internal fun DocumentReader(
     file: String,
     title: String,
     initialPage: Int,
-    onBack: () -> Unit
+    onBack: () -> Unit,
 ) {
     val context = LocalContext.current
     val pages = remember(file, root) { mutableStateListOf<String>() }

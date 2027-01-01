@@ -130,7 +130,7 @@ import kotlinx.coroutines.channels.Channel
 
 data class PendingSocialDelete(
     val index: Int,
-    val item: SocialModel
+    val item: SocialModel,
 )
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
@@ -629,7 +629,7 @@ fun NoteDetails(
 
     if (showLinkDialog) {
         LinkDialog(onDismissRequest = { showLinkDialog = false }) { linkName, linkUri ->
-            val insertText = "[${linkName}](${linkUri})"
+            val insertText = "[$linkName](${linkUri})"
             onMarkdownKeyPressed(Constants.Editor.TEXT, contentState, insertText)
         }
     }

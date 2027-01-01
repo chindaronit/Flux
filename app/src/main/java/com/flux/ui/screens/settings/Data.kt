@@ -126,7 +126,7 @@ fun Data(
     }
 
     val importLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.OpenDocument()
+        contract = ActivityResultContracts.OpenDocument(),
     ) { uri ->
         uri?.let { backupViewModel.importBackup(context, it) }
     }

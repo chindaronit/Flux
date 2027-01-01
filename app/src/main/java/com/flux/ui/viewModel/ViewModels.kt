@@ -11,5 +11,5 @@ data class ViewModels(
     val backupViewModel: BackupViewModel,
     val labelViewModel: LabelViewModel,
     val progressBoardViewModel: ProgressBoardViewModel,
-    val backupSettingsViewModel: BackupSettingsViewModel
+    val backupSettingsViewModel: BackupSettingsViewModel,
 )

@@ -73,7 +73,7 @@ fun NewEvent(
     onTaskEvents: (TaskEvents) -> Unit,
     series: ImportedCalendarSeries? = null,
     occurrenceKey: String? = null,
-    occurrenceDateMillis: Long = startMillis
+    occurrenceDateMillis: Long = startMillis,
 ) {
     val zone = ZoneId.systemDefault()
     val day = Instant.ofEpochMilli(occurrenceDateMillis).atZone(zone).toLocalDate()
@@ -164,13 +164,13 @@ private fun EventEditor(
 
     var showDiscard by remember { mutableStateOf(false) }
     var showScopeDialog by remember { mutableStateOf(false) }
-    val repeatChanged = if (value != null && session != null) with(session.initial) {
+    val repeatChanged = value != null && session != null && with(session.initial) {
         value.frequency != frequency || value.interval != interval || value.count != count ||
-            value.until != until || value.weekdays != weekdays || value.monthlyPattern != monthlyPattern ||
-            value.monthDay != monthDay || value.monthOrdinal != monthOrdinal || value.monthWeekday != monthWeekday
-    } else false
+                value.until != until || value.weekdays != weekdays || value.monthlyPattern != monthlyPattern ||
+                value.monthDay != monthDay || value.monthOrdinal != monthOrdinal || value.monthWeekday != monthWeekday
+    }
     val singleOccurrenceSupported = remember(series, occurrence) {
-        if (series == null || occurrence == null) false else runCatching {
+        !(series == null || occurrence == null) && runCatching {
             ICalendarCodec.draftOverride(series, occurrence, false)
         }.isSuccess
     }
@@ -356,11 +356,6 @@ private fun EventEditor(
     }
 }
 
-private val EventEditScope.label: Int get() = when (this) {
-    EventEditScope.SERIES -> R.string.event_form_scope_series
-    EventEditScope.OCCURRENCE -> R.string.event_form_scope_occurrence
-    EventEditScope.FOLLOWING -> R.string.event_form_scope_following
-}
 
 @Composable
 private fun EventDateRow(label: Int, value: LocalDateTime, allDay: Boolean, is24Hour: Boolean,
@@ -577,7 +572,7 @@ private fun MonthlyFields(value: CalendarEventForm, onChange: (CalendarEventForm
             stringResource(ordinalLabel(ordinal)), dayName)
     )
     if (value.monthlyPattern == MonthlyPattern.IMPORTED) Text(stringResource(R.string.event_form_imported_pattern))
-    patterns.forEach { (pattern, label) ->
+    patterns.forEach { [pattern, label] ->
         val select = {
             onChange(value.copy(monthlyPattern = pattern, monthDay = null,
                 monthOrdinal = if (pattern == MonthlyPattern.ORDINAL_WEEKDAY) ordinal else null,

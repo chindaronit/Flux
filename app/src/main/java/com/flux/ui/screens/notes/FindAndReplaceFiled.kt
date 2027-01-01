@@ -45,7 +45,7 @@ data class FindAndReplaceState(
     val replaceWord: String = "",
     val matchCount: Int = 0,
     val scrollDirection: ScrollDirection? = null,
-    val replaceType: ReplaceType? = null
+    val replaceType: ReplaceType? = null,
 )
 
 enum class ScrollDirection {

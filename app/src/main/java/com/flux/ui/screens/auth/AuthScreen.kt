@@ -71,7 +71,7 @@ import com.flux.other.auth.BiometricAuthenticator
 fun AuthScreen(
     navController: FluxNavigator,
     settings: SettingsModel,
-    isBiometricEnabled: Boolean
+    isBiometricEnabled: Boolean,
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val activity = context as FragmentActivity

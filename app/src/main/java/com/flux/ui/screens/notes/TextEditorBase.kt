@@ -28,7 +28,7 @@ fun TextEditorBase(
     content: @Composable (
         indices: List<Pair<Int, Int>>,
         currentIndex: Int,
-        actualLinePositions: List<Pair<Int, Float>>
+        actualLinePositions: List<Pair<Int, Float>>,
     ) -> Unit
 ) {
     // Shared state management
@@ -97,7 +97,7 @@ fun TextEditorBase(
                 // Check if index is valid
                 if (indices.isEmpty() || currentIndex >= indices.size) return@LaunchedEffect
                 // Get the position to be replaced
-                val (startIndex, endIndex) = indices[currentIndex]
+                val [startIndex, endIndex] = indices[currentIndex]
                 // Execute replacement
                 state.edit {
                     replace(startIndex, endIndex, findAndReplaceState.replaceWord)
