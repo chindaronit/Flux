@@ -157,7 +157,7 @@ fun ProgressTrackerScreen(
                         }
                     }
                     if (wideBoard) {
-                        item(key = "progress-lanes") {
+                        if (boardItems.isNotEmpty()) item(key = "progress-lanes") {
                             BoxWithConstraints(Modifier.fillMaxWidth()) {
                                 val gap = 12.dp
                                 val laneWidth = ((maxWidth - gap * 2) / 3).coerceAtLeast(220.dp)
@@ -169,18 +169,24 @@ fun ProgressTrackerScreen(
                                     val openItem: (ProgressBoardModel) -> Unit = {
                                         navController.navigate(NavRoutes.NewProgressItem.withArgs(workspaceId, it.itemId))
                                     }
-                                    BoardContainer(
-                                        failed, stringResource(R.string.not_started), radius, notStartedItems,
-                                        onClick = openItem, modifier = Modifier.width(laneWidth)
-                                    ) {}
-                                    BoardContainer(
-                                        pending, stringResource(R.string.in_progress), radius, inProgressItems,
-                                        onClick = openItem, modifier = Modifier.width(laneWidth)
-                                    ) {}
-                                    BoardContainer(
-                                        completed, stringResource(R.string.Completed), radius, completedItems,
-                                        onClick = openItem, modifier = Modifier.width(laneWidth)
-                                    ) {}
+                                    if (notStartedItems.isNotEmpty()) {
+                                        BoardContainer(
+                                            failed, stringResource(R.string.not_started), radius, notStartedItems,
+                                            onClick = openItem, modifier = Modifier.width(laneWidth)
+                                        ) {}
+                                    }
+                                    if (inProgressItems.isNotEmpty()) {
+                                        BoardContainer(
+                                            pending, stringResource(R.string.in_progress), radius, inProgressItems,
+                                            onClick = openItem, modifier = Modifier.width(laneWidth)
+                                        ) {}
+                                    }
+                                    if (completedItems.isNotEmpty()) {
+                                        BoardContainer(
+                                            completed, stringResource(R.string.Completed), radius, completedItems,
+                                            onClick = openItem, modifier = Modifier.width(laneWidth)
+                                        ) {}
+                                    }
                                 }
                             }
                         }

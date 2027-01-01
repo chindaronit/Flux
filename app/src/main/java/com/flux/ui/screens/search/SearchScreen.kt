@@ -1,5 +1,6 @@
 package com.flux.ui.screens.search
 
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -371,6 +372,7 @@ fun SearchScreen(navController: FluxNavigator, baseStates: States, viewModels: V
     Scaffold(
         containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
         topBar = {
+            Box(Modifier.statusBarsPadding().padding(top = 8.dp, bottom = 4.dp)) {
             GeneralSearchBar(
                 leadingIcon = Icons.Default.Search,
                 trailingIcon = Icons.Default.FilterList,
@@ -380,6 +382,7 @@ fun SearchScreen(navController: FluxNavigator, baseStates: States, viewModels: V
                 onTrailingIconClicked = { isToolsSheetVisible=true },
                 onCloseClicked = { query = "" }
             )
+            }
         }
     ) { innerPadding ->
         Box(Modifier
